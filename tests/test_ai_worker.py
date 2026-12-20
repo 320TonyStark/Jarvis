@@ -92,6 +92,14 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing required files"):
             parse_artifact_package(package, ["CONCEPT.md", "index.html", "src/main.js"])
 
+    def test_artifact_parser_rejects_disallowed_content(self):
+        package = json.dumps({
+            "summary": "A forbidden topic",
+            "files": [{"path": "CONCEPT.md", "content": "A casino-themed game"}]
+        })
+        with self.assertRaisesRegex(ValueError, "age-appropriate"):
+            parse_artifact_package(package)
+
     def test_artifact_parser_rejects_path_traversal(self):
         invalid = json.dumps({
             "summary": "unsafe",

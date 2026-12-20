@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--worker-id", default=f"jarvis-local-{uuid.uuid4().hex[:8]}")
     parser.add_argument("--backend", choices=("ollama", "openai"),
                         default=os.environ.get("JARVIS_BACKEND", "ollama"))
-    parser.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b"))
+    parser.add_argument("--model", default=None, help="model name; defaults from backend-specific environment setting")
     parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_URL", "http://localhost:11434"))
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--watch", action="store_true")
@@ -147,6 +147,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-tasks", type=int, default=1,
                         help="maximum tasks; use 0 only with --watch")
     args = parser.parse_args(argv)
+    if args.model is None:
+        args.model = (os.environ.get("OPENAI_MODEL", "gpt-6.3-astra")
+                      if args.backend == "openai"
+                      else os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b"))
     if not 1 <= args.timeout <= 900:
         parser.error("--timeout must be between 1 and 900 seconds")
     if not 1 <= args.poll_seconds <= 300:

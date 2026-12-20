@@ -20,7 +20,6 @@ worker can consume.
 From the repository root:
 
 ```bash
-python -m unittest tests.test_local_queue -v
 python -m unittest discover -s tests -v
 ```
 

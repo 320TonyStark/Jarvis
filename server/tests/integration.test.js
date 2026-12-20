@@ -123,9 +123,9 @@ test("HTTP API auth, validation, concurrency, restart durability, and recovery",
   assert.equal(afterRestartFile.status, 200);
   assert.equal((await afterRestartFile.json()).artifact.content, artifact.artifact.content);
 
-  await pool.query("UPDATE tasks SET status = 'running', updated_at = NOW() - INTERVAL '15 minutes' WHERE id = $1", [queuedId]);
+  await pool.query("UPDATE tasks SET status = 'running', updated_at = NOW() - INTERVAL '5 seconds' WHERE id = $1", [queuedId]);
   await initializeDatabase(pool);
   const recovered = await pool.query("SELECT status, error FROM tasks WHERE id = $1", [queuedId]);
   assert.equal(recovered.rows[0].status, "queued", "stale running task should be recovered after restart");
-  assert.match(recovered.rows[0].error, /Recovered after interrupted worker run/);
+  assert.match(recovered.rows[0].error, /Recovered after interrupted single-instance worker run/);
 });

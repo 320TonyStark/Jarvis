@@ -14,6 +14,7 @@ on:
     paths:
       - "server/**"
       - "db/**"
+      - "public/**"
       - "package.json"
       - ".github/workflows/node-tests.yml"
 

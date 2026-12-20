@@ -1,13 +1,20 @@
-### Playtesting
-1. Check if the player can navigate the maze successfully.
-2. Verify that the player can jump and land on platforms.
-3. Ensure that the platformer is responsive and runs smoothly.
+# Test Plan — Cloud Courier
 
-### Peer Review
-1. Assess the game's design and aesthetics.
-2. Check if the controls are intuitive and easy to use.
-3. Evaluate the game's performance and efficiency.
+## Engine tests
+- Initial eight-spark state and locked finish.
+- Auto-run movement.
+- Jump impulse and grounded state.
+- Spark collection and finish unlock.
+- Camera clamping at both ends of the world.
+- Falling into a gap returns the player to a checkpoint.
 
-### Revision History
-1. Note any changes made during the design process.
-2. Keep track of any improvements or optimizations made.
+## Browser checks
+- Start, jump, pause/resume, restart.
+- Collect sparks and finish the course.
+- Confirm frame-rate HUD updates and no console errors.
+- Test a narrow viewport and touch jump control.
+
+## Performance checks
+- Record average FPS and frame-time distribution on a stated device/browser.
+- Compare object-pool and culling behavior with effects enabled.
+- No performance result is claimed until measured.

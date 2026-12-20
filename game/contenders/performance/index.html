@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a39"><title>Cloud Courier — A Performance Runner</title><link rel="stylesheet" href="src/style.css"></head>
+<body><main class="app">
+<header class="topbar"><div><p class="eyebrow">A LONG SKYWAY, BUILT TO FLOW</p><h1>Cloud Courier <span>— keep your rhythm</span></h1></div><div class="actions"><div class="metric"><span>FRAME RATE</span><strong id="fps">60 FPS</strong></div><div class="metric"><span>TIME</span><strong id="timer">00:00</strong></div><button id="pause" type="button">Pause</button><button id="restart" type="button">Restart</button></div></header>
+<section class="panel"><div class="canvas-wrap"><canvas id="game" width="960" height="600" aria-label="Cloud Courier runner game"></canvas><section class="overlay" id="overlay" aria-live="polite"><div class="overlay-card"><p class="eyebrow">THE SKYWAY IS OPEN</p><h2 id="overlay-title">Cloud Courier</h2><p id="overlay-text">Collect eight sparks and reach the finish beacon.</p><button class="primary" id="start" type="button">Start delivery</button></div></section></div>
+<div class="status"><p id="status">Collect eight sparks and reach the finish beacon.</p><strong id="progress">0 / 8 sparks</strong></div></section>
+<footer class="footer"><div><strong>Controls</strong><span>Jump: Space, W, or ↑ · Pause: P or Escape · Restart: R</span></div><button class="jump-button" data-jump type="button">Jump</button><small>Fixed-step simulation · object-pooled particles · camera culling · offline only</small></footer>
+</main><script type="module" src="src/main.js"></script></body></html>

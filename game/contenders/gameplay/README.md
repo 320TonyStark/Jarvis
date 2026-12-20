@@ -1,18 +1,16 @@
-# My Epic Game
+# Driftline
 
-## Local Run Instructions
+A movement-focused sky platformer. Collect six sparks and reach the beacon.
 
-1. Open `index.html` in a web browser.
-2. Use keyboard and mouse to navigate the game.
+## Run
+Open `index.html` in a modern browser. If local ES modules are restricted, run `python -m http.server 8000` in this folder and visit `http://localhost:8000`.
 
-## How to Test
+## Controls
+- Move: A/D or left/right arrows.
+- Jump: Space, W, or Up arrow.
+- Pause: Space while moving.
+- Restart: R or Restart.
+- Touch: use the on-screen buttons on narrow screens.
 
-1. Play the game to ensure it is playable.
-2. Check for any issues or bugs.
-3. Review the code for any errors or inefficiencies.
-
-## Future Steps
-
-1. Continue development to add more levels and features.
-2. Optimize the game for performance.
-3. Add more controls and interactivity.
+## Status
+This is an offline first-round prototype. Automated engine tests are included. Human playtesting and peer review are pending.

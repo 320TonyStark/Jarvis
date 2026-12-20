@@ -70,13 +70,13 @@ async function showArtifacts(task, card, toggle) {
   try {
     const data = await api("/api/tasks/" + task.id + "/artifacts");
     const panel = node("div", "artifact-panel");
-    const heading = node("div", "task-meta", (data.artifacts || []).length + " validated file(s) saved in D1");
+    const heading = node("div", "task-meta", (data.artifacts || []).length + " file(s) saved in D1 (path and size checks passed)");
     panel.append(heading);
     const preview = node("pre", "file-view", "Select a file to inspect its contents.");
     preview.hidden = true;
     for (const file of data.artifacts || []) {
       const row = node("div", "artifact-row");
-      row.append(node("code", "", file.path), node("span", "task-meta", Math.ceil(file.size_bytes / 1024) + " KB"));
+      row.append(node("code", "", file.path), node("span", "task-meta", file.size_bytes + " bytes"));
       const controls = node("div", "task-buttons");
       const view = node("button", "secondary", "View");
       view.type = "button";
@@ -84,7 +84,7 @@ async function showArtifacts(task, card, toggle) {
         view.disabled = true;
         try {
           const result = await api("/api/artifacts/" + file.id);
-          preview.textContent = "// " + result.artifact.path + "\\n\\n" + result.artifact.content;
+          preview.textContent = "// " + result.artifact.path + String.fromCharCode(10, 10) + result.artifact.content;
           preview.hidden = false;
         } catch (error) { alert(error.message); }
         finally { view.disabled = false; }
@@ -152,7 +152,7 @@ function renderTasks(tasks) {
       toggle.addEventListener("click", () => {
         const existing = card.querySelector(".result");
         if (existing) { existing.remove(); toggle.textContent = "Show summary"; }
-        else { card.append(node("div", "result", task.result)); toggle.textContent = "Hide result"; }
+        else { card.append(node("div", "result", task.result)); toggle.textContent = "Hide summary"; }
       });
       buttons.append(toggle);
     }

@@ -1,0 +1,35 @@
+name: Portable Node runtime tests
+
+on:
+  push:
+    branches: [portable-cloud-no-cloudflare]
+    paths:
+      - "server/**"
+      - "db/**"
+      - "package.json"
+      - ".github/workflows/node-tests.yml"
+  pull_request:
+    paths:
+      - "server/**"
+      - "db/**"
+      - "package.json"
+      - ".github/workflows/node-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm install --ignore-scripts
+      - run: npm run check

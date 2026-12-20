@@ -2,15 +2,6 @@ name: Portable runtime and PostgreSQL tests
 
 on:
   workflow_dispatch:
-  push:
-    branches: [portable-cloud-clean]
-    paths:
-      - "server/**"
-      - "db/**"
-      - "public/**"
-      - "railway.json"
-      - "package.json"
-      - ".github/workflows/node-tests.yml"
   pull_request:
     paths:
       - "server/**"

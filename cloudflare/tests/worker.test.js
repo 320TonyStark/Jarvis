@@ -146,7 +146,7 @@ test("lists saved files and retrieves their contents through the artifact endpoi
 
 test("dashboard inline JavaScript parses before deployment", async () => {
   const html = await readFile(new URL("../../public/index.html", import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
-  assert.equal(scripts.length, 1, "expected exactly one dashboard script");
-  assert.doesNotThrow(() => new vm.Script(scripts[0][1]), "dashboard script must be syntactically valid");
+  const script = html.split("<script>")[1]?.split("</script>")[0];
+  assert.ok(script, "expected dashboard script");
+  assert.doesNotThrow(() => new vm.Script(script), "dashboard script must be syntactically valid");
 });

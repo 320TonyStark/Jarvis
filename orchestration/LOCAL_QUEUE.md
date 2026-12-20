@@ -3,8 +3,7 @@
 ## Purpose
 
 This is the first executable infrastructure component for the hybrid factory. It
-provides a persistent SQLite queue with atomic task claims, expiring leases,
-worker ownership checks, retry limits, and JSON results.
+provides a persistent SQLite queue with atomic task claims, idempotent task keys, expiring and renewable leases, worker ownership checks, retry limits, and JSON results.
 
 **It is not an AI agent runtime.** It does not call a model, generate code, run a
 game engine, or simulate a contender. It is a foundation that a future isolated
@@ -22,6 +21,15 @@ From the repository root:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Start the game competition
+
+```bash
+python orchestration/swarm_coordinator.py seed
+python orchestration/swarm_coordinator.py status
+```
+
+The scheduler validates all 500 registry identities and idempotently creates one independent task for each of the ten studios.
 
 ## Try the queue
 

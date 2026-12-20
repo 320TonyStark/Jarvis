@@ -47,12 +47,12 @@ test("fixed-rate trades require a market and sufficient resources", () => {
 });
 test("the citadel wins only after all growth conditions are met", () => {
   const game = createGame();
-  game.population = 25;
+  game.population = 20;
   game.happiness = 80;
   build(game, "market");
   assert.equal(game.mode, "won");
   const unfinished = createGame();
-  unfinished.population = 25;
+  unfinished.population = 20;
   unfinished.happiness = 79;
   updateWin(unfinished);
   assert.equal(unfinished.mode, "playing");

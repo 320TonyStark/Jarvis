@@ -1,73 +1,28 @@
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-canvas.width = 800;
-canvas.height = 600;
-
-const craft = {
-  x: canvas.width / 2,
-  y: canvas.height / 2,
-  width: 50,
-  height: 50,
-  speed: 5,
-  fuel: 100,
-  artifacts: []
-};
-
-const obstacles = [];
-
-function createObstacle() {
-  const x = Math.random() * (canvas.width - 50);
-  const y = Math.random() * (canvas.height - 50);
-  obstacles.push({ x, y, width: 50, height: 50 });
-}
-
-function createArtifact() {
-  const x = Math.random() * (canvas.width - 50);
-  const y = Math.random() * (canvas.height - 50);
-  const effects = ['speed', 'appearance'];
-  const effect = effects[Math.floor(Math.random() * effects.length)];
-  artifacts.push({ x, y, width: 50, height: 50, effect });
-}
-
-function update() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = 'blue';
-  ctx.fillRect(craft.x, craft.y, craft.width, craft.height);
-  obstacles.forEach(obstacle => {
-    ctx.fillStyle = 'red';
-    ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
-  });
-  artifacts.forEach(artifact => {
-    ctx.fillStyle = 'green';
-    ctx.fillRect(artifact.x, artifact.y, artifact.width, artifact.height);
-  });
-  craft.fuel--;
-  if (craft.fuel <= 0) {
-    alert('Game Over!');
-    resetGame();
-  }
-  requestAnimationFrame(update);
-}
-
-function resetGame() {
-  craft.x = canvas.width / 2;
-  craft.y = canvas.height / 2;
-  craft.fuel = 100;
-  obstacles.length = 0;
-  artifacts.length = 0;
-}
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft') {
-    craft.x -= craft.speed;
-  } else if (e.key === 'ArrowRight') {
-    craft.x += craft.speed;
-  } else if (e.key === 'ArrowUp') {
-    craft.y -= craft.speed;
-  }
-});
-
-setInterval(createObstacle, 2000);
-setInterval(createArtifact, 3000);
-
-update();
+import { WORLD, createGame, stepGame, gateOpen } from "./game-engine.js";
+const canvas=document.querySelector("#game"),ctx=canvas.getContext("2d");
+const overlay=document.querySelector("#overlay"),title=document.querySelector("#overlay-title"),message=document.querySelector("#overlay-text"),startButton=document.querySelector("#start");
+const pauseButton=document.querySelector("#pause"),progress=document.querySelector("#progress"),fuel=document.querySelector("#fuel"),timer=document.querySelector("#timer"),status=document.querySelector("#status");
+canvas.width=WORLD.width;canvas.height=WORLD.height;
+let game=createGame(),screen="title",last=performance.now();
+const held=new Set();
+const stars=Array.from({length:130},(_,i)=>({x:(i*137.5)%WORLD.width,y:(i*71.9)%WORLD.height,r:.6+(i%4)*.35,a:.2+(i%5)*.1}));
+function overlayShow(h,p,label,fn){title.textContent=h;message.textContent=p;startButton.textContent=label;startButton.onclick=fn;overlay.hidden=false;}
+function startGame(){game=createGame();screen="playing";pauseButton.textContent="Pause";overlay.hidden=true;last=performance.now();}
+function pauseGame(){if(screen==="playing"){screen="paused";pauseButton.textContent="Resume";overlayShow("Drift pause","Let the gravity wells carry you for a moment.","Resume journey",pauseGame);}else if(screen==="paused"){screen="playing";pauseButton.textContent="Pause";overlay.hidden=true;last=performance.now();}}
+function input(){return{left:held.has("ArrowLeft")||held.has("a")||held.has("A"),right:held.has("ArrowRight")||held.has("d")||held.has("D"),thrust:held.has("ArrowUp")||held.has("w")||held.has("W"),brake:held.has("ArrowDown")||held.has("s")||held.has("S")||held.has(" ")};}
+function drawBackground(time){const g=ctx.createLinearGradient(0,0,WORLD.width,WORLD.height);g.addColorStop(0,"#09162d");g.addColorStop(.6,"#152d4a");g.addColorStop(1,"#243f59");ctx.fillStyle=g;ctx.fillRect(0,0,WORLD.width,WORLD.height);for(const s of stars){ctx.globalAlpha=s.a+Math.sin(time*.001+s.x)*.05;ctx.fillStyle="#e1f2ff";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}
+function drawWell(w,time){ctx.save();ctx.translate(w.x,w.y);ctx.strokeStyle="rgba(122,205,232,.25)";ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(0,0,25+i*18,13+i*10,time*.00008+i*.6,0,Math.PI*2);ctx.stroke();}const g=ctx.createRadialGradient(0,0,2,0,0,28);g.addColorStop(0,"#d4f5ff");g.addColorStop(.25,"#65a8d0");g.addColorStop(1,"rgba(39,83,126,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,28,0,Math.PI*2);ctx.fill();ctx.restore();}
+function drawRock(r){ctx.save();const g=ctx.createLinearGradient(r.x-r.r,r.y-r.r,r.x+r.r,r.y+r.r);g.addColorStop(0,"#91a7b0");g.addColorStop(1,"#344d65");ctx.fillStyle=g;ctx.strokeStyle="#d2e3e4";ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<9;i++){const a=i/9*Math.PI*2,rad=r.r*(.82+(i%3)*.08),x=r.x+Math.cos(a)*rad,y=r.y+Math.sin(a)*rad;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
+function drawRelic(r,time){if(!r.active)return;ctx.save();ctx.translate(r.x,r.y+Math.sin(time*.003+r.id)*3);ctx.rotate(time*.0005+r.id);ctx.shadowColor="#ffe9a6";ctx.shadowBlur=20;ctx.fillStyle="#fff0bb";ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9,0);ctx.lineTo(0,13);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();ctx.restore();}
+function drawGate(time){const open=gateOpen(game);ctx.save();ctx.translate(game.gate.x,game.gate.y);ctx.strokeStyle=open?"#a9f5d9":"#8099b4";ctx.lineWidth=8;ctx.shadowColor=open?"#9af0d4":"#8099b4";ctx.shadowBlur=open?24:8;ctx.beginPath();ctx.arc(0,0,28+Math.sin(time*.003)*2,0,Math.PI*2);ctx.stroke();ctx.restore();}
+function drawCraft(){const c=game.craft;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.angle);ctx.shadowColor="#a4eaff";ctx.shadowBlur=18;ctx.fillStyle="#b9edff";ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(-13,-11);ctx.lineTo(-8,0);ctx.lineTo(-13,11);ctx.closePath();ctx.fill();ctx.fillStyle="#477f9e";ctx.beginPath();ctx.arc(-2,0,4,0,Math.PI*2);ctx.fill();ctx.restore();}
+function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");}
+function draw(time){drawBackground(time);game.wells.forEach(w=>drawWell(w,time));game.rocks.forEach(drawRock);game.relics.forEach(r=>drawRelic(r,time));drawGate(time);drawCraft();progress.textContent=game.collected+" / 5 relics";fuel.textContent=Math.round(game.craft.fuel)+"%";timer.textContent=formatTime(game.elapsed);status.textContent=gateOpen(game)?"The ancient gate is open. Drift toward the light.":"Use gentle thrust and gravity wells to find every relic.";if(game.mode==="won"&&screen!=="won"){screen="won";overlayShow("The echoes are restored","Every relic has returned to the ancient gate.","Explore again",startGame);}}
+function frame(time){const dt=Math.min((time-last)/1000,.05);last=time;if(screen==="playing")stepGame(game,input(),dt);draw(time);requestAnimationFrame(frame);}
+document.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key))e.preventDefault();held.add(e.key);if(e.key==="Enter"&&(screen==="title"||screen==="won"))startGame();if((e.key==="Escape"||e.key.toLowerCase()==="p")&&(screen==="playing"||screen==="paused"))pauseGame();if(e.key.toLowerCase()==="r")startGame();});
+document.addEventListener("keyup",e=>held.delete(e.key));window.addEventListener("blur",()=>held.clear());
+pauseButton.addEventListener("click",pauseGame);document.querySelector("#restart").addEventListener("click",startGame);
+for(const button of document.querySelectorAll("[data-control]")){const key={left:"ArrowLeft",right:"ArrowRight",thrust:"ArrowUp",brake:"ArrowDown"}[button.dataset.control];const down=e=>{e.preventDefault();held.add(key);};const up=e=>{e.preventDefault();held.delete(key);};button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointerleave",up);button.addEventListener("pointercancel",up);}
+window.__ECHOES_OF_ANCIENTS__={getState:()=>game,getScreen:()=>screen};
+overlayShow("Echoes of the Ancients","A quiet solar garden hides five relics. Learn to drift with the gravity wells and restore the ancient gate.","Begin exploration",startGame);
+requestAnimationFrame(frame);

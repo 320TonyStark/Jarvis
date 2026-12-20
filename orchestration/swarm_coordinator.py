@@ -166,7 +166,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "seed":
             scheduled = seed_competition(queue, args.registry, args.studio)
             print(json.dumps({
-                "scheduled_studio_tasks": len(scheduled),\n                "selected_studio": args.studio or "all",
+                "scheduled_studio_tasks": len(scheduled),
+                "selected_studio": args.studio or "all",
                 "tasks": scheduled,
                 "execution_note": "Queued work only; no AI agents or game builds were started.",
             }, indent=2))

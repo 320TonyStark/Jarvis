@@ -1,78 +1,68 @@
-# First Live AI Worker
+# Free-first local AI worker
 
-## What this is
+## Default: local model, no API key
 
-`orchestration/ai_worker.py` is a real model-backed worker that claims tasks
-from the local SQLite queue, sends the task to the OpenAI Responses API, and
-stores the model's response as the task result.
+Jarvis uses Ollama's local HTTP interface by default. The queue and worker
+client use only Python's standard library; no hosted API key or paid service is
+required for local inference.
 
-It is deliberately limited: it cannot run shell commands, edit repository
-files, install software, push commits, or launch game builds. Those permissions
-will be added only behind separate review and sandboxing.
-
-## Requirements
-
-- Python 3.10+
-- An OpenAI API project with API access
-- An API key configured locally as `OPENAI_API_KEY`
-- Adult help for account setup and spending limits if paid API access is used
-
-API access is separate from a ChatGPT subscription. Never paste an API key into
-ChatGPT, GitHub issues, source files, or screenshots. Never commit a real
-`.env` file.
-
-## Install
-
-From the repository root:
+1. Install Ollama from https://ollama.com/ and start it.
+2. Download a model that fits your computer. A coding-oriented starting point
+   is `qwen2.5-coder:7b`; smaller models may be needed on machines with limited
+   memory. Model download uses disk space and local inference uses RAM/compute,
+   but does not require per-request API charges.
+3. From the repository root, create and activate a Python virtual environment.
+4. Install core requirements: `pip install -r requirements.txt`
+5. Pull the model: `ollama pull qwen2.5-coder:7b`
+6. Queue a task and start one worker:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Set credentials in the terminal session (do not put a real key in this file):
-
-```bash
-export OPENAI_API_KEY="your-key-in-your-local-terminal"
-export OPENAI_MODEL="gpt-6.3-astra"
-```
-
-The model setting is configurable; use a model enabled for the API project.
-
-## Queue and run one task
-
-```bash
-python orchestration/local_queue.py add "Draft a small playable prototype plan" --payload '{"team":"engineering","deliverable":"prototype plan"}'
+python orchestration/local_queue.py add "Design the first playable prototype" --payload '{"team":"engineering"}'
 python orchestration/ai_worker.py
 python orchestration/local_queue.py list
 ```
 
-The worker prints the task result and marks the task completed. The database
-stores the response for later inspection.
-
-## Keep one worker listening
+Keep one worker listening:
 
 ```bash
 python orchestration/ai_worker.py --watch --max-tasks 0
 ```
 
-Stop it with Ctrl+C. Watch mode polls every five seconds by default. The worker
-processes one task at a time and has a bounded output size and request timeout.
+Set `OLLAMA_MODEL` to a model already downloaded locally, or pass
+`--model MODEL_NAME`. Set `OLLAMA_URL` for a different local address.
+Use `--timeout` to change the bounded request timeout.
 
-## Safety and cost boundaries
+## Optional hosted backend
 
-- One worker only; no automatic 500-worker launch.
-- No shell, file-edit, GitHub-write, or deployment tools.
-- Model output is stored as task data, not executed.
-- Output is capped at 1,200 tokens per task.
-- API usage may incur charges. Set provider spending limits before running.
-- The API key stays in the local environment and is never sent in task prompts.
-- Do not run watch mode unattended until the queue contents and budget controls
-  have been reviewed.
+The paid OpenAI backend is optional and never selected by default:
 
-## Honest status
+```bash
+pip install -r requirements-openai.txt
+export OPENAI_API_KEY="configured-locally-never-commit"
+python orchestration/ai_worker.py --backend openai --model MODEL_NAME
+```
 
-Committing this worker makes it runnable, not already running. It becomes an
-active worker only after dependencies and API credentials are configured and
-the process is started on the user's computer or a configured host.
+API access is separate from a ChatGPT subscription and may cost money. Never
+put API keys in chat, GitHub, source files, or screenshots.
+
+## Current boundaries
+
+- One worker process handles one task at a time.
+- The model has no shell, file editing, GitHub write, deployment, or game-engine
+  tools. It produces task output; it cannot silently modify project files.
+- SQLite provides durable tasks, worker leases, and bounded retries.
+- Local model quality and speed depend on the model and available hardware.
+- 500 role definitions are not 500 simultaneously running AI agents.
+- Local inference avoids hosted per-token fees, but requires suitable hardware,
+  storage, and electricity. Compute is not unlimited or literally costless.
+
+## Tests
+
+Run from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Worker tests use a fake backend and mocked HTTP response. They do not download
+a model or contact a paid API.

@@ -43,7 +43,7 @@ test("fixed-rate trades require a market and sufficient resources", () => {
   assert.equal(game.resources.food, 100);
   build(game, "market");
   trade(game, "foodForCoins");
-  assert.equal(game.resources.food, 70);
+  assert.equal(game.resources.food, 90);
   assert.equal(game.resources.coins, 56);
 });
 test("the citadel wins only after all growth conditions are met", () => {

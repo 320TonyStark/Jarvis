@@ -1,0 +1,31 @@
+body, html {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background-color: #000;
+}
+
+#game-container {
+  position: relative;
+  width: 300px;
+  height: 300px;
+}
+
+.cell {
+  width: 30px;
+  height: 30px;
+  background-color: #555;
+  display: inline-block;
+  position: relative;
+}
+
+.cell.player {
+  background-color: #f00;
+}
+
+.cell.treasure {
+  background-color: #0f0;
+}

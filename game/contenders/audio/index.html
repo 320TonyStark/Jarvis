@@ -1,22 +1,51 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Epic Audio Prototype</title>
-    <link rel="stylesheet" href="src/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b36">
+  <title>Echo Garden — A Sound Exploration</title>
+  <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-    <div id="game-container">
-        <div id="player-controls">
-            <button id="left">Left</button>
-            <button id="right">Right</button>
-        </div>
-        <div id="audio-mixer">
-            <button id="mute">Mute</button>
-            <button id="volume-up">Volume Up</button>
-        </div>
-    </div>
-    <script src="src/main.js"></script>
+  <main class="app">
+    <header class="topbar">
+      <div><p class="eyebrow">A QUIET AUDIO EXPLORATION</p><h1>Echo Garden <span>— listen as you explore</span></h1></div>
+      <div class="actions">
+        <div class="timer"><span>TIME</span><strong id="timer">00:00</strong></div>
+        <button id="pause" type="button">Pause</button>
+        <button id="restart" type="button">Restart</button>
+      </div>
+    </header>
+    <section class="game-panel">
+      <div class="canvas-wrap">
+        <canvas id="game" width="800" height="520" aria-label="Echo Garden game world"></canvas>
+        <section class="overlay" id="overlay" aria-live="polite">
+          <div class="overlay-card">
+            <p class="eyebrow">THE GARDEN IS LISTENING</p>
+            <h2 id="overlay-title">Echo Garden</h2>
+            <p id="overlay-text">Explore the twilight paths, gather four echoes, and wake the soundwell.</p>
+            <button class="primary" id="start" type="button">Enter the garden</button>
+          </div>
+        </section>
+      </div>
+      <div class="statusbar"><p id="status">Find four echoes. Each one adds a new tone to the garden.</p><strong id="progress">0 / 4 echoes</strong></div>
+    </section>
+    <section class="sound-controls" aria-label="Sound settings">
+      <div><strong>Original sound effects</strong><span>Short synthesized chimes play when you find an echo.</span></div>
+      <button id="mute" type="button" aria-pressed="false">Sound on</button>
+      <label for="volume">Volume <strong id="volume-value">45%</strong></label>
+      <input id="volume" type="range" min="0" max="1" step="0.05" value="0.45">
+    </section>
+    <footer class="bottom">
+      <span>Move: WASD or arrows · Space: pause · R: restart</span>
+      <div class="touch-pad" aria-label="Touch movement controls">
+        <button data-direction="up" aria-label="Move up">▲</button>
+        <div><button data-direction="left" aria-label="Move left">◀</button><button data-direction="down" aria-label="Move down">▼</button><button data-direction="right" aria-label="Move right">▶</button></div>
+      </div>
+      <small>Offline play · All sound is synthesized locally · No external audio files</small>
+    </footer>
+  </main>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

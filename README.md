@@ -20,7 +20,7 @@ Direction, Engineering, Worldbuilding, Art, Gameplay, AI, Audio, Economy, QA, an
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
 - `FREE_ONLY.md` — binding $0 budget and operating rules.
 - `agents/` — registry and role definitions.
-- `orchestration/` — coordination protocol, persistent local queue, and local model worker.
+- `orchestration/` — ten-studio contender scheduler, persistent local queue, and local model worker.
 - `server/` — portable Node.js web/API runtime and validation.
 - `db/schema.sql` — PostgreSQL schema, applied automatically at startup.
 - `public/` — browser dashboard.
@@ -53,6 +53,16 @@ npm start
 
 Set `DATABASE_URL` and a private `ADMIN_PASSWORD` (at least 16 characters) before starting the server. For AI task execution, run Ollama on the same machine as Jarvis. The API enforces loopback-only inference and rejects hosted endpoints.
 
+Start the ten independent studio contender tasks (this only queues work; it does not start agents):
+
+```bash
+python orchestration/swarm_coordinator.py seed
+python orchestration/swarm_coordinator.py status
+python orchestration/ai_worker.py --max-tasks 1
+```
+
+The worker requires local Ollama and writes validated source packages under `game/contenders/<studio-id>/`. It never executes generated code. See [orchestration/README.md](orchestration/README.md).
+
 Run the original foundation checks:
 
 ```bash
@@ -73,7 +83,8 @@ python -m unittest discover -s tests -v
 
 - [x] 500 specialist identities registered across ten studios.
 - [x] Repository validation and CI foundation.
-- [x] Durable local queue and free-first local Ollama worker prototype.
+- [x] Durable local queue, lease renewal, safe artifact persistence, and local Ollama worker.
+- [x] Idempotent scheduler for ten independent studio contender tasks.
 - [x] Portable Node.js API, PostgreSQL schema, and artifact validation foundation.
 - [x] Binding $0-only operating policy documented.
 - [ ] Verify Node runtime CI and PostgreSQL integration tests.

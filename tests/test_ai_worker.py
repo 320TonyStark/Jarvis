@@ -28,6 +28,23 @@ class WorkerTests(unittest.TestCase):
         self.assertIn('"team": "QA"', prompt)
         self.assertIn("Review prototype", prompt)
 
+    def test_retry_prompt_includes_feedback_without_full_roster(self):
+        prompt = make_task_input({
+            "id": "abc",
+            "title": "Build contender",
+            "payload": {
+                "team_id": "art",
+                "registered_team_identity_ids": [f"agent-{i}" for i in range(50)],
+                "required_deliverables": ["CONCEPT.md", "index.html"],
+            },
+            "error": "Missing index.html",
+        })
+        self.assertIn("previous_attempt_error", prompt)
+        self.assertIn("Missing index.html", prompt)
+        self.assertIn("required_deliverables", prompt)
+        self.assertNotIn("registered_team_identity_ids", prompt)
+        self.assertNotIn("agent-49", prompt)
+
     @patch("orchestration.ai_worker.urlopen")
     def test_ollama_backend_posts_chat_request(self, mocked_urlopen):
         mocked_urlopen.return_value = FakeResponse({"message":{"content":"Concrete deliverable"}})
@@ -38,6 +55,7 @@ class WorkerTests(unittest.TestCase):
         body = json.loads(request.data.decode("utf-8"))
         self.assertEqual(body["model"], "test-model")
         self.assertFalse(body["stream"])
+        self.assertEqual(body["format"], "json")
 
     def test_process_one_persists_result(self):
         class FakeBackend:

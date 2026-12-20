@@ -24,10 +24,19 @@ test("HTTP API auth, validation, concurrency, restart durability, and recovery",
     ]
   });
   let modelCalls = 0;
+  let nextModelOutput = packageText;
+  let nextModelError = null;
   const modelRunner = async () => {
     modelCalls++;
     await new Promise(resolve => setTimeout(resolve, 120));
-    return packageText;
+    if (nextModelError) {
+      const error = nextModelError;
+      nextModelError = null;
+      throw error;
+    }
+    const output = nextModelOutput;
+    nextModelOutput = packageText;
+    return output;
   };
   const startApp = async () => {
     app = createApp(pool, { modelRunner });
@@ -128,4 +137,33 @@ test("HTTP API auth, validation, concurrency, restart durability, and recovery",
   const recovered = await pool.query("SELECT status, error FROM tasks WHERE id = $1", [queuedId]);
   assert.equal(recovered.rows[0].status, "queued", "stale running task should be recovered after restart");
   assert.match(recovered.rows[0].error, /Recovered after interrupted single-instance worker run/);
+
+  const invalidOutputTask = await createTask("Invalid AI package retry");
+  nextModelOutput = "not valid project JSON";
+  const rejectedRun = await fetch(base + "/api/tasks/" + invalidOutputTask.id + "/run", { method: "POST", headers });
+  assert.equal(rejectedRun.status, 422);
+  const rejectedArtifacts = await fetch(base + "/api/tasks/" + invalidOutputTask.id + "/artifacts", { headers });
+  assert.equal((await rejectedArtifacts.json()).artifacts.length, 0, "invalid output must not save partial artifacts");
+  const rejectedState = await pool.query("SELECT status, result FROM tasks WHERE id = $1", [invalidOutputTask.id]);
+  assert.equal(rejectedState.rows[0].status, "failed");
+  assert.match(rejectedState.rows[0].result, /validation/);
+
+  const retry = await fetch(base + "/api/tasks/" + invalidOutputTask.id + "/retry", { method: "POST", headers });
+  assert.equal(retry.status, 200);
+  const clearedFailure = await pool.query("SELECT result, completed_at FROM tasks WHERE id = $1", [invalidOutputTask.id]);
+  assert.equal(clearedFailure.rows[0].result, null, "retry must clear the previous failed output");
+  assert.equal(clearedFailure.rows[0].completed_at, null);
+  const retriedRun = await fetch(base + "/api/tasks/" + invalidOutputTask.id + "/run", { method: "POST", headers });
+  assert.equal(retriedRun.status, 200);
+  assert.equal((await retriedRun.json()).artifact_count, 2);
+
+  const providerErrorTask = await createTask("Provider outage retry");
+  nextModelError = new Error("simulated provider outage");
+  const failedProviderRun = await fetch(base + "/api/tasks/" + providerErrorTask.id + "/run", { method: "POST", headers });
+  assert.equal(failedProviderRun.status, 502);
+  const retryProvider = await fetch(base + "/api/tasks/" + providerErrorTask.id + "/retry", { method: "POST", headers });
+  assert.equal(retryProvider.status, 200);
+  const recoveredProviderRun = await fetch(base + "/api/tasks/" + providerErrorTask.id + "/run", { method: "POST", headers });
+  assert.equal(recoveredProviderRun.status, 200);
+  assert.equal((await recoveredProviderRun.json()).status, "completed");
 });

@@ -4,6 +4,8 @@ from pathlib import Path
 
 from scripts.autonomous_cycle import STUDIOS, completed_studios, next_studio, render_status
 
+PLAYABLE_INPUT_SOURCE = "const player = { x: 0 }; window.addEventListener('keydown', (event) => { if (event.key === 'ArrowRight') player.x += 1; });"
+
 
 def make_valid_contender(root: Path, studio: str) -> None:
     folder = root / studio
@@ -17,9 +19,9 @@ def make_valid_contender(root: Path, studio: str) -> None:
         if relative == "index.html":
             content = '<link rel="stylesheet" href="src/style.css"><script src="src/main.js"></script>'
         elif relative == "src/main.js":
-            content = "console.log('prototype');"
+            content = PLAYABLE_INPUT_SOURCE
         else:
-            content = "# " + relative + "\\nPending or complete record.\\n"
+            content = "# " + relative + "\nPending or complete record.\n"
         path.write_text(content, encoding="utf-8")
 
 

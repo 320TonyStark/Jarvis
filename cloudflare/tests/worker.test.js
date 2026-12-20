@@ -11,6 +11,51 @@ function request(path, options = {}, auth = true) {
 }
 const env = { ADMIN_PASSWORD: password, DB: {}, AI: {} };
 
+class MemoryStatement {
+  constructor(db, sql) { this.db = db; this.sql = sql; this.values = []; }
+  bind(...values) { this.values = values; return this; }
+  async run() {
+    const v = this.values, task = this.db.task;
+    if (this.sql.includes("UPDATE tasks SET status = 'running'")) {
+      if (task && task.id === v[1] && task.status === "queued") { task.status = "running"; return { meta: { changes: 1 } }; }
+      return { meta: { changes: 0 } };
+    }
+    if (this.sql.includes("INSERT INTO artifacts")) {
+      this.db.artifacts.push({ id: v[0], task_id: v[1], path: v[2], content: v[3], size_bytes: v[4], created_at: v[5] });
+      return { meta: { changes: 1 } };
+    }
+    if (this.sql.includes("UPDATE tasks SET status = 'completed'")) {
+      task.status = "completed"; task.result = v[0]; task.error = null;
+      return { meta: { changes: 1 } };
+    }
+    if (this.sql.includes("UPDATE tasks SET status = 'failed'")) {
+      task.status = "failed"; task.error = v[0];
+      return { meta: { changes: 1 } };
+    }
+    return { meta: { changes: 0 } };
+  }
+  async first() {
+    const v = this.values;
+    if (this.sql.includes("SELECT title, studio, brief FROM tasks")) return this.db.task;
+    if (this.sql.includes("SELECT status FROM tasks")) return this.db.task ? { status: this.db.task.status } : null;
+    if (this.sql.includes("SELECT id FROM tasks")) return this.db.task?.id === v[0] ? { id: v[0] } : null;
+    if (this.sql.includes("FROM artifacts WHERE id =")) return this.db.artifacts.find(item => item.id === v[0]) || null;
+    return null;
+  }
+  async all() {
+    if (this.sql.includes("FROM artifacts WHERE task_id =")) return { results: this.db.artifacts.filter(item => item.task_id === this.values[0]).map(({ id, path, size_bytes, created_at }) => ({ id, path, size_bytes, created_at })) };
+    return { results: [] };
+  }
+}
+class MemoryDB {
+  constructor() {
+    this.task = { id: "11111111-1111-4111-8111-111111111111", title: "Tiny prototype", studio: "Gameplay", brief: "Create a tiny browser game.", status: "queued" };
+    this.artifacts = [];
+  }
+  prepare(sql) { return new MemoryStatement(this, sql); }
+  async batch(statements) { return Promise.all(statements.map(statement => statement.run())); }
+}
+
 test("fails closed without the password secret", async () => {
   assert.equal((await worker.fetch(new Request("https://jarvis.test/"), {})).status, 503);
 });
@@ -39,7 +84,10 @@ test("accepts valid multi-file packages and measures UTF-8 bytes", () => {
   assert.equal(result.package.files.length, 2);
   assert.equal(result.package.files[0].size_bytes, new TextEncoder().encode("<h1>Hello</h1>").length);
 });
-test("rejects duplicate paths, empty packages, and too many files", () => {
+test("rejects malformed paths, duplicate paths, and invalid file counts", () => {
+  for (const path of ["/absolute.txt", "src//main.js", "."]) {
+    assert.equal(validateProjectPackage({ summary: "bad path", files: [{ path, content: "x" }] }).ok, false, path);
+  }
   assert.equal(validateProjectPackage({ summary: "dup", files: [{ path: "index.html", content: "a" }, { path: "index.html", content: "b" }] }).ok, false);
   assert.equal(validateProjectPackage({ summary: "empty", files: [] }).ok, false);
   assert.equal(validateProjectPackage({ summary: "too many", files: Array.from({ length: 13 }, (_, i) => ({ path: "f" + i + ".txt", content: "x" })) }).ok, false);
@@ -54,4 +102,32 @@ test("parses plain and fenced JSON and rejects malformed output", () => {
   assert.equal(parseProjectPackage("```json\n" + source + "\n```").ok, true);
   assert.equal(parseProjectPackage("not json").ok, false);
   assert.equal(parseProjectPackage(null).ok, false);
+});
+test("runs a task, validates the model package, and persists each file", async () => {
+  const db = new MemoryDB();
+  const ai = { run: async () => ({ response: JSON.stringify({ summary: "A tiny playable starter.", files: [
+    { path: "index.html", content: "<canvas></canvas>" },
+    { path: "src/main.js", content: "console.log('starter')" }
+  ] }) }) };
+  const response = await worker.fetch(request("/api/tasks/" + db.task.id + "/run", { method: "POST" }), { ADMIN_PASSWORD: password, DB: db, AI: ai });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.status, "completed");
+  assert.equal(body.artifact_count, 2);
+  assert.equal(db.task.status, "completed");
+  assert.deepEqual(db.artifacts.map(file => file.path), ["index.html", "src/main.js"]);
+});
+test("lists saved files and retrieves their contents through the artifact endpoint", async () => {
+  const db = new MemoryDB();
+  db.task.status = "completed";
+  db.artifacts.push({ id: "22222222-2222-4222-8222-222222222222", task_id: db.task.id, path: "index.html", content: "<h1>Stored</h1>", size_bytes: 15, created_at: "2026-12-20T00:00:00.000Z" });
+  const runtime = { ADMIN_PASSWORD: password, DB: db, AI: {} };
+  const listResponse = await worker.fetch(request("/api/tasks/" + db.task.id + "/artifacts"), runtime);
+  const list = await listResponse.json();
+  assert.equal(listResponse.status, 200);
+  assert.equal(list.artifacts.length, 1);
+  const fileResponse = await worker.fetch(request("/api/artifacts/" + list.artifacts[0].id), runtime);
+  const file = await fileResponse.json();
+  assert.equal(fileResponse.status, 200);
+  assert.equal(file.artifact.content, "<h1>Stored</h1>");
 });

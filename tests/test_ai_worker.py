@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
-from orchestration.ai_worker import OllamaBackend, make_task_input, process_one
+from orchestration.ai_worker import (OllamaBackend, make_task_input, process_one, parse_artifact_package)
 from orchestration.local_queue import LocalTaskQueue
 
 
@@ -42,27 +42,64 @@ class WorkerTests(unittest.TestCase):
     def test_process_one_persists_result(self):
         class FakeBackend:
             model = "fake-local"
-            def generate(self, prompt): return "Designed a testable prototype."
-        self.queue.enqueue("Design prototype", {"studio":"engineering"})
-        self.assertTrue(process_one(self.queue, FakeBackend(), "worker-test"))
+            def generate(self, prompt):
+                return json.dumps({
+                    "summary": "Designed a testable prototype.",
+                    "files": [{"path": "index.html", "content": "<h1>Prototype</h1>"}]
+                })
+        workspace = Path(self.temp_dir.name) / "contenders"
+        self.queue.enqueue("Design prototype", {"team_id":"engineering"})
+        self.assertTrue(process_one(
+            self.queue, FakeBackend(), "worker-test", workspace=workspace
+        ))
         task = self.queue.list_tasks()[0]
         self.assertEqual(task["status"], "completed")
-        self.assertEqual(task["result"]["output"], "Designed a testable prototype.")
+        self.assertEqual(task["result"]["summary"], "Designed a testable prototype.")
         self.assertEqual(task["result"]["backend"], "FakeBackend")
+        self.assertEqual(task["result"]["artifact_paths"], ["index.html"])
+        self.assertEqual(
+            (workspace / "engineering" / "index.html").read_text(),
+            "<h1>Prototype</h1>"
+        )
 
     def test_worker_renews_lease_during_long_inference(self):
         class SlowFakeBackend:
             model = "fake-local"
             def generate(self, prompt):
                 time.sleep(1.4)
-                return "Finished after a lease heartbeat."
-        self.queue.enqueue("Slow but valid task")
+                return json.dumps({
+                    "summary": "Finished after a lease heartbeat.",
+                    "files": [{"path": "TEST_PLAN.md", "content": "Not yet executed."}]
+                })
+        self.queue.enqueue("Slow but valid task", {"team_id": "qa"})
         self.assertTrue(process_one(
-            self.queue, SlowFakeBackend(), "worker-heartbeat", lease_seconds=3
+            self.queue, SlowFakeBackend(), "worker-heartbeat", lease_seconds=3,
+            workspace=Path(self.temp_dir.name) / "contenders"
         ))
         task = self.queue.list_tasks()[0]
         self.assertEqual(task["status"], "completed")
         self.assertEqual(task["attempts"], 1)
+
+    def test_artifact_parser_rejects_path_traversal(self):
+        invalid = json.dumps({
+            "summary": "unsafe",
+            "files": [{"path": "../escape.txt", "content": "no"}]
+        })
+        with self.assertRaises(ValueError):
+            parse_artifact_package(invalid)
+
+    def test_invalid_model_package_fails_without_writing_files(self):
+        class InvalidBackend:
+            model = "fake-local"
+            def generate(self, prompt): return "not JSON"
+        workspace = Path(self.temp_dir.name) / "contenders"
+        self.queue.enqueue("Invalid package", {"team_id": "art"})
+        self.assertTrue(process_one(
+            self.queue, InvalidBackend(), "worker-invalid", workspace=workspace
+        ))
+        task = self.queue.list_tasks()[0]
+        self.assertEqual(task["status"], "failed")
+        self.assertFalse((workspace / "art").exists())
 
     def test_empty_queue_does_not_call_backend(self):
         class NeverCalled:

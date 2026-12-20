@@ -39,6 +39,11 @@ MAX_FILES = 12
 MAX_FILE_BYTES = 40000
 MAX_TOTAL_BYTES = 120000
 SAFE_PATH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
+UNSAFE_CONTENT = re.compile(
+    r"\\b(?:weapons?|firearms?|guns?|knives?|self[- ]harm|suicide|drugs?|"
+    r"gambling|betting|casino|pornography|sexual content)\\b",
+    re.IGNORECASE,
+)
 STUDIO_IDS = {"direction", "engineering", "worldbuilding", "art", "gameplay",
               "ai", "audio", "economy", "qa", "performance"}
 
@@ -106,6 +111,8 @@ def parse_artifact_package(raw: str, required_paths: list[str] | None = None) ->
         raise ValueError("Package needs a string summary")
     if not value["summary"].strip() or len(value["summary"]) > 5000:
         raise ValueError("Package summary must contain 1–5,000 characters")
+    if UNSAFE_CONTENT.search(value["summary"]):
+        raise ValueError("Package content failed the age-appropriate content gate")
     files = value.get("files")
     if not isinstance(files, list) or not 1 <= len(files) <= MAX_FILES:
         raise ValueError("Package must contain 1–12 files")
@@ -116,6 +123,8 @@ def parse_artifact_package(raw: str, required_paths: list[str] | None = None) ->
         if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not isinstance(item.get("content"), str):
             raise ValueError("Every artifact needs a string path and content")
         path = item["path"]
+        if UNSAFE_CONTENT.search(item["content"]):
+            raise ValueError("Artifact content failed the age-appropriate content gate: " + path)
         parts = path.split("/")
         if (not path or len(path) > 120 or not SAFE_PATH.fullmatch(path)
                 or path.startswith("/") or "\\" in path

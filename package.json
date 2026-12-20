@@ -3,11 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server/index.js",
     "test": "node --test server/tests/*.test.js",
-    "check": "node --check server/index.js && node --check server/core.js && npm test"
+    "check": "node --check server/index.js && node --check server/core.js && npm test",
+    "test:integration": "node --test server/tests/integration.test.js"
   },
   "dependencies": {
     "pg": "^8.16.3"

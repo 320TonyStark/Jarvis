@@ -1,16 +1,8 @@
-<!DOCTYPE html>
-<html lang='en'>
-<head>
-  <meta charset='UTF-8'>
-  <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-  <title>Echoes of the Abyss</title>
-  <link rel='stylesheet' href='src/style.css'>
-</head>
-<body>
-  <div id='game-container'>
-    <div id='scoreboard'>Score: 0</div>
-    <canvas id='game-canvas'></canvas>
-  </div>
-  <script src='src/main.js'></script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#10172e"><title>Prism Weave — A Light Puzzle</title><link rel="stylesheet" href="src/style.css"></head>
+<body><main class="app">
+<header class="topbar"><div><p class="eyebrow">AN ART-FIRST LIGHT PUZZLE</p><h1>Prism Weave <span>— turn the light into a story</span></h1></div><button id="reset" type="button">Reset pattern</button></header>
+<section class="panel"><div class="canvas-wrap"><canvas id="game" width="900" height="630" aria-label="Prism Weave light routing puzzle"></canvas><section class="overlay" id="overlay" aria-live="polite"><div class="overlay-card"><p class="eyebrow">A PATTERN WAITING TO GLOW</p><h2 id="overlay-title">Prism Weave</h2><p id="overlay-text">Turn four prisms to guide the light into the bloom.</p><button class="primary" id="start" type="button">Begin weaving</button></div></section></div><div class="status"><p id="status">Rotate the four prisms to weave the light into the bloom.</p><strong id="progress">0 / 4 prisms aligned</strong><span id="moves">0 rotations</span></div></section>
+<section class="controls"><div><p class="eyebrow">ROTATE THE PRISMS</p><p>Click a prism or use keys 1–4. Each turn changes its reflection.</p></div><div class="mirror-buttons"><button data-mirror="0" type="button">1 · Prism</button><button data-mirror="1" type="button">2 · Prism</button><button data-mirror="2" type="button">3 · Prism</button><button data-mirror="3" type="button">4 · Prism</button></div></section>
+<footer>Canvas 2D light tracing · original vector art · offline puzzle</footer>
+</main><script type="module" src="src/main.js"></script></body></html>

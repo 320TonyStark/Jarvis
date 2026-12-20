@@ -8,6 +8,27 @@ export const MAX_TOTAL_BYTES = 120000;
 
 const SAFE_PATH = /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/;
 
+/** Resolve the only permitted inference route: Ollama on this same machine. */
+export function resolveLocalOllamaConfig(env = process.env) {
+  const provider = String(env.AI_PROVIDER || "ollama").toLowerCase();
+  if (provider !== "ollama") {
+    throw new Error("The $0-only policy permits local Ollama only; hosted AI providers are disabled.");
+  }
+  const rawBase = env.AI_BASE_URL || "http://127.0.0.1:11434";
+  let parsed;
+  try { parsed = new URL(rawBase); }
+  catch { throw new Error("AI_BASE_URL must be a valid local Ollama URL."); }
+  const localHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+  if (parsed.protocol !== "http:" || !localHosts.has(parsed.hostname) ||
+      parsed.username || parsed.password || parsed.search || parsed.hash ||
+      (parsed.pathname !== "/" && parsed.pathname !== "")) {
+    throw new Error("AI_BASE_URL must point to local loopback Ollama; remote inference is blocked by the $0-only policy.");
+  }
+  const model = String(env.AI_MODEL || "qwen2.5-coder:7b").trim();
+  if (!model || model.length > 128) throw new Error("AI_MODEL must be 1–128 characters.");
+  return { provider: "ollama", base: parsed.origin, model };
+}
+
 export function validateProjectPackage(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "The AI response must be a JSON object." };
   if (typeof value.summary !== "string" || !value.summary.trim() || value.summary.length > 5000) return { ok: false, error: "Project summary must contain 1–5,000 characters." };

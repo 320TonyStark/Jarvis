@@ -19,7 +19,10 @@ try:
 except ImportError:  # Keep queue tooling usable without the optional SDK.
     OpenAI = None  # type: ignore[assignment,misc]
 
-from orchestration.local_queue import LocalTaskQueue, QueueError
+try:
+    from .local_queue import LocalTaskQueue, QueueError
+except ImportError:  # Also support direct execution: python orchestration/ai_worker.py
+    from local_queue import LocalTaskQueue, QueueError
 
 WORKER_ROLE = """You are Jarvis Pilot Worker 001, the first live specialist worker
 in the Jarvis game-development factory. You are assigned bounded tasks from the

@@ -50,6 +50,7 @@ async function readJson(req) {
 export async function initializeDatabase(pool) {
   const schema = await readFile(path.join(ROOT, "db/schema.sql"), "utf8");
   await pool.query(schema);
+  await pool.query("UPDATE tasks SET status = 'queued', error = 'Recovered after interrupted worker run', updated_at = NOW() WHERE status = 'running' AND updated_at < NOW() - INTERVAL '10 minutes'");
 }
 
 async function askModel(task) {

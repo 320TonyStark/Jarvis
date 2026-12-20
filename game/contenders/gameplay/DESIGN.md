@@ -1,7 +1,7 @@
 # Design — Driftline
 
 - Format: 2D side-view platformer using Canvas 2D.
-- Controls: A/D or arrows to move; Space, W, or Up to jump; Space to pause; R to restart.
+- Controls: A/D or arrows to move; Space, W, or Up to jump; P or Escape to pause; R to restart.
 - Physics: acceleration, friction, gravity, normalized frame delta, platform landing, and a moving platform.
 - Progression: collect six sky sparks to unlock the beacon.
 - Recovery: falling below the course returns the player to the start checkpoint.

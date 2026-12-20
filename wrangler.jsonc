@@ -1,6 +1,5 @@
 {
-  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
-  "name": "jarvis-cloud-workshop",
+  "name": "jarvis",
   "main": "cloudflare/src/index.js",
   "compatibility_date": "2026-12-20",
   "assets": {

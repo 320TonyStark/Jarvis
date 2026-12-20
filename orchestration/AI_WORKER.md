@@ -9,12 +9,12 @@ The worker uses Ollama's local HTTP interface. It has no hosted API mode, API-ke
 3. From the repository root, create and activate a Python virtual environment.
 4. Install core requirements: `pip install -r requirements.txt`
 5. Pull the model: `ollama pull qwen2.5-coder:7b`
-6. Queue a task and start one worker:
+6. Seed the ten independent contender tasks and start one worker:
 
 ```bash
-python orchestration/local_queue.py add "Design the first playable prototype" --payload '{"team":"engineering"}'
-python orchestration/ai_worker.py
-python orchestration/local_queue.py list
+python orchestration/swarm_coordinator.py seed
+python orchestration/ai_worker.py --max-tasks 1
+python orchestration/swarm_coordinator.py status
 ```
 
 Keep one worker listening:
@@ -31,7 +31,7 @@ Set `OLLAMA_MODEL` to a model already downloaded locally, or pass `--model MODEL
 - While inference is running, the worker renews its lease periodically.
 - A worker whose lease expires or is reassigned cannot settle the task.
 - Failed tasks are retried once; the next failure becomes terminal.
-- The worker never executes generated code or grants the model shell, file editing, GitHub write, deployment, or game-engine tools.
+- The worker requires a validated JSON package, then writes its files under `game/contenders/<studio-id>/` (or a task-specific folder). It never executes generated code or grants the model shell, GitHub write, deployment, or game-engine tools.
 
 ## Cost boundary
 
@@ -40,6 +40,7 @@ Set `OLLAMA_MODEL` to a model already downloaded locally, or pass `--model MODEL
 - Do not attach billing or use expiring credits.
 - Local inference is permitted only on hardware already owned/available to the project.
 - Local inference is not cloud hosting, and its performance depends on local hardware.
+- The scheduler creates ten independent queued studio tasks; one local worker processes them sequentially unless additional local workers are deliberately started.
 - 500 role definitions are not 500 simultaneously running AI agents.
 
 ## Tests

@@ -1,7 +1,8 @@
 export const WORLD = Object.freeze({ width: 960, height: 600, length: 4200, groundY: 520 });
 export const PLATFORMS = Object.freeze([
-  { x: 0, w: 900 }, { x: 1050, w: 750 }, { x: 1900, w: 700 },
-  { x: 2700, w: 700 }, { x: 3500, w: 700 },
+  { x: 0, y: WORLD.groundY, w: 900 }, { x: 1050, y: WORLD.groundY, w: 750 },
+  { x: 1900, y: WORLD.groundY, w: 700 }, { x: 2700, y: WORLD.groundY, w: 700 },
+  { x: 3500, y: WORLD.groundY, w: 700 },
 ]);
 export const CLOUD_GATES = Object.freeze([
   { x: 560, y: 468, w: 38, h: 52 }, { x: 1450, y: 468, w: 38, h: 52 },

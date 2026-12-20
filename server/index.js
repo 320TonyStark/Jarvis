@@ -137,26 +137,26 @@ async function handle(req, res, pool, modelRunner = askModel) {
       const result = await pool.query("INSERT INTO tasks (title, studio, brief) VALUES ($1, $2, $3) RETURNING id, title, studio, status, created_at", [title, studio, brief]);
       return json(res, result.rows[0], 201);
     }
-    const artifactsMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})\/artifacts$/i);
+    const artifactsMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/artifacts$/i);
     if (artifactsMatch && req.method === "GET") {
       const task = await pool.query("SELECT id FROM tasks WHERE id = $1", [artifactsMatch[1]]);
       if (!task.rowCount) return fail(res, 404, "Task not found.");
       const result = await pool.query("SELECT id, path, size_bytes, created_at FROM artifacts WHERE task_id = $1 ORDER BY path", [task.rows[0].id]);
       return json(res, { artifacts: result.rows });
     }
-    const artifactMatch = url.pathname.match(/^\/api\/artifacts\/([0-9a-f-]{36})$/i);
+    const artifactMatch = url.pathname.match(/^\/api\/artifacts\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
     if (artifactMatch && req.method === "GET") {
       const result = await pool.query("SELECT id, task_id, path, content, size_bytes, created_at FROM artifacts WHERE id = $1", [artifactMatch[1]]);
       if (!result.rowCount) return fail(res, 404, "Artifact not found.");
       return json(res, { artifact: result.rows[0] });
     }
-    const retryMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})\/retry$/i);
+    const retryMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/retry$/i);
     if (retryMatch && req.method === "POST") {
       const result = await pool.query("UPDATE tasks SET status = 'queued', error = NULL, updated_at = NOW() WHERE id = $1 AND status = 'failed' RETURNING id, status", [retryMatch[1]]);
       if (result.rowCount) return json(res, result.rows[0]);
       return fail(res, 409, "Only failed tasks can be retried.");
     }
-    const runMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})\/run$/i);
+    const runMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/run$/i);
     if (runMatch && req.method === "POST") {
       const id = runMatch[1];
       const claim = await pool.query("UPDATE tasks SET status = 'running', error = NULL, updated_at = NOW() WHERE id = $1 AND status = 'queued' RETURNING id, title, studio, brief", [id]);

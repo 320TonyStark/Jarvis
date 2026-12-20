@@ -92,7 +92,7 @@ export function trade(game, offer) {
   return game;
 }
 export function updateWin(game) {
-  if (game.population >= 25 && game.happiness >= 80 && game.buildings.market > 0) {
+  if (game.population >= 20 && game.happiness >= 80 && game.buildings.market > 0) {
     game.mode = "won";
     note(game, "Your citadel is thriving. You built a balanced, happy settlement!");
   }

@@ -41,7 +41,10 @@ REQUIRED_FILES = [
     "index.html",
     "src/main.js",
     "src/style.css",
+    "README.md",
     "TEST_PLAN.md",
+    "PLAYTEST_REPORT.md",
+    "PEER_REVIEW.md",
     "REVISION_LOG.md",
 ]
 
@@ -104,7 +107,7 @@ def seed_competition(
             + "Required deliverables: " + ", ".join(REQUIRED_FILES) + ".\n"
             + "The worker writes files under game/contenders/" + studio_id + "/, so paths in the JSON package must be relative to that folder. "
             + "The source package must contain the complete browser prototype and the two markdown design files. "
-            + "For the first round, also include TEST_PLAN.md and REVISION_LOG.md as honest starter records. "
+            + "Include README.md with exact local run instructions. Include PLAYTEST_REPORT.md stating that no human playtest has run yet, and PEER_REVIEW.md stating that cross-team reviews are pending. "
             + "Do not fabricate peer reviews or playtest evidence.\n\n"
             + "Rules:\n- " + "\n- ".join(COMMON_RULES)
         )

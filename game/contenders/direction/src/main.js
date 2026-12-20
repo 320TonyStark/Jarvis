@@ -5,7 +5,7 @@ const ctx = canvas.getContext("2d");
 const overlay = document.querySelector("#overlay");
 const overlayTitle = document.querySelector("#overlay-title");
 const overlayText = document.querySelector("#overlay-text");
-const overlayButton = document.querySelector("#overlay-button");
+const overlayButton = document.querySelector("#start");
 const pauseButton = document.querySelector("#pause");
 const statusText = document.querySelector("#status");
 const progressText = document.querySelector("#progress");
@@ -264,7 +264,6 @@ document.addEventListener("keydown", event => {
 document.addEventListener("keyup", event => held.delete(event.key));
 window.addEventListener("blur", () => held.clear());
 
-document.querySelector("#start").addEventListener("click", startGame);
 document.querySelector("#restart").addEventListener("click", startGame);
 pauseButton.addEventListener("click", togglePause);
 
@@ -277,6 +276,11 @@ for (const button of document.querySelectorAll("[data-direction]")) {
   button.addEventListener("pointerleave", up);
   button.addEventListener("pointercancel", up);
 }
+
+window.__LUMENFALL__ = {
+  getState: () => game,
+  getScreen: () => screen,
+};
 
 showOverlay(
   "Lumenfall",

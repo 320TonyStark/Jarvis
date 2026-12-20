@@ -6,6 +6,7 @@ on:
     paths:
       - "cloudflare/**"
       - "wrangler.jsonc"
+      - "public/**"
       - ".github/workflows/cloudflare-tests.yml"
   pull_request:
     paths:

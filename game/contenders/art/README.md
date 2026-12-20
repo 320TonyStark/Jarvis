@@ -1,17 +1,13 @@
-# Echoes of the Abyss
+# Prism Weave
 
-## How to Run
+A visual light-routing puzzle. Rotate four prisms to guide the beam into the bloom.
 
-1. Save the `index.html`, `src/main.js`, and `src/style.css` files in a directory.
-2. Open the `index.html` file in a web browser.
-3. Use the WASD or arrow keys to navigate through the maze.
+## Run
+Open `index.html` in a modern browser. If local ES modules are restricted, run `python -m http.server 8000` in this folder and visit `http://localhost:8000`.
 
 ## Controls
-- **WASD**: Move up, down, left, right
-- **Restart**: Press R to restart the current level
+- Click a prism on the board.
+- Or press keys 1, 2, 3, or 4.
+- Reset with R or Reset pattern.
 
-## Pending Records
-
-- **PLAYTEST_REPORT.md**: Not yet run
-- **PEER_REVIEW.md**: Not yet run
-- **REVISION_LOG.md**: Not yet run
+All art is drawn with Canvas 2D and CSS. No external assets or network services are used.

@@ -10,11 +10,14 @@ const { Pool } = pg;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
+const configuredPoolSize = Number(process.env.DB_POOL_SIZE || 5);
+const DB_POOL_SIZE = Number.isInteger(configuredPoolSize) && configuredPoolSize > 0 ? Math.min(configuredPoolSize, 20) : 5;
 const MAX_BODY = 12_000;
 const configuredConcurrency = Number(process.env.MAX_ACTIVE_MODEL_RUNS || 1);
 const MAX_ACTIVE_MODEL_RUNS = Number.isInteger(configuredConcurrency) && configuredConcurrency > 0 ? Math.min(configuredConcurrency, 8) : 1;
 let activeModelRuns = 0;
-const MODEL_TIMEOUT_MS = Math.min(Number(process.env.AI_TIMEOUT_MS || 120_000), 180_000);
+const configuredTimeout = Number(process.env.AI_TIMEOUT_MS || 120_000);
+const MODEL_TIMEOUT_MS = Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? Math.min(configuredTimeout, 180_000) : 120_000;
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 
 function json(res, data, status = 200) {
@@ -227,7 +230,7 @@ export function createApp(pool, options = {}) {
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
   if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 16) throw new Error("ADMIN_PASSWORD must be at least 16 characters.");
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : process.env.PGSSLMODE === "require" ? { rejectUnauthorized: true } : undefined, max: Number(process.env.DB_POOL_SIZE || 5), connectionTimeoutMillis: 10_000, idleTimeoutMillis: 30_000 });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : process.env.PGSSLMODE === "require" ? { rejectUnauthorized: true } : undefined, max: DB_POOL_SIZE, connectionTimeoutMillis: 10_000, idleTimeoutMillis: 30_000 });
   await initializeDatabase(pool);
   const server = createApp(pool);
   server.listen(PORT, HOST, () => process.stdout.write("Jarvis listening on " + HOST + ":" + PORT + "\n"));

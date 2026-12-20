@@ -1,24 +1,24 @@
-# Epic Game Prototype
+# Lumenfall — The Lost Sky Atlas
 
-### Local Run Instructions
-1. Open `index.html` in a browser.
-2. Press `Enter` to start the game.
+A small, complete browser game about restoring the light to a chain of floating gardens.
 
-### Controls
-- **Move Left/Right**: Use the arrow keys.
-- **Jump**: Press the space bar.
+## Run
+Open `index.html` in a modern browser. The game uses only local HTML, CSS, JavaScript modules, and Canvas 2D; no network access or package installation is required. If your browser restricts local ES modules, serve this folder with Python's built-in server:
 
-### Game Loop
-- **Solve Puzzles**: Find and interact with collectibles and obstacles.
-- **Collect Items**: Earn rewards and unlock new content.
-- **Complete Quests**: Advance in the story and unlock new characters and abilities.
-- **Explore Areas**: Discover different environments and environments with increasing difficulty.
+```bash
+python -m http.server 8000
+```
 
-### Notes
-- This is a simple prototype to showcase game design and mechanics.
-- The game is not yet playable; it needs further development.
+Then open `http://localhost:8000`.
 
-### Pending Records
-- [PLAYTEST_REPORT.md] - Unverified playtesting report.
-- [PEER_REVIEW.md] - Unverified peer review report.
-- [REVISION_LOG.md] - Unverified revision history.
+## Controls
+- Move with WASD or the arrow keys.
+- Press Space or select Pause to pause/resume.
+- Press R or select Restart to begin again.
+- On mobile, use the directional pad below the game.
+
+## Goal
+Collect all five light fragments. When the portal awakens, reach it to complete the atlas.
+
+## Status
+This is a runnable first-round prototype. Automated engine tests and static checks are part of the repository workflow. Human playtesting and peer review remain pending; see the corresponding records.

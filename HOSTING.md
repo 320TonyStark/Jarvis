@@ -58,7 +58,7 @@ Set `AI_PROVIDER=ollama`, `AI_BASE_URL` to an Ollama server reachable from the J
 - Keep the database private and restrict its credentials to this service.
 - Generated files are validated and stored as text. They are not executed by the server.
 - The AI task endpoint starts with one active model run per service instance. Additional requests are returned to the queue with HTTP 429. Keep one app replica until distributed concurrency and leases are implemented.
-- On startup, tasks stuck in `running` for more than 10 minutes are returned to `queued`. This is crash recovery, not a replacement for a dedicated durable worker/lease service.
+- On startup, any task left in `running` is returned to `queued`. This recovers requests interrupted by a process restart. Keep one app replica: this process-local recovery is not safe for multiple replicas until database-backed worker leases are added.
 - Do not expose unrestricted shell, deployment, database-admin, or secret access to generated agents.
 
 ## Verification checklist

@@ -1,23 +1,14 @@
 #!/usr/bin/env python3
 """Validate a generated contender package without executing its code."""
 from __future__ import annotations
-
 import argparse
 import re
 import sys
 from pathlib import Path
 
 REQUIRED = (
-    "CONCEPT.md",
-    "DESIGN.md",
-    "index.html",
-    "src/main.js",
-    "src/style.css",
-    "README.md",
-    "TEST_PLAN.md",
-    "PLAYTEST_REPORT.md",
-    "PEER_REVIEW.md",
-    "REVISION_LOG.md",
+    "CONCEPT.md", "DESIGN.md", "index.html", "src/main.js", "src/style.css",
+    "README.md", "TEST_PLAN.md", "PLAYTEST_REPORT.md", "PEER_REVIEW.md", "REVISION_LOG.md",
 )
 MAX_FILE_BYTES = 40000
 MAX_TOTAL_BYTES = 120000
@@ -27,7 +18,18 @@ REMOTE_OR_EXECUTION_PATTERNS = (
     re.compile(r"\bXMLHttpRequest\b", re.IGNORECASE),
     re.compile(r"\bWebSocket\s*\(", re.IGNORECASE),
 )
-
+PLACEHOLDER_PATTERNS = (
+    re.compile(r"\b(?:TODO|FIXME|TBD|placeholder|not implemented)\b", re.IGNORECASE),
+    re.compile(r"handle player input|check for collisions", re.IGNORECASE),
+)
+INPUT_LISTENER = re.compile(
+    r"""addEventListener\s*\(\s*['"](?:keydown|keyup|click|pointerdown|pointerup|touchstart|touchend|mousedown|mouseup)['"]""",
+    re.IGNORECASE,
+)
+INPUT_EVENT_DATA = re.compile(
+    r"\b(?:event|e|evt)\.(?:key|code|button|clientX|clientY|target|pointerType|touches)\b",
+    re.IGNORECASE,
+)
 
 def validate_contender(studio: str, root: str | Path = "game/contenders") -> list[str]:
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,40}", studio):
@@ -65,10 +67,18 @@ def validate_contender(studio: str, root: str | Path = "game/contenders") -> lis
         for pattern in REMOTE_OR_EXECUTION_PATTERNS:
             if pattern.search(source):
                 errors.append(f"External network dependency or request API is not allowed in {relative}: {pattern.pattern}")
+        if relative == "src/main.js":
+            for pattern in PLACEHOLDER_PATTERNS:
+                if pattern.search(source):
+                    errors.append(f"Unimplemented placeholder gameplay found in {relative}: {pattern.pattern}")
+            if not INPUT_LISTENER.search(source) or not INPUT_EVENT_DATA.search(source):
+                errors.append(
+                    "src/main.js must implement a player-input event listener that reads input event data; "
+                    "an empty or comment-only input handler is not playable."
+                )
     if errors:
         raise ValueError("\n".join(errors))
     return [str(folder / item) for item in REQUIRED]
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -80,14 +90,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         files = validate_contender(args.studio, args.root)
-        print(f"PASS: {args.studio} contender has {len(files)} required files; no external runtime calls found.")
+        print(f"PASS: {args.studio} contender has {len(files)} required files; no external runtime calls or obvious gameplay stubs found.")
         for file in files:
             print(file)
     except (OSError, ValueError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

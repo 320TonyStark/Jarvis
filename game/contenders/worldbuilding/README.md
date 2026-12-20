@@ -1,18 +1,13 @@
 # The Maze of Legends
 
-This is a small browser-based game prototype called The Maze of Legends. The game features a procedurally generated maze, hidden treasures, and a goal. The core loop involves moving through the maze, finding items, and progressing towards the finish.
+Explore the Lantern Vault, recover five story fragments, and reach the exit.
 
-## Running the Game
-
-To run the game, follow these steps:
-1. Save the files to a directory on your computer.
-2. Open a web browser and navigate to the directory where the files are saved.
-3. Right-click on the `index.html` file and select 'Open with' -> 'Browser'.
+## Run
+Open `index.html` in a modern browser. If local ES modules are restricted, run `python -m http.server 8000` in this folder and visit `http://localhost:8000`.
 
 ## Controls
-- Use the arrow keys to move the player through the maze.
+- Move: WASD or arrow keys.
+- Hint: H or Ask the lantern.
+- New maze: R or New maze.
 
-## Pending Records
-- **PLAYTEST_REPORT.md**: Pending
-- **PEER_REVIEW.md**: Pending
-- **REVISION_LOG.md**: Pending
+Each new maze uses a new deterministic seed. Every story and the exit are guaranteed to be reachable.

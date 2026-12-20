@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 import { parseProjectPackage, validateProjectPackage, STUDIOS, safeEqualText } from "../core.js";
 
 test("registers exactly ten distinct studios", () => {
@@ -41,4 +43,11 @@ test("compares passwords without accepting length mismatch", () => {
   assert.equal(safeEqualText("same-secret", "same-secret"), true);
   assert.equal(safeEqualText("same-secret", "wrong-secret"), false);
   assert.equal(safeEqualText("short", "longer"), false);
+});
+
+test("dashboard JavaScript parses before deployment", async () => {
+  const html = await readFile(new URL("../../public/index.html", import.meta.url), "utf8");
+  const script = html.split("<script>")[1]?.split("</script>")[0];
+  assert.ok(script, "dashboard script must exist");
+  assert.doesNotThrow(() => new vm.Script(script));
 });

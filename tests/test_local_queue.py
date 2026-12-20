@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from orchestration.local_queue import LocalTaskQueue, QueueError
@@ -28,10 +29,29 @@ class LocalTaskQueueTests(unittest.TestCase):
         self.assertEqual(task["status"], "completed")
         self.assertEqual(task["result"], {"note": "completed"})
 
+    def test_enqueue_dedupe_key_is_idempotent(self):
+        first = self.queue.enqueue(
+            "Studio contender", {"studio": "art"}, dedupe_key="round-1:art"
+        )
+        second = self.queue.enqueue(
+            "Duplicate contender", {"studio": "art"}, dedupe_key="round-1:art"
+        )
+        self.assertEqual(first, second)
+        self.assertEqual(len(self.queue.list_tasks()), 1)
+
     def test_only_one_worker_claims_a_task(self):
         self.queue.enqueue("Single task")
         self.assertIsNotNone(self.queue.claim("worker-1"))
         self.assertIsNone(self.queue.claim("worker-2"))
+
+    def test_concurrent_workers_cannot_claim_same_task(self):
+        task_id = self.queue.enqueue("One task, many claimers")
+        worker_names = [f"worker-{index}" for index in range(12)]
+        with ThreadPoolExecutor(max_workers=len(worker_names)) as pool:
+            claims = list(pool.map(self.queue.claim, worker_names))
+        winners = [claim for claim in claims if claim is not None]
+        self.assertEqual(len(winners), 1)
+        self.assertEqual(winners[0]["id"], task_id)
 
     def test_wrong_worker_cannot_finish_task(self):
         task_id = self.queue.enqueue("Owned task")
@@ -50,6 +70,28 @@ class LocalTaskQueueTests(unittest.TestCase):
         self.assertEqual(claimed["id"], task_id)
         self.assertEqual(claimed["attempts"], 2)
         self.assertEqual(claimed["lease_owner"], "worker-2")
+
+    def test_live_lease_can_be_renewed(self):
+        task_id = self.queue.enqueue("Long-running task")
+        self.queue.claim("worker-1", lease_seconds=2)
+        renewed_until = self.queue.renew(task_id, "worker-1", lease_seconds=30)
+        task = self.queue.list_tasks()[0]
+        self.assertGreater(renewed_until, task["created_at"])
+        self.assertGreater(task["lease_until"], 0)
+
+    def test_expired_lease_cannot_be_renewed_by_old_worker(self):
+        task_id = self.queue.enqueue("Expired task")
+        self.queue.claim("worker-1", lease_seconds=2)
+        with self.queue._connect() as db:
+            db.execute("UPDATE tasks SET lease_until=0 WHERE id=?", (task_id,))
+        with self.assertRaises(QueueError):
+            self.queue.renew(task_id, "worker-1", lease_seconds=30)
+
+    def test_other_worker_cannot_renew_lease(self):
+        task_id = self.queue.enqueue("Owned task")
+        self.queue.claim("worker-1")
+        with self.assertRaises(QueueError):
+            self.queue.renew(task_id, "worker-2")
 
     def test_failure_retries_then_stops(self):
         task_id = self.queue.enqueue("Retry policy")

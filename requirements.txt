@@ -1,2 +1,2 @@
-# Core queue and local worker use only the Python standard library.
-# Optional hosted backend dependencies are isolated in requirements-openai.txt.
+# Core queue and local Ollama worker use only the Python standard library.
+# Do not add hosted AI SDKs or paid-provider dependencies under the $0-only policy.

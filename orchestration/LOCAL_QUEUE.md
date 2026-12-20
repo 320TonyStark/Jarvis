@@ -3,8 +3,7 @@
 ## Purpose
 
 This is the first executable infrastructure component for the hybrid factory. It
-provides a persistent SQLite queue with atomic task claims, expiring leases,
-worker ownership checks, retry limits, and JSON results.
+provides a persistent SQLite queue with atomic task claims, idempotent task keys, expiring and renewable leases, worker ownership checks, retry limits, and JSON results.
 
 **It is not an AI agent runtime.** It does not call a model, generate code, run a
 game engine, or simulate a contender. It is a foundation that a future isolated
@@ -22,6 +21,15 @@ From the repository root:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Start the game competition
+
+```bash
+python orchestration/swarm_coordinator.py seed
+python orchestration/swarm_coordinator.py status
+```
+
+The scheduler validates all 500 registry identities and idempotently creates one independent task for each of the ten studios.
 
 ## Try the queue
 
@@ -44,15 +52,14 @@ isolated runs.
 ## Current limits
 
 - Single-machine SQLite queue; not a distributed cloud queue.
-- No heartbeat/lease renewal yet.
+- Workers renew active leases while long-running inference is in progress.
 - No model provider, worker sandbox, GitHub write integration, or secrets manager.
 - The CLI is intended for smoke tests and manual operation.
 - A worker must only mark tasks complete after producing real evidence.
 
 ## Next acceptance work
 
-1. Add lease renewal and cancellation.
-2. Add structured audit events and task schema validation.
-3. Add a worker adapter interface with a no-op/test worker.
-4. Add integration tests for simultaneous claims and coordinator restart.
-5. Only then connect a model provider behind budget and permission gates.
+1. Add cooperative cancellation and structured audit events.
+2. Add task schema validation and explicit studio/role routing.
+3. Add process-level contention and crash-recovery tests.
+4. Add a safe artifact-review and acceptance pipeline.

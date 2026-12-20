@@ -1,0 +1,12 @@
+JARVIS STATUS
+==============
+
+WORKING ON: Generating and validating the independent engineering studio contender.
+ROUND 1: 1/10 studio contenders pass static package validation.
+NEXT: engineering is next; remaining studios: engineering, worldbuilding, art, gameplay, ai, audio, economy, qa, performance.
+
+COST: $0-only policy. Public GitHub-hosted standard runners and local runner inference only; no paid API or paid service is configured.
+
+HONEST STATUS: A passing package means required files and static checks only. It does not prove browser execution, playtesting, simulation, peer review, or revisions. The 500 specialist identities are registered role definitions, not 500 active agents.
+
+AUTONOMY: One studio is attempted per scheduled run. Runs are sequential and bounded; GitHub schedule activation requires this workflow to be on the repository's default branch.

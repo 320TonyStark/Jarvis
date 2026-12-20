@@ -1,0 +1,1 @@
+Design: The game has a sleek, modern design with a focus on minimalism. The main character is a 3D model that rotates and scales as the player navigates the maze. The platformer is designed to be intuitive and engaging.

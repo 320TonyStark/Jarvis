@@ -1,0 +1,1 @@
+Concept: A platformer where players navigate through a maze of floating platforms and collect gems to reach the end. The game features a unique physics system that makes the player feel like they are on a skateboard.

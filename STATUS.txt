@@ -1,0 +1,12 @@
+JARVIS STATUS
+==============
+
+WORKING ON: Making the Jarvis swarm run all 10 studios.
+
+NEXT: Build reliable agent execution, task coordination, and automatic review.
+
+COST: $0 only. No paid services or APIs.
+
+HONEST STATUS: The 500 specialist identities are registered, not 500 active agents. A queued task is not a completed game. Generated games, tests, and reviews must have real evidence before being marked complete.
+
+This file is the short progress note. Detailed engineering notes belong in the project documentation.

@@ -1,11 +1,13 @@
-# Concept
+# Prism Weave — A Light Puzzle
 
-**Game Title:** Echoes of the Abyss
+## Player fantasy
+Restore a dark, quiet garden by turning four glass prisms until a ribbon of light reaches the bloom.
 
-**Genre:** Puzzle/Adventure
+## Core loop
+1. Observe the current light path.
+2. Rotate prisms by clicking them or using keys 1–4.
+3. Watch the beam bend through the pattern.
+4. Align all four prisms and illuminate the bloom.
 
-**Concept:** Players navigate through procedurally generated mazes, avoiding obstacles and collecting items. The maze design is influenced by the visual identity of a mysterious, ancient underground city.
-
-**Visual Identity:** Dark, foreboding atmosphere with glowing, ethereal elements. The player character is a ghost-like entity with glowing eyes, symbolizing the ethereal nature of the game.
-
-**Visual Storytelling:** Each level reveals a piece of the ancient city's history, with visuals and effects that hint at the game's deeper lore.
+## Art identity
+The game is built around light, color, glass, glow, and motion. Canvas gradients and vector geometry create the full visual identity without external assets.

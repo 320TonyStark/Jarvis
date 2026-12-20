@@ -12,6 +12,14 @@ test("horizontal controls accelerate the player", () => {
   stepGame(game, { right: true }, 1 / 30);
   assert.ok(game.player.x > 54);
 });
+test("horizontal movement still works while standing on the floor", () => {
+  const game = createGame();
+  game.player.y = 522;
+  game.player.grounded = true;
+  stepGame(game, { right: true }, 1 / 30);
+  assert.ok(game.player.x > 54);
+  assert.equal(game.player.grounded, true);
+});
 test("jump input launches the player upward from a platform", () => {
   const game = createGame();
   game.player.y = 522;

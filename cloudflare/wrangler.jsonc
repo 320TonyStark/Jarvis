@@ -12,6 +12,6 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "jarvis-cloud",
-    "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+    "database_id": "9a761b84-03a2-4767-adf3-1547c4be9566"
   }]
 }

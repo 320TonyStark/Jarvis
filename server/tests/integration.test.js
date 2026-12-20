@@ -83,10 +83,13 @@ test("HTTP API auth, validation, concurrency, restart durability, and recovery",
   assert.equal(runBody.status, "completed");
   assert.equal(runBody.artifact_count, 2);
   assert.equal(modelCalls, 1, "only one model call may run concurrently");
-  const queued = await pool.query("SELECT status FROM tasks WHERE id = $1", [second.id]);
+  const firstRunStatus = competingRuns[0].status;
+  const completedId = firstRunStatus === 200 ? first.id : second.id;
+  const queuedId = firstRunStatus === 429 ? first.id : second.id;
+  const queued = await pool.query("SELECT status FROM tasks WHERE id = $1", [queuedId]);
   assert.equal(queued.rows[0].status, "queued", "backpressure must return the unstarted task to the queue");
 
-  const filesResponse = await fetch(base + "/api/tasks/" + first.id + "/artifacts", { headers });
+  const filesResponse = await fetch(base + "/api/tasks/" + completedId + "/artifacts", { headers });
   assert.equal(filesResponse.status, 200);
   const files = await filesResponse.json();
   assert.equal(files.artifacts.length, 2);
@@ -96,20 +99,20 @@ test("HTTP API auth, validation, concurrency, restart durability, and recovery",
 
   const listed = await fetch(base + "/api/tasks", { headers });
   assert.equal(listed.status, 200);
-  assert.ok((await listed.json()).tasks.some(item => item.id === first.id));
+  assert.ok((await listed.json()).tasks.some(item => item.id === completedId));
 
   await new Promise(resolve => app.close(resolve));
   base = await startApp();
   const afterRestart = await fetch(base + "/api/tasks", { headers });
   assert.equal(afterRestart.status, 200);
-  assert.ok((await afterRestart.json()).tasks.some(item => item.id === first.id), "task must survive an app restart");
+  assert.ok((await afterRestart.json()).tasks.some(item => item.id === completedId), "task must survive an app restart");
   const afterRestartFile = await fetch(base + "/api/artifacts/" + files.artifacts[0].id, { headers });
   assert.equal(afterRestartFile.status, 200);
   assert.equal((await afterRestartFile.json()).artifact.content, artifact.artifact.content);
 
-  await pool.query("UPDATE tasks SET status = 'running', updated_at = NOW() - INTERVAL '15 minutes' WHERE id = $1", [second.id]);
+  await pool.query("UPDATE tasks SET status = 'running', updated_at = NOW() - INTERVAL '15 minutes' WHERE id = $1", [queuedId]);
   await initializeDatabase(pool);
-  const recovered = await pool.query("SELECT status, error FROM tasks WHERE id = $1", [second.id]);
+  const recovered = await pool.query("SELECT status, error FROM tasks WHERE id = $1", [queuedId]);
   assert.equal(recovered.rows[0].status, "queued", "stale running task should be recovered after restart");
   assert.match(recovered.rows[0].error, /Recovered after interrupted worker run/);
 });

@@ -24,44 +24,44 @@ to stay on.
 - Workers AI, Workers, and D1 have plan-specific usage limits. Check Cloudflare's
   current pricing and usage dashboard before increasing usage.
 
-## Cloudflare Git deployment (repository-root configuration)
+## Cloudflare Git deployment
 
-The Worker configuration is intentionally duplicated at the repository root
-as `wrangler.jsonc`. This avoids Cloudflare's nested-root-directory lookup
-failure while keeping the actual app source under `cloudflare/`.
+The deployment config is at the repository root as `wrangler.jsonc`. This is
+deliberate: Cloudflare Workers Builds looks for Wrangler configuration in the
+selected root directory. Keeping the config at the repository root removes the
+nested-directory lookup that caused the previous build failure.
 
-Use these exact build settings for the Git-connected Worker:
+Use these settings:
 
 - Production branch: `cloudflare-cloud-first`
 - Build command: blank / None
 - Deploy command: `npx --yes wrangler@4 deploy`
-- Root directory: blank (repository root; do not enter `cloudflare`)
+- Root directory: blank (Cloudflare's default repository root, shown as `/`)
 - Build variables: none
-- Build token: select the Cloudflare API token that has permission to deploy
-  Workers for this account. The token's display name is not a secret.
+- Build token: use the account's automatically generated Cloudflare build token,
+  or a valid token authorized to deploy Workers. The display name is not a secret.
 
-The root `wrangler.jsonc` points to `cloudflare/src/index.js` and
-`cloudflare/public`, and includes the existing D1 database ID and AI binding.
-Do not create a second Worker name in the dashboard; Wrangler deploys the Worker
-named `jarvis-cloud-workshop`.
+The root config deploys Worker `jarvis`, with code at
+`cloudflare/src/index.js` and static files at `cloudflare/public`. The nested
+config is kept in sync for manual deployments from the `cloudflare/` directory.
 
-## One-time account setup
+## One-time runtime setup
 
 Ask a parent or guardian to help manage the hosting account and private password.
 Do not share the password or account tokens in ChatGPT, GitHub files, screenshots,
 or public messages.
 
-1. Create the D1 database named `jarvis-cloud` if it does not already exist.
+1. The D1 database `jarvis-cloud` already exists. Its ID is recorded in both
+   Wrangler configs.
 2. In the D1 database Console, run the complete contents of
    `cloudflare/schema.sql` once.
 3. Confirm the Worker has the D1 binding named `DB` pointing to
    `jarvis-cloud`, the Workers AI binding named `AI`, and the assets binding
-   named `ASSETS`. These are declared in the root Wrangler config.
+   named `ASSETS`. These are declared in the Wrangler configs.
 4. In the Worker's Settings, open Variables and Secrets. Add a secret named
    `ADMIN_PASSWORD` with a unique value of at least 16 characters. Never put
    this password in GitHub or ordinary build variables.
-5. Deploy from the Git-connected build. The deployed service does not depend on
-   your computer remaining on.
+5. Deploy from the Git-connected build.
 6. Open the Worker's `workers.dev` address. Use username `jarvis` and the
    password configured as `ADMIN_PASSWORD`.
 
@@ -77,7 +77,10 @@ the deployed Worker runs on that machine; Cloudflare hosts it after deployment.
 
 ## Official references
 
+- Workers Builds troubleshooting:
+  https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/
+- Workers Builds configuration:
+  https://developers.cloudflare.com/workers/ci-cd/builds/configuration/
 - Workers pricing: https://www.cloudflare.com/plans/developer-platform-pricing/
 - Workers AI pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
 - D1 setup: https://developers.cloudflare.com/d1/get-started/
-- Workers AI binding: https://developers.cloudflare.com/workers-ai/get-started/workers-wrangler/

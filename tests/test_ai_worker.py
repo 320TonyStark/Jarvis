@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -48,6 +49,20 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(task["status"], "completed")
         self.assertEqual(task["result"]["output"], "Designed a testable prototype.")
         self.assertEqual(task["result"]["backend"], "FakeBackend")
+
+    def test_worker_renews_lease_during_long_inference(self):
+        class SlowFakeBackend:
+            model = "fake-local"
+            def generate(self, prompt):
+                time.sleep(1.4)
+                return "Finished after a lease heartbeat."
+        self.queue.enqueue("Slow but valid task")
+        self.assertTrue(process_one(
+            self.queue, SlowFakeBackend(), "worker-heartbeat", lease_seconds=3
+        ))
+        task = self.queue.list_tasks()[0]
+        self.assertEqual(task["status"], "completed")
+        self.assertEqual(task["attempts"], 1)
 
     def test_empty_queue_does_not_call_backend(self):
         class NeverCalled:

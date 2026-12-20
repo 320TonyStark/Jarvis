@@ -77,37 +77,34 @@ jobs:
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull "$MODEL_NAME"
 
-      - name: Queue one independent studio task
-        if: steps.select.outputs.studio != 'complete'
-        env:
-          STUDIO: ${{ steps.select.outputs.studio }}
-        run: |
-          set -euo pipefail
-          python orchestration/swarm_coordinator.py --db "$RUNNER_TEMP/jarvis.sqlite3" seed --studio "$STUDIO"
-
-      - name: Generate one contender with local inference
+      - name: Generate, retry, and validate one studio contender
         if: steps.select.outputs.studio != 'complete'
         env:
           STUDIO: ${{ steps.select.outputs.studio }}
           MODEL_NAME: qwen2.5-coder:7b
+        shell: bash
         run: |
           set -euo pipefail
-          python orchestration/ai_worker.py \
-            --db "$RUNNER_TEMP/jarvis.sqlite3" \
-            --workspace game/contenders \
-            --ollama-url http://127.0.0.1:11434 \
-            --model "$MODEL_NAME" \
-            --timeout 900 \
-            --max-tasks 2
-
-      - name: Validate generated contender and source syntax
-        if: steps.select.outputs.studio != 'complete'
-        env:
-          STUDIO: ${{ steps.select.outputs.studio }}
-        run: |
-          set -euo pipefail
-          python scripts/validate_contender.py --studio "$STUDIO"
-          node --check "game/contenders/$STUDIO/src/main.js"
+          for attempt in 1 2 3; do
+            echo "Attempt $attempt of 3 for $STUDIO" >> "$GITHUB_STEP_SUMMARY"
+            rm -rf "game/contenders/$STUDIO"
+            db="$RUNNER_TEMP/jarvis-$STUDIO-$attempt.sqlite3"
+            python orchestration/swarm_coordinator.py --db "$db" seed --studio "$STUDIO"
+            python orchestration/ai_worker.py \
+              --db "$db" \
+              --workspace game/contenders \
+              --ollama-url http://127.0.0.1:11434 \
+              --model "$MODEL_NAME" \
+              --timeout 900 \
+              --max-tasks 1
+            if python scripts/validate_contender.py --studio "$STUDIO" && node --check "game/contenders/$STUDIO/src/main.js"; then
+              echo "Validated $STUDIO on attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Attempt $attempt failed static validation; retrying." >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "All three attempts failed validation for $STUDIO." >&2
+          exit 1
 
       - name: Run repository tests
         if: steps.select.outputs.studio != 'complete'

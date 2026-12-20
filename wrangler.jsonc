@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "jarvis-cloud-workshop",
+  "main": "cloudflare/src/index.js",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./cloudflare/public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "ai": { "binding": "AI" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "jarvis-cloud",
+    "database_id": "9a761b84-03a2-4767-adf3-1547c4be9566"
+  }]
+}

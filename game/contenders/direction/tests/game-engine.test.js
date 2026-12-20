@@ -14,8 +14,9 @@ test("moves the player and normalizes diagonal speed", () => {
   const diagonal = createGame();
   stepGame(horizontal, { right: true }, 0.05);
   stepGame(diagonal, { right: true, down: true }, 0.05);
-  assert.ok(Math.abs(horizontal.player.x - diagonal.player.x) < 0.001);
-  assert.ok(Math.abs(diagonal.player.y - 88 - (horizontal.player.x - 88)) < 0.001);
+  const straightDistance = horizontal.player.x - 88;
+  const diagonalDistance = Math.hypot(diagonal.player.x - 88, diagonal.player.y - 88);
+  assert.ok(Math.abs(diagonalDistance - straightDistance) < 0.001);
 });
 
 test("stone formations block movement", () => {

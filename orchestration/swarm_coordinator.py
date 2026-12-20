@@ -51,7 +51,7 @@ COMMON_RULES = [
     "Invent an independent game. Do not assume a shared genre or copy another team's concept.",
     "Make a small complete browser-playable prototype, not a static mockup or feature wishlist.",
     "Use only free browser-native technologies and text/vector/CSS assets; no paid assets, APIs, libraries, or services.",
-    "Do not include real-world harmful instructions or graphic content.",
+    "Keep content age-appropriate and non-graphic; do not include weapons, self-harm, drugs, gambling, sexual content, or real-world harmful instructions.",
     "Create complete source files with readable controls, a start state, a repeatable core loop, and a restart/continue state.",
     "Do not claim that code was executed, built, simulated, benchmarked, or playtested. Report these as not yet run.",
     "Keep the prototype small enough to review. Explain how to run it with a local static file server or browser.",

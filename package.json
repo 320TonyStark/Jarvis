@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test server/tests/*.test.js",
+    "test": "node --test server/tests/core.test.js",
     "check": "node --check server/index.js && node --check server/core.js && npm test",
     "test:integration": "node --test server/tests/integration.test.js"
   },

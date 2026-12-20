@@ -40,8 +40,8 @@ MAX_FILE_BYTES = 40000
 MAX_TOTAL_BYTES = 120000
 SAFE_PATH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 UNSAFE_CONTENT = re.compile(
-    r"\\b(?:weapons?|firearms?|guns?|knives?|self[- ]harm|suicide|drugs?|"
-    r"gambling|betting|casino|pornography|sexual content)\\b",
+    r"\b(?:weapons?|firearms?|guns?|knives?|self[- ]harm|suicide|drugs?|"
+    r"gambling|betting|casino|pornography|sexual content)\b",
     re.IGNORECASE,
 )
 STUDIO_IDS = {"direction", "engineering", "worldbuilding", "art", "gameplay",

@@ -15,8 +15,8 @@
 </head>
 <body>
 <main class="shell">
-<header class="top"><div class="brand"><div class="mark">J</div><div><div class="eyebrow">Game Factory 500</div><h1>Jarvis Cloud Workshop</h1></div></div><div class="status">● Private cloud workspace</div></header>
-<section class="hero"><div><div class="eyebrow">Your creative command center</div><h2>Make something<br>extraordinary.</h2><p>Create a task, assign it to one of the ten specialist studios, and ask the cloud AI worker to produce a first deliverable. Work is saved in the cloud database.</p></div><div class="pill">Cloud AI · Persistent task storage</div></section>
+<header class="top"><div class="brand"><div class="mark">J</div><div><div class="eyebrow">Game Factory 500</div><h1>Jarvis Cloud Workspace</h1></div></div><div class="status">● Private cloud workspace</div></header>
+<section class="hero"><div><div class="eyebrow">Your creative command center</div><h2>Make something<br>extraordinary.</h2><p>Create a task, assign it to one of the ten specialist studios, and ask the cloud AI worker to produce a first deliverable. Work is saved in the PostgreSQL database.</p></div><div class="pill">Cloud AI · Persistent task storage</div></section>
 <section class="metrics" aria-label="Workshop statistics">
 <div class="metric"><span>Queued</span><strong id="queued">—</strong></div><div class="metric"><span>Running</span><strong id="running">—</strong></div><div class="metric"><span>Completed</span><strong id="completed">—</strong></div><div class="metric"><span>Needs attention</span><strong id="failed">—</strong></div>
 </section>
@@ -33,7 +33,7 @@
 </div>
 <div class="panel"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div><h3>Workshop queue</h3><p class="sub">Latest tasks and saved results.</p></div><button class="secondary" id="refresh" type="button">Refresh</button></div><div class="task-list" id="tasks"><div class="empty">Loading your workshop…</div></div><p class="footer">AI runs only when you press “Run with cloud AI”. Generated files are saved in the cloud and can be inspected or downloaded. They are not proof that code was built or tested. Free AI usage is limited by the hosting provider.</p></div>
 </section>
-<p class="footer">Jarvis Cloud Workshop · Private by password · No model API key required · Cloudflare Workers, D1 and Workers AI</p>
+<p class="footer">Jarvis Cloud Workspace · Private by password · Bring your own AI provider · Portable Node.js runtime · PostgreSQL</p>
 </main>
 <script>
 const el = id => document.getElementById(id);
@@ -70,7 +70,7 @@ async function showArtifacts(task, card, toggle) {
   try {
     const data = await api("/api/tasks/" + task.id + "/artifacts");
     const panel = node("div", "artifact-panel");
-    const heading = node("div", "task-meta", (data.artifacts || []).length + " file(s) saved in D1 (path and size checks passed)");
+    const heading = node("div", "task-meta", (data.artifacts || []).length + " file(s) saved in PostgreSQL (path and size checks passed)");
     panel.append(heading);
     const preview = node("pre", "file-view", "Select a file to inspect its contents.");
     preview.hidden = true;

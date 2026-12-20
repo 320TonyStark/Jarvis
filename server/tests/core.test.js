@@ -51,3 +51,32 @@ test("dashboard JavaScript parses before deployment", async () => {
   assert.ok(script, "dashboard script must exist");
   assert.doesNotThrow(() => new vm.Script(script));
 });
+
+test("rejects 100 deterministic path-traversal and malformed-path probes", () => {
+  for (let i = 0; i < 100; i++) {
+    const badPaths = [
+      "../escape-" + i + ".txt",
+      "src/../escape-" + i + ".js",
+      "/absolute-" + i + ".txt",
+      "src//duplicate-" + i + ".js",
+      "src\\\u0000bad-" + i + ".js"
+    ];
+    for (const path of badPaths) {
+      const result = validateProjectPackage({ summary: "fuzz", files: [{ path, content: "x" }] });
+      assert.equal(result.ok, false, "accepted malformed path: " + JSON.stringify(path));
+    }
+  }
+});
+
+test("accepts 100 distinct safe artifact paths", () => {
+  const files = Array.from({ length: 100 }, (_, i) => ({ path: "src/generated/file-" + i + ".js", content: "export const value = " + i + ";" }));
+  const result = validateProjectPackage({ summary: "one hundred safe files", files });
+  assert.equal(result.ok, false, "the documented twelve-file cap must be enforced");
+  const batches = [];
+  for (let i = 0; i < files.length; i += 10) {
+    const batch = validateProjectPackage({ summary: "safe batch", files: files.slice(i, i + 10) });
+    assert.equal(batch.ok, true);
+    batches.push(...batch.package.files);
+  }
+  assert.equal(batches.length, 100);
+});

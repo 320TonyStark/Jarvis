@@ -1,5 +1,5 @@
-# Peer Review — Pending
+# Peer Review — Lumenfall
 
-**Status: PENDING.** No other contender has been reviewed yet.
+**Status: PENDING.**
 
-This record will be completed after independent teams have generated prototypes and reviewers have inspected or played them. No feedback is fabricated.
+No other studio has reviewed this contender yet. Cross-team review begins after the first-round prototypes are available.

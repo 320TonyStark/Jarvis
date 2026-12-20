@@ -1,10 +1,6 @@
 name: Retry incomplete studios on free public runners
 
 on:
-  push:
-    branches: [portable-cloud-clean]
-    paths:
-      - ".github/workflows/free-swarm-retry.yml"
   workflow_dispatch:
 
 permissions:
@@ -12,7 +8,7 @@ permissions:
 
 concurrency:
   group: free-swarm-retry-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   retry-contender:
@@ -33,7 +29,8 @@ jobs:
           - audio
           - economy
           - qa
-          - performance    env:
+          - performance
+    env:
       STUDIO: ${{ matrix.studio }}
       MODEL_NAME: qwen2.5-coder:7b
       SWARM_POLICY_VERSION: age-appropriate-v3
@@ -42,7 +39,7 @@ jobs:
       - name: Checkout project branch
         uses: actions/checkout@v4
         with:
-          ref: portable-cloud-clean
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Set up Python
@@ -75,7 +72,7 @@ jobs:
             --ollama-url http://127.0.0.1:11434 \
             --model "$MODEL_NAME" \
             --timeout 900 \
-            --max-tasks 2
+            --max-tasks 1
 
       - name: Validate generated contender
         run: |

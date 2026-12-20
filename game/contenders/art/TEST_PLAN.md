@@ -1,13 +1,17 @@
-# Test Plan
+# Test Plan — Prism Weave
 
-**Objective:** Ensure the game is playable and the core mechanics work as expected.
+## Engine tests
+- Initial beam does not reach the target.
+- Each prism toggles orientation.
+- The intended four-prism arrangement routes light to the target.
+- Invalid prism identifiers do not mutate state.
+- Beam tracing is bounded and loop-safe.
 
-**Tests to be Performed:*
-1. **Movement Test:** Verify that the player can move up, down, left, and right.
-2. **Collision Detection Test:** Ensure that the player cannot move through walls or obstacles.
-3. **Score Tracking Test:** Confirm that the score increments correctly when collectibles are collected.
-4. **Restart Functionality Test:** Validate that the game can be restarted from the current level.
+## Browser checks
+- Start overlay closes.
+- Click and keyboard controls rotate prisms.
+- Aligning all four prisms completes the puzzle.
+- Reset returns to the initial pattern.
+- No console errors or external requests.
 
-**Notes:**
-- These tests are intended to be repeatable.
-- Actual execution has not been verified.
+No human playtest is claimed yet.

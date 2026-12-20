@@ -1,6 +1,6 @@
-# Revision Log
+# Revision Log — Circuit Bloom
 
-## Initial contender package
-- Created the first independent studio submission.
-- No peer feedback has been received yet.
-- Revisions based on review are pending.
+## Revision 1 — First playable puzzle
+- Added deterministic maze, four circuit seeds, gate progression, move counter, undo, and restart.
+- Added pure engine operations and automated tests.
+- Human playtesting and peer review remain pending.

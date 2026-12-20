@@ -1,3 +1,5 @@
+import { timingSafeEqual } from "node:crypto";
+
 export const STUDIOS = ["Direction", "Engineering", "Worldbuilding", "Art", "Gameplay", "AI", "Audio", "Economy", "QA", "Performance"];
 export const MAX_FILES = 12;
 export const MAX_PATH = 120;
@@ -43,12 +45,6 @@ export function safeEqualText(left, right) {
   if (typeof left !== "string" || typeof right !== "string") return false;
   const a = Buffer.from(left, "utf8"), b = Buffer.from(right, "utf8");
   if (a.length !== b.length) return false;
-  return (awaitlessTimingSafeEqual(a, b));
+  return timingSafeEqual(a, b);
 }
 
-function awaitlessTimingSafeEqual(a, b) {
-  // Node's timingSafeEqual is loaded by the server; this fallback compares all bytes.
-  let mismatch = 0;
-  for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i];
-  return mismatch === 0;
-}

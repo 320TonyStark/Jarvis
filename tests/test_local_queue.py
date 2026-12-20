@@ -29,6 +29,16 @@ class LocalTaskQueueTests(unittest.TestCase):
         self.assertEqual(task["status"], "completed")
         self.assertEqual(task["result"], {"note": "completed"})
 
+    def test_enqueue_dedupe_key_is_idempotent(self):
+        first = self.queue.enqueue(
+            "Studio contender", {"studio": "art"}, dedupe_key="round-1:art"
+        )
+        second = self.queue.enqueue(
+            "Duplicate contender", {"studio": "art"}, dedupe_key="round-1:art"
+        )
+        self.assertEqual(first, second)
+        self.assertEqual(len(self.queue.list_tasks()), 1)
+
     def test_only_one_worker_claims_a_task(self):
         self.queue.enqueue("Single task")
         self.assertIsNotNone(self.queue.claim("worker-1"))

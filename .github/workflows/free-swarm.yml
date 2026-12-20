@@ -1,5 +1,9 @@
 name: Free public-runner game swarm
 
+concurrency:
+  group: free-swarm-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [portable-cloud-clean]
@@ -32,7 +36,7 @@ jobs:
           - performance
     env:
       STUDIO: ${{ matrix.studio }}
-      MODEL_NAME: qwen2.5-coder:1.5b-instruct
+      MODEL_NAME: qwen2.5-coder:3b
       QUEUE_DB: /tmp/jarvis-${{ matrix.studio }}.sqlite3
     steps:
       - name: Checkout project branch

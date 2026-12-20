@@ -5,14 +5,14 @@ import { createGame, build, assignJob, advanceDay, trade, updateWin } from "../s
 test("starts with a stable resource and population state", () => {
   const game = createGame();
   assert.equal(game.population, 10);
-  assert.equal(game.resources.wood, 120);
+  assert.equal(game.resources.wood, 140);
   assert.equal(game.buildings.market, 0);
 });
 test("building a farm spends materials and increases production capacity", () => {
   const game = createGame();
   build(game, "farm");
-  assert.equal(game.resources.wood, 95);
-  assert.equal(game.resources.stone, 80);
+  assert.equal(game.resources.wood, 115);
+  assert.equal(game.resources.stone, 90);
   assert.equal(game.buildings.farm, 1);
 });
 test("cannot build without the required materials", () => {

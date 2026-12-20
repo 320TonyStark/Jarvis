@@ -1,6 +1,6 @@
 import { BUILDINGS, createGame, build, assignJob, advanceDay, trade } from "./game-engine.js";
 
-const state=createGame();
+let state=createGame();
 let screen="title";
 const overlay=document.querySelector("#overlay"),overlayTitle=document.querySelector("#overlay-title"),overlayText=document.querySelector("#overlay-text"),startButton=document.querySelector("#start");
 const resourceNodes={
@@ -10,7 +10,7 @@ const resourceNodes={
 const population=document.querySelector("#population"),housing=document.querySelector("#housing"),happiness=document.querySelector("#happiness"),day=document.querySelector("#day");
 const farmers=document.querySelector("#farmers"),artisans=document.querySelector("#artisans"),city=document.querySelector("#city"),log=document.querySelector("#log"),status=document.querySelector("#status");
 function showOverlay(title,text,label,action){overlayTitle.textContent=title;overlayText.textContent=text;startButton.textContent=label;startButton.onclick=action;overlay.hidden=false;}
-function startGame(){screen="playing";overlay.hidden=true;render();}
+function startGame(){state=createGame();screen="playing";overlay.hidden=true;render();}
 function render(){
  for(const [key,node] of Object.entries(resourceNodes))node.textContent=state.resources[key];
  population.textContent=state.population;housing.textContent=state.housing;happiness.textContent=state.happiness+"%";day.textContent=state.day;
@@ -41,14 +41,14 @@ function render(){
  status.textContent=state.mode==="won"?"Citadel thriving — your settlement is complete.":"Balance materials, food, workers, and happiness as your town grows.";
  if(state.mode==="won"&&screen!=="won"){
   screen="won";
-  showOverlay("Epic Citadel is thriving","Your people have a balanced, happy home.","Build another town",()=>location.reload());
+  showOverlay("Epic Citadel is thriving","Your people have a balanced, happy home.","Build another town",startGame);
  }
 }
 document.querySelectorAll("[data-build]").forEach(button=>button.addEventListener("click",()=>{build(state,button.dataset.build);render();}));
 document.querySelectorAll("[data-job]").forEach(button=>button.addEventListener("click",()=>{assignJob(state,button.dataset.job,Number(button.dataset.change));render();}));
 document.querySelectorAll("[data-trade]").forEach(button=>button.addEventListener("click",()=>{trade(state,button.dataset.trade);render();}));
 document.querySelector("#advance-day").addEventListener("click",()=>{advanceDay(state);render();});
-document.querySelector("#restart").addEventListener("click",()=>location.reload());
+document.querySelector("#restart").addEventListener("click",startGame);
 window.__EPIC_CITADEL__={getState:()=>state,getScreen:()=>screen};
 showOverlay("Epic Citadel","Grow a small settlement into a thriving town. Build farms and homes, assign workers, and use the market's fixed resource exchanges.","Open the town",startGame);
 render();

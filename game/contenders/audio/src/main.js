@@ -220,7 +220,7 @@ for (const button of document.querySelectorAll("[data-direction]")) {
   button.addEventListener("pointerleave", up);
   button.addEventListener("pointercancel", up);
 }
-window.__ECHO_GARDEN__ = { getState: () => game, getScreen: () => screen };
+window.__ECHO_GARDEN__ = { getState: () => game, getScreen: () => screen, getAudioSettings: () => ({ muted, volume, available: Boolean(audioContext) }) };
 showOverlay("Echo Garden", "Explore the twilight paths, gather four echoes, and wake the soundwell.", "Enter the garden", startGame);
 previousTime = performance.now();
 requestAnimationFrame(frame);

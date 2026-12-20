@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 import worker from "../src/index.js";
 import { parseProjectPackage, validateProjectPackage } from "../src/artifacts.js";
 
@@ -140,4 +142,11 @@ test("lists saved files and retrieves their contents through the artifact endpoi
   const file = await fileResponse.json();
   assert.equal(fileResponse.status, 200);
   assert.equal(file.artifact.content, "<h1>Stored</h1>");
+});
+
+test("dashboard inline JavaScript parses before deployment", async () => {
+  const html = await readFile(new URL("../../public/index.html", import.meta.url), "utf8");
+  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+  assert.equal(scripts.length, 1, "expected exactly one dashboard script");
+  assert.doesNotThrow(() => new vm.Script(scripts[0][1]), "dashboard script must be syntactically valid");
 });

@@ -1,0 +1,1 @@
+The game has a clean and minimalistic design. The interface is intuitive and easy to navigate. The game has a simple scoring system that rewards players for collecting items and avoiding obstacles.

@@ -1,0 +1,1 @@
+The game is a platformer where the player controls a character who must navigate through a world of interconnected environments, each with unique challenges and rewards. The goal is to collect items to progress to the next level while avoiding obstacles and enemies.

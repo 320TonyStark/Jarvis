@@ -1,0 +1,102 @@
+name: Retry incomplete studios on free public runners
+
+on:
+  push:
+    branches: [portable-cloud-clean]
+    paths:
+      - ".github/workflows/free-swarm-retry.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: free-swarm-retry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  retry-contender:
+    name: "Retry studio: ${{ matrix.studio }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        studio:
+          - engineering
+          - worldbuilding
+          - art
+          - ai
+          - economy
+    env:
+      STUDIO: ${{ matrix.studio }}
+      MODEL_NAME: qwen2.5-coder:7b
+      SWARM_POLICY_VERSION: age-appropriate-v3
+      QUEUE_DB: /tmp/jarvis-retry-${{ matrix.studio }}.sqlite3
+    steps:
+      - name: Checkout project branch
+        uses: actions/checkout@v4
+        with:
+          ref: portable-cloud-clean
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install local inference runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull "$MODEL_NAME"
+
+      - name: Seed one independent studio task
+        run: |
+          python orchestration/swarm_coordinator.py --db "$QUEUE_DB" seed --studio "$STUDIO"
+
+      - name: Generate and retry with structured local inference
+        run: |
+          python orchestration/ai_worker.py \
+            --db "$QUEUE_DB" \
+            --workspace game/contenders \
+            --ollama-url http://127.0.0.1:11434 \
+            --model "$MODEL_NAME" \
+            --timeout 900 \
+            --max-tasks 2
+
+      - name: Validate generated contender
+        run: |
+          python scripts/validate_contender.py --studio "$STUDIO"
+          node --check "game/contenders/$STUDIO/src/main.js"
+
+      - name: Run offline repository and worker tests
+        run: |
+          python -m compileall -q orchestration scripts tests
+          python -m unittest discover -s tests -v
+
+      - name: Publish isolated contender branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="swarm-retry/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/${STUDIO}"
+          git checkout -b "$branch"
+          git add "game/contenders/$STUDIO"
+          if git diff --cached --quiet; then
+            echo "No contender files were generated." >&2
+            exit 1
+          fi
+          git commit -m "Generate ${STUDIO} contender with retry pass"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Published ${STUDIO} contender on $branch" >> "$GITHUB_STEP_SUMMARY"
+          echo "Static validation passed; human playtesting and peer review remain pending." >> "$GITHUB_STEP_SUMMARY"

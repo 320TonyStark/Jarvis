@@ -1,20 +1,18 @@
-## Epic Game
+# Cloud Courier
 
-### How to Run
-1. Download the files to your computer.
-2. Open a terminal or command prompt.
-3. Navigate to the `game/contenders/performance/` directory.
-4. Run the following command to start the game:
-   ```bash
-   python -m http.server
-   ```
-5. Open your web browser and navigate to `http://localhost:8000/index.html`
+A performance-focused side-scrolling runner. Collect eight sparks and reach the finish beacon.
 
-### Controls
-- Arrow keys to move the player
-- Space bar to jump
+## Run
+Open `index.html` in a modern browser. If local ES modules are restricted, run `python -m http.server 8000` in this folder and visit `http://localhost:8000`.
 
-### Notes
-- The game is a platformer
-- Collect gems to reach the end
-- Playable on any device with a modern browser
+## Controls
+- Jump: Space, W, or Up arrow.
+- Pause: P or Escape.
+- Restart: R.
+- Touch: use the Jump button on a narrow screen.
+
+## Performance design
+The simulation uses a fixed 60 Hz step with a bounded catch-up loop. Collection effects use a fixed-size object pool, and distant world objects are skipped during rendering.
+
+## Status
+This is an offline first-round prototype. Automated engine tests are included. Human playtesting and performance benchmarks remain pending.

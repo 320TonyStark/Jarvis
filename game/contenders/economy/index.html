@@ -1,18 +1,31 @@
-<!DOCTYPE html>
-<html lang='en'>
-<head>
-  <meta charset='UTF-8'>
-  <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-  <title>Epic Citadel</title>
-  <link rel='stylesheet' href='src/style.css'>
-</head>
-<body>
-  <div id='game-container'>
-    <div id='resources'></div>
-    <div id='population'></div>
-    <button id='build-button'>Build</button>
-    <button id='trade-button'>Trade</button>
-  </div>
-  <script src='src/main.js'></script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#18263b"><title>Epic Citadel — A Settlement Builder</title><link rel="stylesheet" href="src/style.css"></head>
+<body><main class="app">
+<header class="topbar"><div><p class="eyebrow">A SMALL SETTLEMENT, A BIG FUTURE</p><h1>Epic Citadel <span>— build a balanced town</span></h1></div><button id="restart" type="button">Restart town</button></header>
+<section class="overview">
+<div class="resource"><span>WOOD</span><strong id="wood">140</strong></div><div class="resource"><span>STONE</span><strong id="stone">100</strong></div><div class="resource"><span>FOOD</span><strong id="food">100</strong></div><div class="resource"><span>COINS</span><strong id="coins">80</strong></div>
+<div class="resource"><span>PEOPLE</span><strong id="population">10</strong></div><div class="resource"><span>HOUSING</span><strong id="housing">10</strong></div><div class="resource"><span>HAPPINESS</span><strong id="happiness">72%</strong></div><div class="resource"><span>DAY</span><strong id="day">1</strong></div>
+</section>
+<section class="city-panel"><div class="section-heading"><div><p class="eyebrow">YOUR SETTLEMENT</p><h2>Town square</h2></div><p id="status">Balance materials, food, workers, and happiness as your town grows.</p></div><div id="city" class="city-grid"></div></section>
+<section class="management">
+<div class="column"><div class="section-heading"><div><p class="eyebrow">EXPAND</p><h2>Build structures</h2></div></div>
+<div class="action-list">
+<button data-build="farm" type="button"><strong>Build farm</strong><span>25 wood · 10 stone · +4 food/day</span></button>
+<button data-build="workshop" type="button"><strong>Build workshop</strong><span>30 wood · 20 stone · +2 coins/day</span></button>
+<button data-build="house" type="button"><strong>Build home</strong><span>40 wood · 15 stone · +5 housing</span></button>
+<button data-build="market" type="button"><strong>Build market</strong><span>35 wood · 30 stone · unlocks trade</span></button>
+</div></div>
+<div class="column"><div class="section-heading"><div><p class="eyebrow">PEOPLE</p><h2>Assign jobs</h2></div></div>
+<div class="job-row"><div><strong>Farmers</strong><span id="farmers">2</span></div><button data-job="farmers" data-change="-1" type="button">−</button><button data-job="farmers" data-change="1" type="button">+</button></div>
+<div class="job-row"><div><strong>Artisans</strong><span id="artisans">1</span></div><button data-job="artisans" data-change="-1" type="button">−</button><button data-job="artisans" data-change="1" type="button">+</button></div>
+<div class="section-heading trade-heading"><div><p class="eyebrow">FIXED EXCHANGE RATES</p><h2>Market trades</h2></div></div>
+<div class="action-list compact">
+<button data-trade="foodForCoins" type="button"><strong>Sell 10 food</strong><span>Receive 6 coins</span></button>
+<button data-trade="coinsForWood" type="button"><strong>Buy 10 wood</strong><span>Pay 8 coins</span></button>
+<button data-trade="woodForStone" type="button"><strong>Exchange 12 wood</strong><span>Receive 6 stone</span></button>
+</div></div>
+</section>
+<section class="bottom-row"><div class="log-panel"><div class="section-heading"><div><p class="eyebrow">RECENT EVENTS</p><h2>Town journal</h2></div></div><ol id="log"></ol></div><button id="advance-day" class="advance" type="button">Advance one day <span>→</span></button></section>
+<section class="overlay" id="overlay" aria-live="polite"><div class="overlay-card"><p class="eyebrow">A NEW CHAPTER BEGINS</p><h2 id="overlay-title">Epic Citadel</h2><p id="overlay-text">Grow a small settlement into a thriving town.</p><button class="primary" id="start" type="button">Open the town</button></div></section>
+<footer>Offline settlement simulation · deterministic resource rules · no external services</footer>
+</main><script type="module" src="src/main.js"></script></body></html>

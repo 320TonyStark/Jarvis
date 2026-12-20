@@ -1,8 +1,8 @@
 # Jarvis — GAME FACTORY 500
 
-A shared home for a high-quality game-development factory: 500 registered specialist agent roles, ten studios, explicit coordination, testable deliverables, and continuous quality improvement.
+A shared home for a high-quality game-development factory: 500 registered specialist role identities, ten studios, explicit coordination, testable deliverables, and continuous quality improvement.
 
-> **Honest status:** The repository foundation and agent registry are being established. The 500 entries are registered role identities, not 500 active AI processes. No agent execution, game build, simulation, or performance result is claimed until a real runner and game project are connected and evidence is recorded.
+> **Honest status:** The repository foundation and 500 role identities exist. They are not 500 active AI processes. The portable Node.js runtime and PostgreSQL-backed task service are being built and tested. No agent pool, playable game, simulation, or performance result is claimed without reproducible evidence.
 
 ## Mission
 
@@ -10,67 +10,69 @@ Build an ambitious, polished, playable game through disciplined collaboration. E
 
 ## Studios
 
-| Studio | Responsibility |
-|---|---|
-| Direction | Vision, product decisions, scope, acceptance criteria |
-| Engineering | Architecture, systems, tools, integration |
-| Worldbuilding | World layout, environments, missions, narrative |
-| Art | Visual direction, assets, animation, lighting, interface |
-| Gameplay | Player controls, vehicles, activities, progression |
-| AI | NPC behavior, navigation, crowds, simulation |
-| Audio | Sound, ambience, music direction, mixing |
-| Economy | Jobs, rewards, shops, balancing |
-| QA | Test plans, regression, bug triage, release verification |
-| Performance | Profiling, frame time, memory, rendering optimization |
-
-Each studio contains 50 registered identities in `agents/registry/agents.json`.
+Direction, Engineering, Worldbuilding, Art, Gameplay, AI, Audio, Economy, QA, and Performance. Each studio contains 50 registered identities in `agents/registry/agents.json`.
 
 ## Repository map
 
 - `VISION.md` — product principles and definition of quality.
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
-- `CONTRIBUTING.md` — task, code, review, and merge rules.
 - `agents/` — registry and role definitions.
-- `orchestration/` — coordination protocol, persistent local queue, and first local model-backed worker (`orchestration/AI_WORKER.md`).
+- `orchestration/` — coordination protocol, persistent local queue, and local model worker.
+- `server/` — portable Node.js web/API runtime and validation.
+- `db/schema.sql` — PostgreSQL schema, applied automatically at startup.
+- `public/` — browser dashboard.
 - `shared-memory/` — durable decisions, facts, and lessons.
 - `game/` — game project integration point.
 - `testing/` — quality gates and verification policy.
-- `benchmarks/` — performance targets and measurement policy.
-- `scripts/validate_project.py` — offline structural validation.
-- `.github/workflows/validate.yml` — automated repository checks.
+- `.github/workflows/` — automated repository and runtime checks.
 
-## Getting started
+## Portable hosted runtime
 
-Requirements: Python 3.10+.
+Jarvis no longer depends on Cloudflare. The web app and API run as a standard Node.js service, with PostgreSQL for persistent tasks and artifacts. The deployment target is Railway initially, but the app is portable to any host that supports Node.js 22+ and PostgreSQL.
+
+See [HOSTING.md](HOSTING.md) for setup, required environment variables, and the AI-provider options.
+
+## AI provider choices
+
+- **OpenAI-compatible API:** configure `AI_BASE_URL`, `AI_MODEL`, and a private `AI_API_KEY`. Provider use may cost money.
+- **Ollama:** configure `AI_PROVIDER=ollama` and `AI_BASE_URL` to a reachable Ollama service. The model itself must run somewhere with sufficient compute; a hosted app does not make inference free.
+- No API key or model is bundled in the repository. Never commit credentials or paste them into chat.
+
+## Local development
+
+Requirements: Node.js 22+, PostgreSQL, and Python 3.10+ for the original repository checks.
+
+```bash
+npm install
+npm test
+npm start
+```
+
+Set `DATABASE_URL` and a private `ADMIN_PASSWORD` (at least 16 characters) before starting the server. For AI task execution, configure an AI provider as described in [HOSTING.md](HOSTING.md).
+
+Run the original foundation checks:
 
 ```bash
 python scripts/validate_project.py
 python -m unittest discover -s tests -v
 ```
 
-These checks validate repository structure and registry consistency. They do not launch AI agents or test a game engine.
+## Honest execution boundaries
 
-## Agent execution model
+- 500 registered identities are not 500 active model agents.
+- The Node runtime is a task dashboard and one-task-at-a-time AI execution endpoint, not yet a distributed 500-agent orchestrator.
+- Generated project files are validated and stored, but are not automatically executed, built, browser-playtested, or committed to GitHub.
+- Hosting, database, and model-provider quotas or charges depend on the selected provider and account.
+- Use separate least-privilege credentials, human approval for deployment and destructive actions, and sandbox generated code before execution.
 
-The registry defines 500 identities. A future runner should schedule a configurable number of concurrent workers, enforce per-agent permissions, and record every run. Do not launch 500 simultaneous model calls by default. Start with a small worker pool, measure reliability and cost, then scale.
+## Current milestones
 
-Required runtime integrations before autonomous development:
-1. Model provider credentials and policy controls.
-2. Persistent task queue and database.
-3. Shared repository worktrees/branches and conflict handling.
-4. Sandboxed build and test workers.
-5. Artifact storage, logs, metrics, and audit trail.
-6. Human approval for risky, destructive, expensive, or release actions.
-
-## Current status
-
-- [x] Repository and access verified.
-- [x] Factory architecture and operating rules documented.
-- [x] 500 specialist identities registered.
-- [x] Offline validation and CI checks added.
-- [x] Free-first local Ollama worker committed; requires a local model download and launch.
-- [ ] Game engine/project source integrated.
-- [ ] Playable vertical slice built and tested.
-- [ ] Performance baseline measured on declared hardware.
-
-See [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [orchestration/README.md](orchestration/README.md).
+- [x] 500 specialist identities registered across ten studios.
+- [x] Repository validation and CI foundation.
+- [x] Durable local queue and free-first local Ollama worker prototype.
+- [x] Portable Node.js API, PostgreSQL schema, and artifact validation foundation.
+- [ ] Verify Node runtime CI and PostgreSQL integration tests.
+- [ ] Connect the hosting project and managed PostgreSQL service.
+- [ ] Configure an AI inference provider.
+- [ ] Deploy and verify live health, authentication, task creation, AI run, and artifact retrieval.
+- [ ] Build, execute, and browser-test a real game contender.

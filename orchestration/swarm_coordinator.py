@@ -35,7 +35,7 @@ STUDIO_PROMPTS = {
     "performance": "Interpret epic as a technically ambitious but efficient experience. Demonstrate a measurable visual or simulation effect with graceful fallbacks.",
 }
 
-REQUIRED_FILES = [
+MODEL_REQUIRED_FILES = [
     "CONCEPT.md",
     "DESIGN.md",
     "index.html",
@@ -43,10 +43,9 @@ REQUIRED_FILES = [
     "src/style.css",
     "README.md",
     "TEST_PLAN.md",
-    "PLAYTEST_REPORT.md",
-    "PEER_REVIEW.md",
-    "REVISION_LOG.md",
 ]
+HONEST_RECORD_FILES = ["PLAYTEST_REPORT.md", "PEER_REVIEW.md", "REVISION_LOG.md"]
+REQUIRED_FILES = MODEL_REQUIRED_FILES + HONEST_RECORD_FILES
 
 COMMON_RULES = [
     "Invent an independent game. Do not assume a shared genre or copy another team's concept.",
@@ -104,11 +103,11 @@ def seed_competition(
             + STUDIO_PROMPTS[studio_id] + "\n\n"
             + "Competition brief: each studio independently interprets "
             + '"the most epic game of all time". Do not coordinate or converge with other studios.\n\n'
-            + "Required deliverables: " + ", ".join(REQUIRED_FILES) + ".\n"
+            + "Generate exactly these seven model files: " + ", ".join(MODEL_REQUIRED_FILES) + ".\n"
             + "The worker writes files under game/contenders/" + studio_id + "/, so paths in the JSON package must be relative to that folder. "
-            + "The source package must contain the complete browser prototype and the two markdown design files. "
-            + "Include README.md with exact local run instructions. Include PLAYTEST_REPORT.md stating that no human playtest has run yet, and PEER_REVIEW.md stating that cross-team reviews are pending. "
-            + "Do not fabricate peer reviews or playtest evidence.\n\n"
+            + "Make each design document concise. Build a complete, small browser game in index.html, src/main.js, and src/style.css; keep the code compact and playable. "
+            + "README.md must contain local run instructions. TEST_PLAN.md must list repeatable checks but must not claim they were run. "
+            + "The worker will add three clearly labeled honest pending records for playtesting, peer review, and revision history. Do not invent evidence.\n\n"
             + "Rules:\n- " + "\n- ".join(COMMON_RULES)
         )
         payload = {
@@ -121,7 +120,7 @@ def seed_competition(
             "registered_team_identity_ids": [agent["id"] for agent in members],
             "studio_interpretation_prompt": STUDIO_PROMPTS[studio_id],
             "brief": brief,
-            "required_deliverables": REQUIRED_FILES,
+            "required_deliverables": MODEL_REQUIRED_FILES,\n            "honest_records_added_by_worker": HONEST_RECORD_FILES,
             "rules": COMMON_RULES,
             "execution_note": (
                 "This is one queued studio task. The 50 identities are registered role definitions, "

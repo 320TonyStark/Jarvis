@@ -53,7 +53,7 @@ class MemoryDB {
     this.artifacts = [];
   }
   prepare(sql) { return new MemoryStatement(this, sql); }
-  async batch(statements) { return Promise.all(statements.map(statement => statement.run())); }
+  async batch(statements) { const results = []; for (const statement of statements) results.push(await statement.run()); return results; }
 }
 
 test("fails closed without the password secret", async () => {
@@ -116,6 +116,16 @@ test("runs a task, validates the model package, and persists each file", async (
   assert.equal(body.artifact_count, 2);
   assert.equal(db.task.status, "completed");
   assert.deepEqual(db.artifacts.map(file => file.path), ["index.html", "src/main.js"]);
+});
+test("rejects malformed model output without storing partial files", async () => {
+  const db = new MemoryDB();
+  const ai = { run: async () => ({ response: "not a valid project package" }) };
+  const response = await worker.fetch(request("/api/tasks/" + db.task.id + "/run", { method: "POST" }), { ADMIN_PASSWORD: password, DB: db, AI: ai });
+  const body = await response.json();
+  assert.equal(response.status, 422);
+  assert.equal(body.status, "failed");
+  assert.equal(db.task.status, "failed");
+  assert.equal(db.artifacts.length, 0);
 });
 test("lists saved files and retrieves their contents through the artifact endpoint", async () => {
   const db = new MemoryDB();

@@ -31,7 +31,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
 - `CONTRIBUTING.md` — task, code, review, and merge rules.
 - `agents/` — registry and role definitions.
-- `orchestration/` — coordination protocol, configuration, and a persistent local SQLite task-queue vertical slice (`orchestration/LOCAL_QUEUE.md`).
+- `orchestration/` — coordination protocol, persistent local queue, and first model-backed worker (`orchestration/AI_WORKER.md`).
 - `shared-memory/` — durable decisions, facts, and lessons.
 - `game/` — game project integration point.
 - `testing/` — quality gates and verification policy.
@@ -68,7 +68,7 @@ Required runtime integrations before autonomous development:
 - [x] Factory architecture and operating rules documented.
 - [x] 500 specialist identities registered.
 - [x] Offline validation and CI checks added.
-- [ ] Persistent agent runner connected.
+- [x] First model-backed local worker implementation committed (requires local API setup and launch).
 - [ ] Game engine/project source integrated.
 - [ ] Playable vertical slice built and tested.
 - [ ] Performance baseline measured on declared hardware.

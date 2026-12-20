@@ -14,7 +14,16 @@ try {
   await page.locator("#start").click();
   await page.waitForFunction(() => window.__CLOUD_COURIER__?.getScreen() === "playing");
   const before = await page.evaluate(() => window.__CLOUD_COURIER__.getState().player.x);
-  await page.waitForTimeout(220);
+  try {
+    await page.waitForFunction(() => window.__CLOUD_COURIER__.getState().player.x > 70, { timeout: 3000 });
+  } catch {
+    const diagnostic = await page.evaluate(() => ({
+      screen: window.__CLOUD_COURIER__?.getScreen(),
+      state: window.__CLOUD_COURIER__?.getState(),
+      fps: window.__CLOUD_COURIER__?.getFps(),
+    }));
+    throw new Error("Auto-run movement did not advance: " + JSON.stringify(diagnostic) + "; page errors: " + errors.join(" | "));
+  }
   const after = await page.evaluate(() => window.__CLOUD_COURIER__.getState().player.x);
   if (after <= before) throw new Error("Auto-run movement did not advance");
 

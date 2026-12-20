@@ -1,6 +1,6 @@
-# Revision Log
+# Revision Log — Echo Garden
 
-## Initial contender package
-- Created the first independent studio submission.
-- No peer feedback has been received yet.
-- Revisions based on review are pending.
+## Revision 1 — First playable audio prototype
+- Added movement, obstacle collision, four echo collectibles, and soundwell progression.
+- Added original locally synthesized chime feedback, mute, and volume control.
+- Added engine tests. Human playtesting and peer review remain pending.

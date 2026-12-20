@@ -44,15 +44,14 @@ isolated runs.
 ## Current limits
 
 - Single-machine SQLite queue; not a distributed cloud queue.
-- No heartbeat/lease renewal yet.
+- Workers renew active leases while long-running inference is in progress.
 - No model provider, worker sandbox, GitHub write integration, or secrets manager.
 - The CLI is intended for smoke tests and manual operation.
 - A worker must only mark tasks complete after producing real evidence.
 
 ## Next acceptance work
 
-1. Add lease renewal and cancellation.
-2. Add structured audit events and task schema validation.
-3. Add a worker adapter interface with a no-op/test worker.
-4. Add integration tests for simultaneous claims and coordinator restart.
-5. Only then connect a model provider behind budget and permission gates.
+1. Add cooperative cancellation and structured audit events.
+2. Add task schema validation and explicit studio/role routing.
+3. Add process-level contention and crash-recovery tests.
+4. Add a safe artifact-review and acceptance pipeline.

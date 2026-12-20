@@ -47,13 +47,8 @@ async function handleApi(request, env, url) {
     return json({ totals, recent: recent.results || [], studios: STUDIOS, model: MODEL });
   }
   if (url.pathname === "/api/tasks" && request.method === "GET") {
-    const result = await env.DB.prepare("SELECT id, title, studio, brief, status, result, error, created_at, updated_at, completed_at FROM tasks ORDER BY created_at DESC LIMIT 50").all();
-    const tasks = result.results || [];
-    for (const task of tasks) {
-      const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM artifacts WHERE task_id = ?").bind(task.id).first();
-      task.artifact_count = count?.total || 0;
-    }
-    return json({ tasks });
+    const result = await env.DB.prepare("SELECT t.id, t.title, t.studio, t.brief, t.status, t.result, t.error, t.created_at, t.updated_at, t.completed_at, (SELECT COUNT(*) FROM artifacts a WHERE a.task_id = t.id) AS artifact_count FROM tasks t ORDER BY t.created_at DESC LIMIT 50").all();
+    return json({ tasks: result.results || [] });
   }
   if (url.pathname === "/api/tasks" && request.method === "POST") {
     let body;

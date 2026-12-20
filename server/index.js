@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import pg from "pg";
-import { STUDIOS, parseProjectPackage } from "./core.js";
+import { STUDIOS, parseProjectPackage, resolveLocalOllamaConfig } from "./core.js";
 
 const { Pool } = pg;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -56,10 +56,8 @@ export async function initializeDatabase(pool) {
   await pool.query("UPDATE tasks SET status = 'queued', error = 'Recovered after interrupted single-instance worker run', updated_at = NOW() WHERE status = 'running'");
 }
 
-async function askModel(task) {
-  const provider = (process.env.AI_PROVIDER || "openai-compatible").toLowerCase();
-  const base = (process.env.AI_BASE_URL || (provider === "ollama" ? "http://127.0.0.1:11434" : "https://api.openai.com/v1")).replace(/\/$/, "");
-  const model = process.env.AI_MODEL || (provider === "ollama" ? "qwen2.5-coder:7b" : "gpt-4o-mini");
+export async function askModel(task) {
+  const { base, model } = resolveLocalOllamaConfig();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
   const messages = [
@@ -77,19 +75,13 @@ async function askModel(task) {
     { role: "user", content: "Studio: " + task.studio + "\nTask: " + task.title + "\nBrief:\n" + task.brief }
   ];
   try {
-    let endpoint, body, headers = { "content-type": "application/json" };
-    if (provider === "ollama") {
-      endpoint = base + "/api/chat";
-      body = { model, messages, stream: false, options: { temperature: 0.2 } };
-    } else {
-      endpoint = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
-      if (process.env.AI_API_KEY) headers.authorization = "Bearer " + process.env.AI_API_KEY;
-      body = { model, messages, temperature: 0.2, max_tokens: 4096 };
-    }
+    const endpoint = base + "/api/chat";
+    const headers = { "content-type": "application/json" };
+    const body = { model, messages, stream: false, options: { temperature: 0.2 } };
     const response = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(body), signal: controller.signal });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error("AI provider returned HTTP " + response.status + ": " + String(data.error?.message || data.error || response.statusText).slice(0, 300));
-    const output = provider === "ollama" ? data.message?.content : data.choices?.[0]?.message?.content;
+    const output = data.message?.content;
     if (typeof output !== "string") throw new Error("AI provider response did not contain message text.");
     return output;
   } finally { clearTimeout(timeout); }
@@ -100,7 +92,7 @@ async function handle(req, res, pool, modelRunner = askModel) {
   if (req.method === "GET" && url.pathname === "/api/health") {
     try {
       await pool.query("SELECT 1");
-      return json(res, { ok: true, service: "Jarvis", database: "connected", model_provider: process.env.AI_PROVIDER || "openai-compatible" });
+      return json(res, { ok: true, service: "Jarvis", database: "connected", model_provider: "local-ollama" });
     } catch { return fail(res, 503, "Database is not ready."); }
   }
   if (!isAuthorized(req)) {

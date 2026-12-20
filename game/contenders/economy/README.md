@@ -1,12 +1,16 @@
-# README.md
+# Epic Citadel
 
-## Running the Game
-To run the game, follow these steps:
-1. Save the provided files in a folder.
-2. Open an HTML file in a web browser.
-3. The game should load and be playable within the browser.
+A small settlement-builder simulation. Build structures, assign workers, advance days, and keep the town balanced.
 
-## Notes
-- This is a small prototype and does not include advanced features.
-- The game has not been tested or benchmarked.
-- Follow the instructions in TEST_PLAN.md to run repeatable checks.
+## Run
+Open `index.html` in a modern browser. If local ES modules are restricted, run `python -m http.server 8000` in this folder and visit `http://localhost:8000`.
+
+## How to play
+1. Build farms to increase food production.
+2. Build homes to increase housing capacity.
+3. Assign farmers and artisans; assigned jobs cannot exceed population.
+4. Build a market to unlock fixed-rate resource exchanges.
+5. Advance days to produce resources, feed residents, and grow the town.
+6. Reach 20 population and 80 happiness with a market built.
+
+All economic rules are local and deterministic. No external accounts or services are used.

@@ -1,5 +1,3 @@
-# Playtest Report — Pending
+# Playtest Report — Cloud Courier
 
-**Status: NOT RUN.** No human playtest or browser execution has been performed.
-
-Build, platform, hardware, steps, observed results, and defects will be recorded only after a real playtest. No results are claimed in this first-round package.
+**Status: NOT RUN.** No human playtest or measured performance benchmark has been performed.

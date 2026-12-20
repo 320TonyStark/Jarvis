@@ -5,10 +5,12 @@ on:
     branches: [main, cloudflare-cloud-first]
     paths:
       - "cloudflare/**"
+      - "wrangler.jsonc"
       - ".github/workflows/cloudflare-tests.yml"
   pull_request:
     paths:
       - "cloudflare/**"
+      - "wrangler.jsonc"
       - ".github/workflows/cloudflare-tests.yml"
 
 jobs:
@@ -21,3 +23,5 @@ jobs:
           node-version: 22
       - name: Run offline Worker tests
         run: node --test cloudflare/tests/*.test.js
+      - name: Validate and bundle the root Cloudflare config (dry run only)
+        run: npx --yes wrangler@4 deploy --dry-run --outdir=/tmp/jarvis-worker-dry-run

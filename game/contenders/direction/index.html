@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101d3c">
+  <title>Lumenfall — The Lost Sky Atlas</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">AN ORIGINAL SKY-BOUND ADVENTURE</p>
+        <h1>Lumenfall <span>— The Lost Sky Atlas</span></h1>
+      </div>
+      <div class="top-actions">
+        <div class="timer" aria-label="Elapsed time"><span>TIME</span><strong id="timer">00:00</strong></div>
+        <button class="quiet-button" id="pause" type="button">Pause</button>
+        <button class="quiet-button" id="restart" type="button">Restart</button>
+      </div>
+    </header>
+    <section class="game-panel" aria-label="Game">
+      <div class="canvas-wrap">
+        <canvas id="game" width="960" height="600" aria-label="Lumenfall game world"></canvas>
+        <section class="overlay" id="overlay" aria-live="polite">
+          <div class="overlay-card">
+            <p class="eyebrow">THE SKY IS WAITING</p>
+            <h2 id="overlay-title">Lumenfall</h2>
+            <p id="overlay-text">Gather five light fragments and awaken the sky portal.</p>
+            <button class="primary-button" id="start" type="button">Begin the journey</button>
+          </div>
+        </section>
+      </div>
+      <div class="statusbar">
+        <p id="status">Find all five light fragments. The portal will awaken.</p>
+        <strong id="progress">0 / 5 fragments</strong>
+      </div>
+    </section>
+    <footer class="controls">
+      <div class="control-copy">
+        <strong>Explore with care</strong>
+        <span>Move with WASD or arrow keys · Space to pause · R to restart</span>
+      </div>
+      <div class="touch-pad" aria-label="Touch movement controls">
+        <button type="button" data-direction="up" aria-label="Move up">▲</button>
+        <div>
+          <button type="button" data-direction="left" aria-label="Move left">◀</button>
+          <button type="button" data-direction="down" aria-label="Move down">▼</button>
+          <button type="button" data-direction="right" aria-label="Move right">▶</button>
+        </div>
+      </div>
+    </footer>
+    <p class="footer-note">A complete offline prototype · No accounts, downloads, or network connection required</p>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

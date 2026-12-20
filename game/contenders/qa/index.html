@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#132440"><title>Circuit Bloom — A Maze Puzzle</title><link rel="stylesheet" href="src/style.css"></head>
+<body><main class="app">
+<header class="topbar"><div><p class="eyebrow">A SMALL, TESTABLE PUZZLE WORLD</p><h1>Circuit Bloom <span>— reconnect the garden</span></h1></div><div class="actions"><div class="metric"><span>MOVE COUNT</span><strong id="moves">0 moves</strong></div><button id="undo" type="button">Undo</button><button id="restart" type="button">Restart</button></div></header>
+<section class="panel"><div class="canvas-wrap"><canvas id="game" width="768" height="512" aria-label="Circuit Bloom maze puzzle"></canvas><section class="overlay" id="overlay" aria-live="polite"><div class="overlay-card"><p class="eyebrow">A GARDEN OF SMALL CONNECTIONS</p><h2 id="overlay-title">Circuit Bloom</h2><p id="overlay-text">Activate four circuit seeds and reach the bloom gate.</p><button class="primary" id="start" type="button">Begin puzzle</button></div></section></div>
+<div class="status"><p id="status">Activate all four circuit seeds, then reach the bloom gate.</p><strong id="progress">0 / 4 seeds</strong></div></section>
+<footer class="footer"><div><strong>Controls</strong><span>Move: WASD or arrows · Undo: Backspace or Undo · Restart: R</span></div>
+<div class="touch-pad" aria-label="Touch movement controls"><button data-direction="up" aria-label="Move up">▲</button><div><button data-direction="left" aria-label="Move left">◀</button><button data-direction="down" aria-label="Move down">▼</button><button data-direction="right" aria-label="Move right">▶</button></div></div>
+<small>Turn-based puzzle · deterministic state · no external assets or network</small></footer>
+</main><script type="module" src="src/main.js"></script></body></html>

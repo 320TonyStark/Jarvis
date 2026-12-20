@@ -80,3 +80,11 @@ test("accepts 100 distinct safe artifact paths", () => {
   }
   assert.equal(batches.length, 100);
 });
+
+test("Railway deployment config uses the supported builder and health route", async () => {
+  const config = JSON.parse(await readFile(new URL("../../railway.json", import.meta.url), "utf8"));
+  assert.equal(config.build.builder, "RAILPACK");
+  assert.equal(config.deploy.startCommand, "npm start");
+  assert.equal(config.deploy.healthcheckPath, "/api/health");
+  assert.equal(config.deploy.restartPolicyType, "ON_FAILURE");
+});

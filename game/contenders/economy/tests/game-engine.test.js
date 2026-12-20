@@ -25,8 +25,9 @@ test("cannot build without the required materials", () => {
 test("job assignments cannot exceed available population", () => {
   const game = createGame();
   assignJob(game, "farmers", 1);
-  assignJob(game, "artisans", 10);
-  assert.equal(game.jobs.farmers + game.jobs.artisans, 4);
+  for (let i = 0; i < 20; i++) assignJob(game, "artisans", 1);
+  assert.equal(game.jobs.farmers + game.jobs.artisans, game.population);
+  assert.equal(game.jobs.artisans, 7);
 });
 test("advancing a day applies deterministic production and consumption", () => {
   const game = createGame();

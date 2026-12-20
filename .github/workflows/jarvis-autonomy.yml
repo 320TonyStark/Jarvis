@@ -8,6 +8,9 @@ on:
     branches: [portable-cloud-clean]
     paths:
       - ".github/workflows/jarvis-autonomy.yml"
+      - "scripts/validate_contender.py"
+      - "scripts/autonomous_cycle.py"
+      - "orchestration/ai_worker.py"
 
 permissions:
   contents: write
@@ -41,6 +44,22 @@ jobs:
           studio="$(python scripts/autonomous_cycle.py select)"
           echo "studio=$studio" >> "$GITHUB_OUTPUT"
           echo "Selected studio: $studio" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record the selected work in STATUS.txt before inference
+        if: steps.select.outputs.studio != 'complete'
+        env:
+          STUDIO: ${{ steps.select.outputs.studio }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/autonomous_cycle.py write-status
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add STATUS.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Status: starting autonomous ${STUDIO} cycle"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
 
       - name: Install local inference runtime
         if: steps.select.outputs.studio != 'complete'
@@ -79,7 +98,7 @@ jobs:
             --ollama-url http://127.0.0.1:11434 \
             --model "$MODEL_NAME" \
             --timeout 900 \
-            --max-tasks 1
+            --max-tasks 2
 
       - name: Validate generated contender and source syntax
         if: steps.select.outputs.studio != 'complete'

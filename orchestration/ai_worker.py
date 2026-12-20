@@ -12,6 +12,7 @@ import os
 import sys
 import time
 import uuid
+import threading
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -78,41 +79,38 @@ class OllamaBackend:
         return output
 
 
-class OpenAIBackend:
-    """Optional hosted backend; importing its SDK is not required for local mode."""
-
-    def __init__(self, model: str):
-        try:
-            from openai import OpenAI
-        except ImportError as exc:
-            raise RuntimeError(
-                "OpenAI backend selected but SDK is missing; install requirements-openai.txt"
-            ) from exc
-        if not os.environ.get("OPENAI_API_KEY"):
-            raise RuntimeError("OPENAI_API_KEY is not set in this local environment")
-        self.client = OpenAI(timeout=90, max_retries=1)
-        self.model = model
-
-    def generate(self, prompt: str) -> str:
-        response = self.client.responses.create(
-            model=self.model, instructions=WORKER_ROLE,
-            input=prompt, max_output_tokens=MAX_OUTPUT_TOKENS,
-        )
-        output = response.output_text.strip()
-        if not output:
-            raise RuntimeError("Hosted model returned an empty response")
-        return output
-
-    def close(self) -> None:
-        self.client.close()
-
-
-def process_one(queue: LocalTaskQueue, backend: Any, worker_id: str) -> bool:
-    task = queue.claim(worker_id, lease_seconds=600)
+def process_one(
+    queue: LocalTaskQueue, backend: Any, worker_id: str, lease_seconds: int = 600
+) -> bool:
+    task = queue.claim(worker_id, lease_seconds=lease_seconds)
     if task is None:
         return False
+
+    stop_heartbeat = threading.Event()
+    heartbeat_errors: list[str] = []
+    interval = max(1, lease_seconds // 3)
+
+    def keep_lease_alive() -> None:
+        while not stop_heartbeat.wait(interval):
+            try:
+                queue.renew(task["id"], worker_id, lease_seconds=lease_seconds)
+            except QueueError as exc:
+                heartbeat_errors.append(str(exc))
+                stop_heartbeat.set()
+                return
+
+    heartbeat = threading.Thread(
+        target=keep_lease_alive, name=f"lease-{task['id'][:8]}", daemon=True
+    )
+    heartbeat.start()
     try:
         output = backend.generate(make_task_input(task))
+        stop_heartbeat.set()
+        heartbeat.join()
+        if heartbeat_errors:
+            raise QueueError(
+                "Worker lost its task lease during inference: " + heartbeat_errors[0]
+            )
         queue.finish(task["id"], worker_id, {
             "worker_id": worker_id,
             "backend": type(backend).__name__,
@@ -124,6 +122,8 @@ def process_one(queue: LocalTaskQueue, backend: Any, worker_id: str) -> bool:
             "worker_id": worker_id, "output": output,
         }, ensure_ascii=False))
     except Exception as exc:
+        stop_heartbeat.set()
+        heartbeat.join()
         diagnostic = f"{type(exc).__name__}: {str(exc)[:300]}"
         try:
             queue.fail(task["id"], worker_id, diagnostic, retry=True, max_attempts=2)
@@ -131,15 +131,12 @@ def process_one(queue: LocalTaskQueue, backend: Any, worker_id: str) -> bool:
             print(f"Queue settlement failed: {queue_exc}", file=sys.stderr)
         print(f"Task {task['id']} failed: {diagnostic}", file=sys.stderr)
     return True
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default="orchestration/local_tasks.sqlite3")
     parser.add_argument("--worker-id", default=f"jarvis-local-{uuid.uuid4().hex[:8]}")
-    parser.add_argument("--backend", choices=("ollama", "openai"),
-                        default=os.environ.get("JARVIS_BACKEND", "ollama"))
-    parser.add_argument("--model", default=None, help="model name; defaults from backend-specific environment setting")
+    parser.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b"),
+                        help="name of a model already installed in local Ollama")
     parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_URL", "http://localhost:11434"))
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--watch", action="store_true")
@@ -147,10 +144,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-tasks", type=int, default=1,
                         help="maximum tasks; use 0 only with --watch")
     args = parser.parse_args(argv)
-    if args.model is None:
-        args.model = (os.environ.get("OPENAI_MODEL", "gpt-6.3-astra")
-                      if args.backend == "openai"
-                      else os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b"))
     if not 1 <= args.timeout <= 900:
         parser.error("--timeout must be between 1 and 900 seconds")
     if not 1 <= args.poll_seconds <= 300:
@@ -158,14 +151,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.max_tasks < 0 or (args.max_tasks == 0 and not args.watch):
         parser.error("--max-tasks must be positive unless --watch is enabled")
     try:
-        backend = (OllamaBackend(args.ollama_url, args.model, args.timeout)
-                   if args.backend == "ollama" else OpenAIBackend(args.model))
+        backend = OllamaBackend(args.ollama_url, args.model, args.timeout)
         queue = LocalTaskQueue(args.db)
     except Exception as exc:
         print(f"Worker startup failed: {type(exc).__name__}: {str(exc)[:300]}",
               file=sys.stderr)
         return 2
-    print(f"Worker {args.worker_id} ready; backend={args.backend}; model={args.model}; watch={args.watch}")
+    print(f"Worker {args.worker_id} ready; backend=local Ollama; model={args.model}; watch={args.watch}")
     processed = 0
     try:
         while args.max_tasks == 0 or processed < args.max_tasks:

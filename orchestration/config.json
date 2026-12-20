@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "project": "Jarvis / GAME FACTORY 500",
+  "worker_pool": {
+    "initial_concurrency": 4,
+    "minimum": 1,
+    "maximum": 20,
+    "scale_policy": "Increase only after measuring task success, review rework, latency, rate limits, and cost. Never equate registry size with concurrency."
+  },
+  "task_states": [
+    "proposed",
+    "triaged",
+    "ready",
+    "assigned",
+    "in_progress",
+    "review",
+    "verification",
+    "done",
+    "blocked",
+    "rejected",
+    "cancelled"
+  ],
+  "required_task_fields": [
+    "objective",
+    "scope",
+    "acceptance_criteria",
+    "dependencies",
+    "test_plan",
+    "risk_level"
+  ],
+  "approval_required_for": [
+    "architecture changes",
+    "new dependencies",
+    "secret or permission changes",
+    "destructive operations",
+    "deployment",
+    "release",
+    "worker concurrency increases above configured cap"
+  ],
+  "default_branch_protection_expectations": [
+    "required CI",
+    "review before merge",
+    "no force pushes",
+    "no direct commits for implementation work"
+  ]
+}

@@ -76,11 +76,17 @@ def load_registry(path: str | Path = DEFAULT_REGISTRY) -> dict[str, Any]:
 
 
 def seed_competition(
-    queue: LocalTaskQueue, registry_path: str | Path = DEFAULT_REGISTRY
+    queue: LocalTaskQueue, registry_path: str | Path = DEFAULT_REGISTRY,
+    selected_studio: str | None = None,
 ) -> list[dict[str, str]]:
     registry = load_registry(registry_path)
+    available = {studio["id"] for studio in registry["studios"]}
+    if selected_studio is not None and selected_studio not in available:
+        raise ValueError("Unknown studio: " + selected_studio)
     scheduled: list[dict[str, str]] = []
     for studio in registry["studios"]:
+        if selected_studio is not None and studio["id"] != selected_studio:
+            continue
         studio_id = studio["id"]
         members = [agent for agent in registry["agents"] if agent["studio"] == studio_id]
         if len(members) != 50:
@@ -148,15 +154,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--db", default=str(DEFAULT_DB), help="SQLite queue database path")
     parser.add_argument("--registry", default=str(DEFAULT_REGISTRY), help="agent registry JSON")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("seed", help="idempotently enqueue ten independent studio contenders")
+    seed = commands.add_parser("seed", help="idempotently enqueue ten independent studio contenders")
+    seed.add_argument("--studio", choices=sorted(STUDIO_PROMPTS), help="seed only one studio (for isolated parallel runners)")
     commands.add_parser("status", help="show queue and contender task status")
     args = parser.parse_args(argv)
     try:
         queue = LocalTaskQueue(args.db)
         if args.command == "seed":
-            scheduled = seed_competition(queue, args.registry)
+            scheduled = seed_competition(queue, args.registry, args.studio)
             print(json.dumps({
-                "scheduled_studio_tasks": len(scheduled),
+                "scheduled_studio_tasks": len(scheduled),\n                "selected_studio": args.studio or "all",
                 "tasks": scheduled,
                 "execution_note": "Queued work only; no AI agents or game builds were started.",
             }, indent=2))

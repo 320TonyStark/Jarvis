@@ -92,7 +92,7 @@ class OllamaBackend:
         return output
 
 
-def parse_artifact_package(raw: str, required_paths: list[str] | None = None) -> dict[str, Any>:
+def parse_artifact_package(raw: str, required_paths: list[str] | None = None) -> dict[str, Any]:
     if not isinstance(raw, str):
         raise ValueError("Model output must be text")
     source = raw.strip()
@@ -152,23 +152,23 @@ def persist_artifact_package(
     # Add truthful status records after the model package is validated.
     pending_records = {
         "PLAYTEST_REPORT.md": (
-            "# Playtest Report — Pending\\n\\n"
-            "**Status: NOT RUN.** No human playtest or browser execution has been performed.\\n\\n"
+            "# Playtest Report — Pending\n\n"
+            "**Status: NOT RUN.** No human playtest or browser execution has been performed.\n\n"
             "Build, platform, hardware, steps, observed results, and defects will be recorded "
-            "only after a real playtest. No results are claimed in this first-round package.\\n"
+            "only after a real playtest. No results are claimed in this first-round package.\n"
         ),
         "PEER_REVIEW.md": (
-            "# Peer Review — Pending\\n\\n"
-            "**Status: PENDING.** No other contender has been reviewed yet.\\n\\n"
+            "# Peer Review — Pending\n\n"
+            "**Status: PENDING.** No other contender has been reviewed yet.\n\n"
             "This record will be completed after independent teams have generated prototypes "
-            "and reviewers have inspected or played them. No feedback is fabricated.\\n"
+            "and reviewers have inspected or played them. No feedback is fabricated.\n"
         ),
         "REVISION_LOG.md": (
-            "# Revision Log\\n\\n"
-            "## Initial contender package\\n"
-            "- Created the first independent studio submission.\\n"
-            "- No peer feedback has been received yet.\\n"
-            "- Revisions based on review are pending.\\n"
+            "# Revision Log\n\n"
+            "## Initial contender package\n"
+            "- Created the first independent studio submission.\n"
+            "- No peer feedback has been received yet.\n"
+            "- Revisions based on review are pending.\n"
         ),
     }
     existing_paths = {item["path"] for item in package["files"]}

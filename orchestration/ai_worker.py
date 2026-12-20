@@ -140,12 +140,19 @@ def persist_artifact_package(
     team_id = task.get("payload", {}).get("team_id")
     if team_id is None:
         team_id = "task-" + str(task["id"])
-    if team_id not in STUDIO_IDS and not re.fullmatch(r"task-[a-fA-F0-9-]{8,40}", str(team_id)):
+    if not isinstance(team_id, str):
+        raise ValueError("Task team identifier must be text")
+    if team_id not in STUDIO_IDS and not re.fullmatch(r"task-[a-fA-F0-9-]{8,40}", team_id):
         raise ValueError("Task has an unrecognized contender workspace")
-    root = Path(workspace).resolve() / str(team_id)
+    workspace_root = Path(workspace).resolve()
+    root = workspace_root / team_id
+    if root.is_symlink():
+        raise ValueError("Refusing a symbolic-link contender workspace")
     root.mkdir(parents=True, exist_ok=True)
     root_real = root.resolve()
-    written = []
+    if root_real.parent != workspace_root:
+        raise ValueError("Contender workspace escaped the configured output directory")
+    targets = []
     for item in package["files"]:
         target = root / item["path"]
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -154,6 +161,9 @@ def persist_artifact_package(
             raise ValueError("Artifact path escaped its contender workspace")
         if target.is_symlink():
             raise ValueError("Refusing to overwrite a symbolic link: " + item["path"])
+        targets.append((target, item))
+    written = []
+    for target, item in targets:
         temporary_path = None
         try:
             with tempfile.NamedTemporaryFile(

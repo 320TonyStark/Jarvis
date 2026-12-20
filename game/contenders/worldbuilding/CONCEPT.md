@@ -1,12 +1,14 @@
-# Game Concept
+# The Maze of Legends
 
-### Title: The Maze of Legends
+## Player fantasy
+Enter the Lantern Vault, an old maze built to preserve the stories of a vanished mapmaking culture. Recover five fragments of lore and follow the lantern's quiet guidance to the exit.
 
-### Concept
-The Maze of Legends is a small, browser-based game that combines exploration and mystery. Players navigate through a procedurally generated maze, searching for hidden treasures and avoiding traps. The goal is to reach the end of the maze and collect all the treasures.
+## Core loop
+1. Explore a seeded, connected maze.
+2. Discover five story fragments placed on reachable passages.
+3. Read each fragment as it is recovered.
+4. Ask the lantern for a directional hint when needed.
+5. Reach the vault after all five stories are restored.
 
-### Key Features
-- **Procedurally Generated Maze**: The maze changes each time the game is played, providing a unique experience.
-- **Hidden Treasures**: Players must find and collect treasures scattered throughout the maze.
-- **Simple Controls**: Basic keyboard controls (arrow keys) to move through the maze.
-- **Exploration**: The focus is on exploration and discovery, with a sense of mystery and adventure.
+## Worldbuilding identity
+The maze is not just a layout: every collectible adds a piece of the world's history. Each new seed creates a different maze while keeping the same world and story.

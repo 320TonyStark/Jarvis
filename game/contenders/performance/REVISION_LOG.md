@@ -1,6 +1,6 @@
-# Revision Log
+# Revision Log — Cloud Courier
 
-## Initial contender package
-- Created the first independent studio submission.
-- No peer feedback has been received yet.
-- Revisions based on review are pending.
+## Revision 1 — First performance-focused prototype
+- Added fixed-step runner movement, jumping, gaps, cloud gates, collectibles, checkpoints, and finish progression.
+- Added a reusable particle pool, camera following, render culling, and FPS estimate.
+- Added engine tests. Human playtesting and performance benchmarks remain pending.

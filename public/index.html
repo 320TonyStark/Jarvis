@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1020"><title>Jarvis — Cloud Workshop</title>
+<meta name="theme-color" content="#0b1020"><title>Jarvis — Cloud Workspace</title>
 <style>
 :root{color-scheme:dark;--bg:#080d19;--panel:#111a2b;--line:#263650;--text:#edf3ff;--muted:#9aabc5;--blue:#7ca8ff;--cyan:#70e0d2}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#20365d 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -16,7 +16,7 @@
 <body>
 <main class="shell">
 <header class="top"><div class="brand"><div class="mark">J</div><div><div class="eyebrow">Game Factory 500</div><h1>Jarvis Cloud Workspace</h1></div></div><div class="status">● Private cloud workspace</div></header>
-<section class="hero"><div><div class="eyebrow">Your creative command center</div><h2>Make something<br>extraordinary.</h2><p>Create a task, assign it to one of the ten specialist studios, and ask the cloud AI worker to produce a first deliverable. Work is saved in the PostgreSQL database.</p></div><div class="pill">Cloud AI · Persistent task storage</div></section>
+<section class="hero"><div><div class="eyebrow">Your creative command center</div><h2>Make something<br>extraordinary.</h2><p>Create a task, assign it to one of the ten specialist studios, and ask the AI worker to produce a first deliverable. Work is saved in the PostgreSQL database.</p></div><div class="pill">AI worker · Persistent task storage</div></section>
 <section class="metrics" aria-label="Workshop statistics">
 <div class="metric"><span>Queued</span><strong id="queued">—</strong></div><div class="metric"><span>Running</span><strong id="running">—</strong></div><div class="metric"><span>Completed</span><strong id="completed">—</strong></div><div class="metric"><span>Needs attention</span><strong id="failed">—</strong></div>
 </section>
@@ -31,7 +31,7 @@
 <div class="eyebrow" style="margin-top:20px">Ten independent studios</div><div class="studio-grid" id="studios"></div>
 <p class="footer">The ten studios are assignment categories. The 500 registered specialist identities are not 500 simultaneously running AI agents.</p>
 </div>
-<div class="panel"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div><h3>Workshop queue</h3><p class="sub">Latest tasks and saved results.</p></div><button class="secondary" id="refresh" type="button">Refresh</button></div><div class="task-list" id="tasks"><div class="empty">Loading your workshop…</div></div><p class="footer">AI runs only when you press “Run with cloud AI”. Generated files are saved in the cloud and can be inspected or downloaded. They are not proof that code was built or tested. Free AI usage is limited by the hosting provider.</p></div>
+<div class="panel"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px"><div><h3>Workshop queue</h3><p class="sub">Latest tasks and saved results.</p></div><button class="secondary" id="refresh" type="button">Refresh</button></div><div class="task-list" id="tasks"><div class="empty">Loading your workshop…</div></div><p class="footer">AI runs only when you press “Run with AI”. Generated files are saved in the cloud and can be inspected or downloaded. They are not proof that code was built or tested. Free AI usage is limited by the hosting provider.</p></div>
 </section>
 <p class="footer">Jarvis Cloud Workspace · Private by password · Bring your own AI provider · Portable Node.js runtime · PostgreSQL</p>
 </main>
@@ -128,7 +128,7 @@ function renderTasks(tasks) {
     card.append(head);
     const buttons = node("div", "task-buttons");
     if (task.status === "queued") {
-      const run = node("button", "primary", "Run with cloud AI");
+      const run = node("button", "primary", "Run with AI");
       run.type = "button";
       run.addEventListener("click", async () => {
         run.disabled = true; run.textContent = "Working…";

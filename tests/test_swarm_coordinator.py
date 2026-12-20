@@ -4,6 +4,7 @@ from pathlib import Path
 
 from orchestration.local_queue import LocalTaskQueue
 from orchestration.swarm_coordinator import DEFAULT_REGISTRY, seed_competition, summarize
+from scripts.validate_contender import REQUIRED, validate_contender
 
 
 class SwarmCoordinatorTests(unittest.TestCase):
@@ -37,6 +38,37 @@ class SwarmCoordinatorTests(unittest.TestCase):
             {item["studio"]: item["task_id"] for item in second},
         )
         self.assertEqual(len(self.queue.list_tasks()), 10)
+
+    def test_static_contender_validator_accepts_complete_offline_package(self):
+        root = Path(self.temp_dir.name) / "contenders"
+        folder = root / "art"
+        for relative in REQUIRED:
+            path = folder / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if relative == "index.html":
+                content = '<html><head><link rel="stylesheet" href="src/style.css"></head><body><script src="src/main.js"></script></body></html>'
+            elif relative == "src/main.js":
+                content = "console.log('offline prototype');"
+            else:
+                content = "# " + relative + "\\nComplete first-round deliverable.\\n"
+            path.write_text(content, encoding="utf-8")
+        self.assertEqual(len(validate_contender("art", root)), 10)
+
+    def test_static_contender_validator_rejects_remote_runtime_calls(self):
+        root = Path(self.temp_dir.name) / "contenders"
+        folder = root / "qa"
+        for relative in REQUIRED:
+            path = folder / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if relative == "index.html":
+                content = '<link href="src/style.css"><script src="src/main.js"></script>'
+            elif relative == "src/main.js":
+                content = 'fetch("https://example.invalid/api");'
+            else:
+                content = "placeholder"
+            path.write_text(content, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "External network"):
+            validate_contender("qa", root)
 
     def test_status_reports_studio_progress_without_claiming_execution(self):
         seed_competition(self.queue, DEFAULT_REGISTRY)

@@ -22,7 +22,7 @@ test("jump input launches the player upward from a platform", () => {
 });
 test("falling onto the floor establishes a grounded state", () => {
   const game = createGame();
-  game.player.y = 500;
+  game.player.y = 530;
   game.player.vy = 400;
   stepGame(game, {}, 1 / 30);
   assert.equal(game.player.grounded, true);

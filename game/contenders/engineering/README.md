@@ -1,7 +1,15 @@
 # Echoes of the Ancients
 
-## Game Description
-Echoes of the Ancients is a small browser game that combines simple physics and emergent gameplay to create a unique and surprising player experience. The game involves a player controlling a small craft navigating through a procedurally generated environment filled with ancient artifacts and obstacles. The game's emergent outcomes arise from the player's interactions with the environment and the artifacts they collect.
+A small physics exploration game. Pilot through gravity wells, collect five relics, and reach the ancient gate.
 
-## Running the Game
-To run the game, simply open the index.html file in a web browser. The game will load and be ready to play. The game does not require any additional setup or configuration.
+## Run
+Open `index.html` in a modern browser. If local ES modules are restricted, run `python -m http.server 8000` in this folder and visit `http://localhost:8000`.
+
+## Controls
+- Turn: A/D or left/right arrows.
+- Thrust: W or Up arrow.
+- Brake: S, Down arrow, or Space.
+- Pause: P or Escape.
+- Restart: R.
+
+Fuel is consumed only while thrusting. Relics restore fuel, and momentum allows coasting.

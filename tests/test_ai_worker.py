@@ -98,7 +98,7 @@ class WorkerTests(unittest.TestCase):
             self.queue, InvalidBackend(), "worker-invalid", workspace=workspace
         ))
         task = self.queue.list_tasks()[0]
-        self.assertEqual(task["status"], "failed")
+        self.assertEqual(task["status"], "queued", "first invalid package is retried once")
         self.assertFalse((workspace / "art").exists())
 
     def test_empty_queue_does_not_call_backend(self):

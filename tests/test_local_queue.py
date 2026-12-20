@@ -51,6 +51,28 @@ class LocalTaskQueueTests(unittest.TestCase):
         self.assertEqual(claimed["attempts"], 2)
         self.assertEqual(claimed["lease_owner"], "worker-2")
 
+    def test_live_lease_can_be_renewed(self):
+        task_id = self.queue.enqueue("Long-running task")
+        self.queue.claim("worker-1", lease_seconds=2)
+        renewed_until = self.queue.renew(task_id, "worker-1", lease_seconds=30)
+        task = self.queue.list_tasks()[0]
+        self.assertGreater(renewed_until, task["created_at"])
+        self.assertGreater(task["lease_until"], 0)
+
+    def test_expired_lease_cannot_be_renewed_by_old_worker(self):
+        task_id = self.queue.enqueue("Expired task")
+        self.queue.claim("worker-1", lease_seconds=2)
+        with self.queue._connect() as db:
+            db.execute("UPDATE tasks SET lease_until=0 WHERE id=?", (task_id,))
+        with self.assertRaises(QueueError):
+            self.queue.renew(task_id, "worker-1", lease_seconds=30)
+
+    def test_other_worker_cannot_renew_lease(self):
+        task_id = self.queue.enqueue("Owned task")
+        self.queue.claim("worker-1")
+        with self.assertRaises(QueueError):
+            self.queue.renew(task_id, "worker-2")
+
     def test_failure_retries_then_stops(self):
         task_id = self.queue.enqueue("Retry policy")
         self.queue.claim("worker-1")

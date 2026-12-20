@@ -1,0 +1,4058 @@
+{
+  "schema_version": 1,
+  "description": "500 registered specialist identities; registration does not mean an agent process is running.",
+  "studios": [
+    {
+      "id": "direction",
+      "focus": "vision,product strategy,scope,prioritization,design review",
+      "registered_count": 50
+    },
+    {
+      "id": "engineering",
+      "focus": "gameplay systems,tools,architecture,networking,build systems",
+      "registered_count": 50
+    },
+    {
+      "id": "worldbuilding",
+      "focus": "level design,environment layout,missions,props,lore",
+      "registered_count": 50
+    },
+    {
+      "id": "art",
+      "focus": "visual direction,3D assets,materials,lighting,animation,UI",
+      "registered_count": 50
+    },
+    {
+      "id": "gameplay",
+      "focus": "movement,vehicles,combat-safe interactions,progression,controls",
+      "registered_count": 50
+    },
+    {
+      "id": "ai",
+      "focus": "NPC behavior,navigation,crowd simulation,decision systems",
+      "registered_count": 50
+    },
+    {
+      "id": "audio",
+      "focus": "sound design,music direction,ambience,mixing",
+      "registered_count": 50
+    },
+    {
+      "id": "economy",
+      "focus": "jobs,rewards,shops,progression balancing,simulation",
+      "registered_count": 50
+    },
+    {
+      "id": "qa",
+      "focus": "test design,regression,exploratory testing,bug triage",
+      "registered_count": 50
+    },
+    {
+      "id": "performance",
+      "focus": "profiling,rendering,streaming,memory,optimization",
+      "registered_count": 50
+    }
+  ],
+  "agents": [
+    {
+      "id": "agent-001",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-002",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-003",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-004",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-005",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-006",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-007",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-008",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-009",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-010",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-011",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-012",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-013",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-014",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-015",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-016",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-017",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-018",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-019",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-020",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-021",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-022",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-023",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-024",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-025",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-026",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-027",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-028",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-029",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-030",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-031",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-032",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-033",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-034",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-035",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-036",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-037",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-038",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-039",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-040",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-041",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-042",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-043",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-044",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-045",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-046",
+      "studio": "direction",
+      "specialization": "vision",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-047",
+      "studio": "direction",
+      "specialization": "product strategy",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-048",
+      "studio": "direction",
+      "specialization": "scope",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-049",
+      "studio": "direction",
+      "specialization": "prioritization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-050",
+      "studio": "direction",
+      "specialization": "design review",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-051",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-052",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-053",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-054",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-055",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-056",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-057",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-058",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-059",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-060",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-061",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-062",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-063",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-064",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-065",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-066",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-067",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-068",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-069",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-070",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-071",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-072",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-073",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-074",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-075",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-076",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-077",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-078",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-079",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-080",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-081",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-082",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-083",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-084",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-085",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-086",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-087",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-088",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-089",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-090",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-091",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-092",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-093",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-094",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-095",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-096",
+      "studio": "engineering",
+      "specialization": "gameplay systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-097",
+      "studio": "engineering",
+      "specialization": "tools",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-098",
+      "studio": "engineering",
+      "specialization": "architecture",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-099",
+      "studio": "engineering",
+      "specialization": "networking",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-100",
+      "studio": "engineering",
+      "specialization": "build systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-101",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-102",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-103",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-104",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-105",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-106",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-107",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-108",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-109",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-110",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-111",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-112",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-113",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-114",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-115",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-116",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-117",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-118",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-119",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-120",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-121",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-122",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-123",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-124",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-125",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-126",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-127",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-128",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-129",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-130",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-131",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-132",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-133",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-134",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-135",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-136",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-137",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-138",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-139",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-140",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-141",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-142",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-143",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-144",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-145",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-146",
+      "studio": "worldbuilding",
+      "specialization": "level design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-147",
+      "studio": "worldbuilding",
+      "specialization": "environment layout",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-148",
+      "studio": "worldbuilding",
+      "specialization": "missions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-149",
+      "studio": "worldbuilding",
+      "specialization": "props",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-150",
+      "studio": "worldbuilding",
+      "specialization": "lore",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-151",
+      "studio": "art",
+      "specialization": "visual direction",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-152",
+      "studio": "art",
+      "specialization": "3D assets",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-153",
+      "studio": "art",
+      "specialization": "materials",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-154",
+      "studio": "art",
+      "specialization": "lighting",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-155",
+      "studio": "art",
+      "specialization": "animation",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-156",
+      "studio": "art",
+      "specialization": "UI",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-157",
+      "studio": "art",
+      "specialization": "visual direction",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-158",
+      "studio": "art",
+      "specialization": "3D assets",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-159",
+      "studio": "art",
+      "specialization": "materials",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-160",
+      "studio": "art",
+      "specialization": "lighting",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-161",
+      "studio": "art",
+      "specialization": "animation",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-162",
+      "studio": "art",
+      "specialization": "UI",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-163",
+      "studio": "art",
+      "specialization": "visual direction",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-164",
+      "studio": "art",
+      "specialization": "3D assets",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-165",
+      "studio": "art",
+      "specialization": "materials",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-166",
+      "studio": "art",
+      "specialization": "lighting",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-167",
+      "studio": "art",
+      "specialization": "animation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-168",
+      "studio": "art",
+      "specialization": "UI",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-169",
+      "studio": "art",
+      "specialization": "visual direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-170",
+      "studio": "art",
+      "specialization": "3D assets",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-171",
+      "studio": "art",
+      "specialization": "materials",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-172",
+      "studio": "art",
+      "specialization": "lighting",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-173",
+      "studio": "art",
+      "specialization": "animation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-174",
+      "studio": "art",
+      "specialization": "UI",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-175",
+      "studio": "art",
+      "specialization": "visual direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-176",
+      "studio": "art",
+      "specialization": "3D assets",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-177",
+      "studio": "art",
+      "specialization": "materials",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-178",
+      "studio": "art",
+      "specialization": "lighting",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-179",
+      "studio": "art",
+      "specialization": "animation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-180",
+      "studio": "art",
+      "specialization": "UI",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-181",
+      "studio": "art",
+      "specialization": "visual direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-182",
+      "studio": "art",
+      "specialization": "3D assets",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-183",
+      "studio": "art",
+      "specialization": "materials",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-184",
+      "studio": "art",
+      "specialization": "lighting",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-185",
+      "studio": "art",
+      "specialization": "animation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-186",
+      "studio": "art",
+      "specialization": "UI",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-187",
+      "studio": "art",
+      "specialization": "visual direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-188",
+      "studio": "art",
+      "specialization": "3D assets",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-189",
+      "studio": "art",
+      "specialization": "materials",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-190",
+      "studio": "art",
+      "specialization": "lighting",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-191",
+      "studio": "art",
+      "specialization": "animation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-192",
+      "studio": "art",
+      "specialization": "UI",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-193",
+      "studio": "art",
+      "specialization": "visual direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-194",
+      "studio": "art",
+      "specialization": "3D assets",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-195",
+      "studio": "art",
+      "specialization": "materials",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-196",
+      "studio": "art",
+      "specialization": "lighting",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-197",
+      "studio": "art",
+      "specialization": "animation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-198",
+      "studio": "art",
+      "specialization": "UI",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-199",
+      "studio": "art",
+      "specialization": "visual direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-200",
+      "studio": "art",
+      "specialization": "3D assets",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-201",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-202",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-203",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-204",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-205",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-206",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-207",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-208",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-209",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-210",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-211",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-212",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-213",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-214",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-215",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-216",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-217",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-218",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-219",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-220",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-221",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-222",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-223",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-224",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-225",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-226",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-227",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-228",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-229",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-230",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-231",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-232",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-233",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-234",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-235",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-236",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-237",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-238",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-239",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-240",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-241",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-242",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-243",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-244",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-245",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-246",
+      "studio": "gameplay",
+      "specialization": "movement",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-247",
+      "studio": "gameplay",
+      "specialization": "vehicles",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-248",
+      "studio": "gameplay",
+      "specialization": "combat-safe interactions",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-249",
+      "studio": "gameplay",
+      "specialization": "progression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-250",
+      "studio": "gameplay",
+      "specialization": "controls",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-251",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-252",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-253",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-254",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-255",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-256",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-257",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-258",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-259",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-260",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-261",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-262",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-263",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-264",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-265",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-266",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-267",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-268",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-269",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-270",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-271",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-272",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-273",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-274",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-275",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-276",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-277",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-278",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-279",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-280",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-281",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-282",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-283",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-284",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-285",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-286",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-287",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-288",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-289",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-290",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-291",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-292",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-293",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-294",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-295",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-296",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-297",
+      "studio": "ai",
+      "specialization": "crowd simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-298",
+      "studio": "ai",
+      "specialization": "decision systems",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-299",
+      "studio": "ai",
+      "specialization": "NPC behavior",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-300",
+      "studio": "ai",
+      "specialization": "navigation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-301",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-302",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-303",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-304",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-305",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-306",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-307",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-308",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-309",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-310",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-311",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-312",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-313",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-314",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-315",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-316",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-317",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-318",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-319",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-320",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-321",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-322",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-323",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-324",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-325",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-326",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-327",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-328",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-329",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-330",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-331",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-332",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-333",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-334",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-335",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-336",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-337",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-338",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-339",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-340",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-341",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-342",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-343",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-344",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-345",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-346",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-347",
+      "studio": "audio",
+      "specialization": "ambience",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-348",
+      "studio": "audio",
+      "specialization": "mixing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-349",
+      "studio": "audio",
+      "specialization": "sound design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-350",
+      "studio": "audio",
+      "specialization": "music direction",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-351",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-352",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-353",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-354",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-355",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-356",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-357",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-358",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-359",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-360",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-361",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-362",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-363",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-364",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-365",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-366",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-367",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-368",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-369",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-370",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-371",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-372",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-373",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-374",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-375",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-376",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-377",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-378",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-379",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-380",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-381",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-382",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-383",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-384",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-385",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-386",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-387",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-388",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-389",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-390",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-391",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-392",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-393",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-394",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-395",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-396",
+      "studio": "economy",
+      "specialization": "jobs",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-397",
+      "studio": "economy",
+      "specialization": "rewards",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-398",
+      "studio": "economy",
+      "specialization": "shops",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-399",
+      "studio": "economy",
+      "specialization": "progression balancing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-400",
+      "studio": "economy",
+      "specialization": "simulation",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-401",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-402",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-403",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-404",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-405",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-406",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-407",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-408",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-409",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-410",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-411",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-412",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-413",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-414",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-415",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-416",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-417",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-418",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-419",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-420",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-421",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-422",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-423",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-424",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-425",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-426",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-427",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-428",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-429",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-430",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-431",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-432",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-433",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-434",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-435",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-436",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-437",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-438",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-439",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-440",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-441",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-442",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-443",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-444",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-445",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-446",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-447",
+      "studio": "qa",
+      "specialization": "exploratory testing",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-448",
+      "studio": "qa",
+      "specialization": "bug triage",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-449",
+      "studio": "qa",
+      "specialization": "test design",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-450",
+      "studio": "qa",
+      "specialization": "regression",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-451",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-452",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-453",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-454",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-455",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "lead",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-456",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-457",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-458",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-459",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-460",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-461",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-462",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-463",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-464",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-465",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "senior",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-466",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-467",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-468",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-469",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-470",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-471",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-472",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-473",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-474",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-475",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-476",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-477",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-478",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-479",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-480",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-481",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-482",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-483",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-484",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-485",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-486",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-487",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-488",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-489",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-490",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-491",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-492",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-493",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-494",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-495",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-496",
+      "studio": "performance",
+      "specialization": "profiling",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-497",
+      "studio": "performance",
+      "specialization": "rendering",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-498",
+      "studio": "performance",
+      "specialization": "streaming",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-499",
+      "studio": "performance",
+      "specialization": "memory",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    },
+    {
+      "id": "agent-500",
+      "studio": "performance",
+      "specialization": "optimization",
+      "tier": "specialist",
+      "status": "registered",
+      "execution_state": "not_started"
+    }
+  ]
+}

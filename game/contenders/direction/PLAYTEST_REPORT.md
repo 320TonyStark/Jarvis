@@ -1,5 +1,7 @@
-# Playtest Report — Pending
+# Playtest Report — Lumenfall
 
-**Status: NOT RUN.** No human playtest or browser execution has been performed.
+**Status: NOT RUN.**
 
-Build, platform, hardware, steps, observed results, and defects will be recorded only after a real playtest. No results are claimed in this first-round package.
+The browser prototype has not yet received a human playtest. Automated engine tests and static checks are tracked separately and do not count as a human playtest.
+
+Record the browser, device, viewport, steps, observed behavior, accessibility notes, and defects here after a real play session.

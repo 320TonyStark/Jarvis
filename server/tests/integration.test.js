@@ -62,6 +62,20 @@ test("HTTP API auth, validation, concurrency, restart durability, and recovery",
     taskIds.push(task.id);
     return task;
   }
+  const unicodeBrief = "😀".repeat(3000);
+  const unicodeResponse = await fetch(base + "/api/tasks", {
+    method: "POST", headers,
+    body: JSON.stringify({ title: "Unicode request boundary", studio: "QA", brief: unicodeBrief })
+  });
+  assert.equal(unicodeResponse.status, 201, "valid 6,000 UTF-16-unit Unicode briefs must fit the request body limit");
+  const unicodeTask = await unicodeResponse.json();
+  taskIds.push(unicodeTask.id);
+  const storedUnicode = await pool.query("SELECT char_length(brief) AS chars FROM tasks WHERE id = $1", [unicodeTask.id]);
+  assert.equal(storedUnicode.rows[0].chars, 3000);
+
+  const invalidArtifactId = await fetch(base + "/api/artifacts/not-a-uuid", { headers });
+  assert.equal(invalidArtifactId.status, 404, "malformed IDs should not reach PostgreSQL UUID casts");
+
   const first = await createTask("Integration test primary");
   const second = await createTask("Integration test queued under load");
 

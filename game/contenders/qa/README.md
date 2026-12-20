@@ -1,6 +1,15 @@
-To run this game locally:
-1. Save the files in a folder named `game/contenders/qa/`
-2. Open a terminal or command prompt in the folder
-3. Run `python -m http.server` (or `python3 -m http.server` if you're using Python 3)
-4. Open a web browser and go to `http://localhost:8000`
-5. Click "Start" to begin playing
+# Circuit Bloom
+
+A deterministic maze puzzle. Activate four circuit seeds and reach the bloom gate.
+
+## Run
+Open `index.html` in a modern browser. If local ES modules are restricted, run `python -m http.server 8000` in this folder and visit `http://localhost:8000`.
+
+## Controls
+- Move: WASD or arrow keys.
+- Undo: Backspace or Undo.
+- Restart: R or Restart.
+- Touch: on-screen directional pad on narrow screens.
+
+## Puzzle
+Every valid move advances one tile. Walls block movement. The gate only opens after all four circuit seeds are activated. Undo restores the previous position and seed state.

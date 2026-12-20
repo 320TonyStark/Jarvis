@@ -8,6 +8,7 @@ on:
       - "server/**"
       - "db/**"
       - "public/**"
+      - "railway.json"
       - "package.json"
       - ".github/workflows/node-tests.yml"
   pull_request:

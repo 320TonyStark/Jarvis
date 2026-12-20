@@ -37,6 +37,7 @@ jobs:
     env:
       STUDIO: ${{ matrix.studio }}
       MODEL_NAME: qwen2.5-coder:3b
+      SWARM_POLICY_VERSION: age-appropriate-v1
       QUEUE_DB: /tmp/jarvis-${{ matrix.studio }}.sqlite3
     steps:
       - name: Checkout project branch

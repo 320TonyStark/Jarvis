@@ -1,10 +1,16 @@
-# TEST_PLAN.md
+# Test Plan — Epic Citadel
 
-## Repeatable Checks
-1. **Start State**: Ensure the game starts with 100 resources and 10 population.
-2. **Build Functionality**: Click the 'Build' button and check if 50 resources are deducted and 1 population is added.
-3. **Trade Functionality**: Click the 'Trade' button and check if 20 resources are deducted and 10 resources are added.
+## Engine checks
+- Initial resources, population, and buildings.
+- Building costs and insufficient-resource rejection.
+- Worker assignments never exceed population.
+- Daily production and consumption are deterministic.
+- Trades require a market and sufficient resources.
+- Victory requires the population, happiness, and market conditions.
 
-## Notes
-- These checks are not run and are intended as examples.
-- The game has not been tested or benchmarked.
+## Browser checks
+- Start, build structures, assign jobs, trade, advance days, and restart.
+- Resource counters, population, housing, happiness, and journal update.
+- No console errors or external network requests.
+
+No human playtest or balance benchmark is claimed yet.

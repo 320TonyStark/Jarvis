@@ -8,6 +8,10 @@ A shared home for a high-quality game-development factory: 500 registered specia
 
 Build an ambitious, polished, playable game through disciplined collaboration. Every feature must be designed, implemented, reviewed, tested, and integrated. Quality is measured by reproducible evidence—not promises.
 
+## Game factory execution plan
+
+See [GAME_FACTORY_PLAN.md](GAME_FACTORY_PLAN.md) for the independent proposal competition, cross-specialist teams, prototype testing, evidence-based scoring, integration process, performance gates, and immediate execution sequence.
+
 ## Studios
 
 | Studio | Responsibility |
@@ -28,6 +32,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 ## Repository map
 
 - `VISION.md` — product principles and definition of quality.
+- `GAME_FACTORY_PLAN.md` — competition and delivery process.
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
 - `CONTRIBUTING.md` — task, code, review, and merge rules.
 - `agents/` — registry and role definitions.
@@ -69,6 +74,7 @@ Required runtime integrations before autonomous development:
 - [x] 500 specialist identities registered.
 - [x] Offline validation and CI checks added.
 - [x] Free-first local Ollama worker committed; requires a local model download and launch.
+- [x] Evidence-driven game factory competition plan documented.
 - [ ] Game engine/project source integrated.
 - [ ] Playable vertical slice built and tested.
 - [ ] Performance baseline measured on declared hardware.

@@ -119,17 +119,17 @@ async function handleApi(request, env, url) {
       const output = typeof answer?.response === "string" ? answer.response : typeof answer?.output_text === "string" ? answer.output_text : JSON.stringify(answer);
       const parsed = parseProjectPackage(output), finished = new Date().toISOString();
       if (!parsed.ok) {
-        const note = "AI returned a proposal but it did not pass project-file validation: " + parsed.error + "\n\nRaw response:\n" + output.slice(0, 18000);
-        await env.DB.prepare("UPDATE tasks SET status = 'completed', result = ?, error = ?, updated_at = ?, completed_at = ? WHERE id = ? AND status = 'running'")
-          .bind(note, "No files were saved because validation failed.", finished, finished, id).run();
-        return json({ id, status: "completed", artifact_count: 0, validation: parsed.error, result: note });
+        const note = "AI response rejected by project-file validation: " + parsed.error + "\n\nRaw response:\n" + output.slice(0, 18000);
+        await env.DB.prepare("UPDATE tasks SET status = 'failed', result = ?, error = ?, updated_at = ? WHERE id = ? AND status = 'running'")
+          .bind(note, parsed.error, finished, id).run();
+        return json({ id, status: "failed", artifact_count: 0, validation: parsed.error, error: "No files were saved because validation failed." }, 422);
       }
       const statements = parsed.package.files.map(file => env.DB.prepare(
         "INSERT INTO artifacts (id, task_id, path, content, size_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?)"
       ).bind(crypto.randomUUID(), id, file.path, file.content, file.size_bytes, finished));
+      statements.push(env.DB.prepare("UPDATE tasks SET status = 'completed', result = ?, error = NULL, updated_at = ?, completed_at = ? WHERE id = ? AND status = 'running'")
+        .bind(parsed.package.summary, finished, finished, id));
       await env.DB.batch(statements);
-      await env.DB.prepare("UPDATE tasks SET status = 'completed', result = ?, error = NULL, updated_at = ?, completed_at = ? WHERE id = ? AND status = 'running'")
-        .bind(parsed.package.summary, finished, finished, id).run();
       return json({ id, status: "completed", summary: parsed.package.summary, artifact_count: parsed.package.files.length, total_bytes: parsed.package.total_bytes });
     } catch (error) {
       const message = String(error?.message || "AI request failed").slice(0, 500);

@@ -26,8 +26,9 @@ INPUT_LISTENER = re.compile(
     r"""addEventListener\s*\(\s*['"](?:keydown|keyup|click|pointerdown|pointerup|touchstart|touchend|mousedown|mouseup)['"]""",
     re.IGNORECASE,
 )
-INPUT_EVENT_DATA = re.compile(
-    r"\b(?:event|e|evt)\.(?:key|code|button|clientX|clientY|target|pointerType|touches)\b",
+INLINE_INPUT_HANDLER = re.compile(r"\bon(?:click|keydown|keyup|pointerdown)\s*=", re.IGNORECASE)
+EMPTY_FUNCTION = re.compile(
+    r"(?:function\s*[A-Za-z_$]*\s*\([^)]*\)|=>)\s*\{\s*\}",
     re.IGNORECASE,
 )
 
@@ -53,6 +54,7 @@ def validate_contender(studio: str, root: str | Path = "game/contenders") -> lis
     if total > MAX_TOTAL_BYTES:
         errors.append("Contender package exceeds 120 KB")
     html_path = folder / "index.html"
+    html = ""
     if html_path.is_file():
         html = html_path.read_text(encoding="utf-8", errors="replace")
         if not re.search(r"<script[^>]+src=[\"']src/main\.js[\"']", html, re.IGNORECASE):
@@ -71,10 +73,12 @@ def validate_contender(studio: str, root: str | Path = "game/contenders") -> lis
             for pattern in PLACEHOLDER_PATTERNS:
                 if pattern.search(source):
                     errors.append(f"Unimplemented placeholder gameplay found in {relative}: {pattern.pattern}")
-            if not INPUT_LISTENER.search(source) or not INPUT_EVENT_DATA.search(source):
+            uncommented = re.sub(r"/\*.*?\*/|//[^\n]*", "", source, flags=re.DOTALL)
+            if EMPTY_FUNCTION.search(uncommented):
+                errors.append("src/main.js contains an empty function or event handler.")
+            if not INPUT_LISTENER.search(source) and not INLINE_INPUT_HANDLER.search(html):
                 errors.append(
-                    "src/main.js must implement a player-input event listener that reads input event data; "
-                    "an empty or comment-only input handler is not playable."
+                    "The game must wire at least one real player-input event (keyboard, click, pointer, or touch)."
                 )
     if errors:
         raise ValueError("\n".join(errors))

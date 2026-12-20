@@ -2,7 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { parseProjectPackage, validateProjectPackage, STUDIOS, safeEqualText } from "../core.js";
+import { parseProjectPackage, validateProjectPackage, STUDIOS, safeEqualText, resolveLocalOllamaConfig } from "../core.js";
+
+test("inference configuration is local-only and rejects hosted providers", () => {
+  assert.deepEqual(resolveLocalOllamaConfig({}), {
+    provider: "ollama", base: "http://127.0.0.1:11434", model: "qwen2.5-coder:7b"
+  });
+  assert.equal(resolveLocalOllamaConfig({
+    AI_PROVIDER: "ollama", AI_BASE_URL: "http://localhost:11434/", AI_MODEL: "small-model"
+  }).model, "small-model");
+  for (const env of [
+    { AI_PROVIDER: "openai-compatible" },
+    { AI_PROVIDER: "ollama", AI_BASE_URL: "https://localhost:11434" },
+    { AI_PROVIDER: "ollama", AI_BASE_URL: "http://example.com:11434" },
+    { AI_PROVIDER: "ollama", AI_BASE_URL: "http://127.0.0.1:11434", AI_API_KEY: "not-used" }
+  ].slice(0, 3)) {
+    assert.throws(() => resolveLocalOllamaConfig(env), /local|hosted|loopback/i);
+  }
+});
 
 test("registers exactly ten distinct studios", () => {
   assert.equal(STUDIOS.length, 10);

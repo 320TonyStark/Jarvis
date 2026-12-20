@@ -104,6 +104,7 @@ async function handle(req, res, pool, modelRunner = askModel) {
   if (req.method !== "GET" && req.method !== "POST") {
     res.writeHead(405, { allow: "GET, POST" }); return res.end("Method not allowed.");
   }
+  if (req.method === "POST" && !/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || "")) return fail(res, 415, "POST requests must use application/json.");
   try {
     if (url.pathname === "/api/dashboard" && req.method === "GET") {
       const [counts, recent] = await Promise.all([

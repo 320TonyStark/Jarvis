@@ -35,6 +35,7 @@ The server creates the PostgreSQL tables and indexes at startup. No manual SQL c
 | `AI_API_KEY` | Sometimes | Provider API key; store only as a host secret |
 | `AI_TIMEOUT_MS` | No | Model request timeout, capped at 180 seconds |
 | `DB_POOL_SIZE` | No | PostgreSQL connection pool size, default 5 |
+| `MAX_ACTIVE_MODEL_RUNS` | No | Per-instance model concurrency cap, default 1 and maximum 8 |
 | `PGSSLMODE` | No | Set `disable` only for trusted private networking, or `require` for verified TLS |
 
 ## AI inference choices
@@ -56,7 +57,8 @@ Set `AI_PROVIDER=ollama`, `AI_BASE_URL` to an Ollama server reachable from the J
 - The public app uses HTTP Basic authentication; use the hosting platform's HTTPS domain.
 - Keep the database private and restrict its credentials to this service.
 - Generated files are validated and stored as text. They are not executed by the server.
-- The AI task endpoint runs one task per request. It is not yet a durable distributed worker fleet; long-running tasks and crash recovery need a dedicated worker/lease service before scaling.
+- The AI task endpoint starts with one active model run per service instance. Additional requests are returned to the queue with HTTP 429. Keep one app replica until distributed concurrency and leases are implemented.
+- On startup, tasks stuck in `running` for more than 10 minutes are returned to `queued`. This is crash recovery, not a replacement for a dedicated durable worker/lease service.
 - Do not expose unrestricted shell, deployment, database-admin, or secret access to generated agents.
 
 ## Verification checklist

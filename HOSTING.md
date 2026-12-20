@@ -7,7 +7,8 @@
 - The Railway project was created for inspection but intentionally has **zero services, zero databases, zero volumes, zero buckets, and no deployment**.
 - Do not add a Railway service, PostgreSQL database, volume, bucket, domain, or deployment. Do not attach a payment method or enable billing.
 - Railway is not approved as a free hosting solution for this project.
-- No hosted AI provider is approved. OpenAI API usage is billed separately; do not configure it or run metered requests.
+- The Node.js runtime rejects every hosted inference provider and every non-loopback model URL. Its only supported route is local Ollama on the same machine.
+- Do not configure API keys or remote model endpoints. Paid inference is disabled in code.
 - The application is portable Node.js + PostgreSQL software, but portability does not make a hosting provider free.
 
 ## What is allowed now
@@ -28,7 +29,7 @@ Set `DATABASE_URL` to a local PostgreSQL database and set a private `ADMIN_PASSW
 
 Ollama can run models on hardware already owned by the project. It has no per-request API charge, but it uses local compute and may be too demanding for the available hardware. Do not rent a GPU or machine to run it.
 
-Configure the Jarvis process to reach the locally running Ollama service and choose a model already installed. Local inference must not be described as cloud inference.
+Configure `AI_PROVIDER=ollama`, `AI_BASE_URL=http://127.0.0.1:11434`, and a model already installed locally. The runtime validates that the URL is loopback-only; remote Ollama hosts are rejected. Local inference must not be described as cloud inference.
 
 ### GitHub Actions
 
@@ -50,7 +51,7 @@ If even one item cannot be verified, **do not deploy**. Keep the cloud deploymen
 
 - Paid APIs, including paid OpenAI-compatible endpoints, are prohibited.
 - A ChatGPT subscription does not include API credits.
-- Hosted inference is blocked unless the exact provider plan is verified to guarantee $0 for the intended workload, including overages and payment-method requirements.
+- Hosted inference is disabled in code. The runtime accepts only local Ollama on loopback.
 - Do not launch an autonomous swarm against an unverified or metered model endpoint.
 - Never place API keys, passwords, database URLs, or billing details in source files, GitHub issues, screenshots, or chat.
 

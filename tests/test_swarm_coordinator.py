@@ -88,6 +88,22 @@ class SwarmCoordinatorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unimplemented placeholder gameplay"):
             validate_contender("direction", root)
 
+    def test_static_contender_validator_rejects_empty_handlers(self):
+        root = Path(self.temp_dir.name) / "contenders"
+        folder = root / "audio"
+        for relative in REQUIRED:
+            path = folder / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if relative == "index.html":
+                content = '<link href="src/style.css"><script src="src/main.js"></script>'
+            elif relative == "src/main.js":
+                content = "window.addEventListener('click', () => {});"
+            else:
+                content = "Complete record"
+            path.write_text(content, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "empty function"):
+            validate_contender("audio", root)
+
     def test_status_reports_studio_progress_without_claiming_execution(self):
         seed_competition(self.queue, DEFAULT_REGISTRY)
         status = summarize(self.queue)

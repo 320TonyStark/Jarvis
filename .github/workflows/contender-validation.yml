@@ -1,0 +1,78 @@
+name: Contender static and browser validation
+
+on:
+  pull_request:
+    branches: [portable-cloud-clean]
+    paths:
+      - "game/contenders/**"
+      - "scripts/validate_contender.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Identify studio branch
+        id: studio
+        shell: bash
+        run: |
+          if [ -n "${GITHUB_HEAD_REF:-}" ]; then
+            studio="${GITHUB_HEAD_REF##*/}"
+          else
+            studio="direction"
+          fi
+          case "$studio" in
+            direction|engineering|worldbuilding|art|gameplay|ai|audio|economy|qa|performance) ;;
+            *) echo "Unrecognized studio branch: $studio" >&2; exit 1 ;;
+          esac
+          echo "name=$studio" >> "$GITHUB_OUTPUT"
+
+      - name: Validate complete offline contender package
+        run: |
+          python scripts/validate_contender.py --studio "${{ steps.studio.outputs.name }}"
+          node --check "game/contenders/${{ steps.studio.outputs.name }}/src/main.js"
+
+      - name: Run engine unit tests when provided
+        shell: bash
+        run: |
+          studio="${{ steps.studio.outputs.name }}"
+          if [ -f "game/contenders/$studio/tests/game-engine.test.js" ]; then
+            node --test "game/contenders/$studio/tests/game-engine.test.js"
+          fi
+
+      - name: Install Playwright only for contenders with browser smoke tests
+        if: ${{ hashFiles('game/contenders/**/tests/browser-smoke.mjs') != '' }}
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run isolated offline browser smoke test
+        if: ${{ hashFiles('game/contenders/**/tests/browser-smoke.mjs') != '' }}
+        shell: bash
+        run: |
+          studio="${{ steps.studio.outputs.name }}"
+          python -m http.server 8000 --directory "game/contenders/$studio" > "$RUNNER_TEMP/game-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/ >/dev/null
+          node "game/contenders/$studio/tests/browser-smoke.mjs"

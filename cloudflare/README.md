@@ -42,8 +42,11 @@ Use these settings:
   or a valid token authorized to deploy Workers. The display name is not a secret.
 
 The root config deploys Worker `jarvis`, with code at
-`cloudflare/src/index.js` and static files at `cloudflare/public`. The nested
-config is kept in sync for manual deployments from the `cloudflare/` directory.
+`cloudflare/src/index.js` and static files at the repository-root `public/`
+directory. The root-level public directory is intentional: it gives the
+Cloudflare build environment a simple, unambiguous assets path. The nested
+`cloudflare/public/` copy is retained for manual deployments launched from
+inside `cloudflare/`.
 
 ## One-time runtime setup
 

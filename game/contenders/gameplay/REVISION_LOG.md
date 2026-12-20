@@ -1,6 +1,6 @@
-# Revision Log
+# Revision Log — Driftline
 
-## Initial contender package
-- Created the first independent studio submission.
-- No peer feedback has been received yet.
-- Revisions based on review are pending.
+## Revision 1 — First playable platformer
+- Added movement acceleration, jumping, gravity, platform collision, moving platform, collectibles, beacon progression, and checkpoint recovery.
+- Added engine tests.
+- Human playtesting and peer review remain pending.

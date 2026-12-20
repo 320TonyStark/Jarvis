@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 import pg from "pg";
 import { STUDIOS, parseProjectPackage } from "./core.js";
@@ -44,7 +44,7 @@ async function readJson(req) {
   return JSON.parse(raw || "{}");
 }
 
-async function initializeDatabase(pool) {
+export async function initializeDatabase(pool) {
   const schema = await readFile(path.join(ROOT, "db/schema.sql"), "utf8");
   await pool.query(schema);
 }
@@ -88,7 +88,7 @@ async function askModel(task) {
   } finally { clearTimeout(timeout); }
 }
 
-async function handle(req, res, pool) {
+async function handle(req, res, pool, modelRunner = askModel) {
   const url = new URL(req.url, "http://" + (req.headers.host || "localhost"));
   if (req.method === "GET" && url.pathname === "/api/health") {
     try {
@@ -158,7 +158,7 @@ async function handle(req, res, pool) {
         return json(res, { error: "Only queued tasks can be run.", status: existing.rows[0].status }, 409);
       }
       try {
-        const output = await askModel(claim.rows[0]);
+        const output = await modelRunner(claim.rows[0]);
         const parsed = parseProjectPackage(output);
         if (!parsed.ok) {
           await pool.query("UPDATE tasks SET status = 'failed', result = $1, error = $2, updated_at = NOW() WHERE id = $3 AND status = 'running'", ["AI response rejected by project-file validation.\n\n" + output.slice(0, 12000), parsed.error, id]);
@@ -200,22 +200,30 @@ async function handle(req, res, pool) {
   }
 }
 
+
+export function createApp(pool, options = {}) {
+  const modelRunner = options.modelRunner || askModel;
+  return createServer((req, res) => {
+    res.setHeader("x-content-type-options", "nosniff");
+    res.setHeader("referrer-policy", "no-referrer");
+    res.setHeader("x-frame-options", "DENY");
+    res.setHeader("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    void handle(req, res, pool, modelRunner).catch(() => { if (!res.headersSent) fail(res, 500, "Internal server error."); else res.destroy(); });
+  });
+}
+
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
   if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 16) throw new Error("ADMIN_PASSWORD must be at least 16 characters.");
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : process.env.PGSSLMODE === "require" ? { rejectUnauthorized: true } : undefined, max: Number(process.env.DB_POOL_SIZE || 5), connectionTimeoutMillis: 10_000, idleTimeoutMillis: 30_000 });
   await initializeDatabase(pool);
-  const server = createServer((req, res) => {
-    res.setHeader("x-content-type-options", "nosniff");
-    res.setHeader("referrer-policy", "no-referrer");
-    res.setHeader("x-frame-options", "DENY");
-    res.setHeader("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
-    void handle(req, res, pool).catch(() => { if (!res.headersSent) fail(res, 500, "Internal server error."); else res.destroy(); });
-  });
+  const server = createApp(pool);
   server.listen(PORT, HOST, () => process.stdout.write("Jarvis listening on " + HOST + ":" + PORT + "\n"));
   const shutdown = async () => { server.close(); await pool.end(); process.exit(0); };
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
 
-main().catch(error => { process.stderr.write(String(error.stack || error) + "\n"); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch(error => { process.stderr.write(String(error.stack || error) + "\n"); process.exit(1); });
+}

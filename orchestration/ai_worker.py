@@ -242,6 +242,8 @@ def process_one(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default="orchestration/local_tasks.sqlite3")
+    parser.add_argument("--workspace", default="game/contenders",
+                        help="directory in which isolated studio artifact folders are written")
     parser.add_argument("--worker-id", default=f"jarvis-local-{uuid.uuid4().hex[:8]}")
     parser.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b"),
                         help="name of a model already installed in local Ollama")
@@ -269,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     processed = 0
     try:
         while args.max_tasks == 0 or processed < args.max_tasks:
-            if process_one(queue, backend, args.worker_id):
+            if process_one(queue, backend, args.worker_id, workspace=args.workspace):
                 processed += 1
             elif not args.watch:
                 print("Queue empty; worker exiting.")

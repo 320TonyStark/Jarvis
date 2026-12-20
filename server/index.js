@@ -11,6 +11,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 const MAX_BODY = 12_000;
+const configuredConcurrency = Number(process.env.MAX_ACTIVE_MODEL_RUNS || 1);
+const MAX_ACTIVE_MODEL_RUNS = Number.isInteger(configuredConcurrency) && configuredConcurrency > 0 ? Math.min(configuredConcurrency, 8) : 1;
+let activeModelRuns = 0;
 const MODEL_TIMEOUT_MS = Math.min(Number(process.env.AI_TIMEOUT_MS || 120_000), 180_000);
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
 
@@ -158,6 +161,11 @@ async function handle(req, res, pool, modelRunner = askModel) {
         if (!existing.rowCount) return fail(res, 404, "Task not found.");
         return json(res, { error: "Only queued tasks can be run.", status: existing.rows[0].status }, 409);
       }
+      if (activeModelRuns >= MAX_ACTIVE_MODEL_RUNS) {
+        await pool.query("UPDATE tasks SET status = 'queued', error = NULL, updated_at = NOW() WHERE id = $1 AND status = 'running'", [id]);
+        return fail(res, 429, "The AI worker is at its concurrency limit. The task has been returned to the queue.");
+      }
+      activeModelRuns++;
       try {
         const output = await modelRunner(claim.rows[0]);
         const parsed = parseProjectPackage(output);
@@ -180,6 +188,8 @@ async function handle(req, res, pool, modelRunner = askModel) {
         const message = String(error?.message || "AI request failed").slice(0, 500);
         await pool.query("UPDATE tasks SET status = 'failed', error = $1, updated_at = NOW() WHERE id = $2 AND status = 'running'", [message, id]);
         return fail(res, 502, "The AI request failed or its result could not be stored: " + message);
+      } finally {
+        activeModelRuns--;
       }
     }
     if (req.method === "GET" && !url.pathname.startsWith("/api/")) {

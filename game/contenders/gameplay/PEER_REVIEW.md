@@ -1,5 +1,3 @@
-# Peer Review — Pending
+# Peer Review — Driftline
 
-**Status: PENDING.** No other contender has been reviewed yet.
-
-This record will be completed after independent teams have generated prototypes and reviewers have inspected or played them. No feedback is fabricated.
+**Status: PENDING.** Cross-team review will begin after the first-round contenders are available.

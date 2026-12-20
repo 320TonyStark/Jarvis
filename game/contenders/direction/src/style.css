@@ -1,0 +1,24 @@
+body, html {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+#game-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+.tree, .goblin, .artifact {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+}
+.tree {
+  background-color: green;
+}
+.goblin {
+  background-color: red;
+}
+.artifact {
+  background-color: yellow;
+}

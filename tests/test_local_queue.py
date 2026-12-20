@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from orchestration.local_queue import LocalTaskQueue, QueueError
@@ -32,6 +33,15 @@ class LocalTaskQueueTests(unittest.TestCase):
         self.queue.enqueue("Single task")
         self.assertIsNotNone(self.queue.claim("worker-1"))
         self.assertIsNone(self.queue.claim("worker-2"))
+
+    def test_concurrent_workers_cannot_claim_same_task(self):
+        task_id = self.queue.enqueue("One task, many claimers")
+        worker_names = [f"worker-{index}" for index in range(12)]
+        with ThreadPoolExecutor(max_workers=len(worker_names)) as pool:
+            claims = list(pool.map(self.queue.claim, worker_names))
+        winners = [claim for claim in claims if claim is not None]
+        self.assertEqual(len(winners), 1)
+        self.assertEqual(winners[0]["id"], task_id)
 
     def test_wrong_worker_cannot_finish_task(self):
         task_id = self.queue.enqueue("Owned task")

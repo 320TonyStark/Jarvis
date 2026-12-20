@@ -9,10 +9,35 @@ to stay on.
 
 - Password-protected private dashboard.
 - Creates tasks assigned to one of ten independent studios.
-- Saves tasks and AI results in a Cloudflare D1 database.
+- Saves tasks, summaries, and generated project files in Cloudflare D1.
+- Asks the cloud model for a structured project package (summary + files).
+- Validates every generated path, duplicate, file count, and byte-size limit before saving.
+- Lets you inspect and download each generated file from the dashboard.
 - Runs one cloud AI task when you click Run with cloud AI.
 - Shows queued, running, completed, and failed task counts.
 - Uses Workers AI without an OpenAI API key.
+
+## Artifact storage upgrade
+
+The D1 schema now includes an `artifacts` table. After updating the Worker,
+apply the schema again in the D1 Console so the new table exists:
+
+1. Open the existing `jarvis-cloud` D1 database.
+2. Run the complete current `cloudflare/schema.sql` file. Its statements use
+   `IF NOT EXISTS`, so the existing task table and indexes are retained.
+3. Redeploy the Worker if the Git-connected build has not already deployed it.
+4. Create a small test task, run it, and use **Files** to inspect or download
+   the saved outputs.
+
+The Worker accepts 1–12 files per project, with a 40 KB per-file limit and
+120 KB total content limit. Unsafe paths, duplicate paths, malformed JSON,
+and oversized packages are rejected before any files are stored. A model
+response that fails validation is retained as a diagnostic proposal, with no
+artifacts saved.
+
+Generated files are stored as text in D1. This is an artifact repository, not
+yet a game build system: it does not execute the generated code, run a browser
+playtest, or automatically commit files into GitHub.
 
 ## Honest limits
 

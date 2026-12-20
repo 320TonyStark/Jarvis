@@ -1,6 +1,7 @@
-# Revision Log
+# Revision Log — Prism Weave
 
-## Initial contender package
-- Created the first independent studio submission.
-- No peer feedback has been received yet.
-- Revisions based on review are pending.
+## Revision 1 — First playable light puzzle
+- Replaced the placeholder maze with a visual beam-routing puzzle.
+- Added four rotatable prisms, bounded ray tracing, target detection, animated glow, and reset.
+- Added engine tests for reflection and the solved arrangement.
+- Human playtesting and peer review remain pending.

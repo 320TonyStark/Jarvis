@@ -8,7 +8,7 @@ export function createGame() {
   return {
     mode: "playing",
     day: 1,
-    resources: { wood: 120, stone: 90, food: 80, coins: 50 },
+    resources: { wood: 140, stone: 100, food: 100, coins: 50 },
     population: 10,
     housing: 10,
     happiness: 72,

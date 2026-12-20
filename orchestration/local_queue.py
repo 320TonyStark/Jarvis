@@ -120,6 +120,29 @@ class LocalTaskQueue:
             db.commit()
             return self._decode(claimed)
 
+    def renew(self, task_id: str, worker: str, lease_seconds: int = 120) -> float:
+        """Extend a live lease; an expired or reassigned lease cannot be revived."""
+        worker = worker.strip()
+        if not worker:
+            raise QueueError("Worker name must not be empty")
+        if not 1 <= lease_seconds <= 86400:
+            raise QueueError("Lease must be between 1 and 86400 seconds")
+        now = time.time()
+        until = now + lease_seconds
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            changed = db.execute(
+                """UPDATE tasks SET lease_until=?, updated_at=?
+                   WHERE id=? AND status='leased' AND lease_owner=?
+                   AND lease_until > ?""",
+                (until, now, task_id, worker, now),
+            ).rowcount
+            if changed != 1:
+                db.rollback()
+                raise QueueError("Cannot renew an expired or unowned lease")
+            db.commit()
+        return until
+
     def finish(
         self, task_id: str, worker: str, result: dict[str, Any] | None = None
     ) -> None:

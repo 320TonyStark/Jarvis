@@ -8,7 +8,7 @@ Railway is the initial deployment target because it can host the Node.js service
 
 1. Connect the Railway app in ChatGPT when prompted, or open https://railway.com/ and sign in with a parent/guardian's help.
 2. Create a new Railway project from the GitHub repository `320TonyStark/Jarvis`.
-3. Select branch `portable-cloud-no-cloudflare`.
+3. Select branch `portable-cloud-clean`.
 4. Add a PostgreSQL service to the same Railway project.
 5. In the Jarvis service variables, set:
    - `DATABASE_URL` to the PostgreSQL service's private connection URL (use Railway's variable reference rather than copying credentials into source).

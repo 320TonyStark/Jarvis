@@ -1,9 +1,9 @@
 JARVIS STATUS
 ==============
 
-WORKING ON: Generating and validating the independent direction studio contender.
-ROUND 1: 0/10 studio contenders pass static package validation.
-NEXT: direction is next; remaining studios: direction, engineering, worldbuilding, art, gameplay, ai, audio, economy, qa, performance.
+WORKING ON: Generating and validating the independent engineering studio contender.
+ROUND 1: 1/10 studio contenders pass static package validation.
+NEXT: engineering is next; remaining studios: engineering, worldbuilding, art, gameplay, ai, audio, economy, qa, performance.
 
 COST: $0-only policy. Public GitHub-hosted standard runners and local runner inference only; no paid API or paid service is configured.
 

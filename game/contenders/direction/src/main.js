@@ -1,53 +1,67 @@
-const forest = document.getElementById('forest');
-const healthBar = document.getElementById('health-bar');
-const artifactCounter = document.getElementById('artifact-counter');
-let health = 100;
-let artifacts = 0;
+const game = document.getElementById('game');
 
-const createForest = () => {
-  // Create forest elements
-  for (let i = 0; i < 20; i++) {
-    const tree = document.createElement('div');
-    tree.classList.add('tree');
-    forest.appendChild(tree);
+const state = {
+  player: {
+    position: { x: 0, y: 0 },
+    resources: { wood: 0, food: 0, gold: 0 }
+  },
+  world: []
+};
+
+function init() {
+  // Initialize the game world
+  for (let i = 0; i < 10; i++) {
+    state.world.push({ x: i, y: 0, type: 'forest' });
   }
-  for (let i = 0; i < 5; i++) {
-    const goblin = document.createElement('div');
-    goblin.classList.add('goblin');
-    forest.appendChild(goblin);
+  // Initialize the player
+  state.player.position = { x: 5, y: 0 };
+  // Render the game
+  render();
+}
+
+function render() {
+  game.innerHTML = '';
+  state.world.forEach(cell => {
+    const cellElement = document.createElement('div');
+    cellElement.className = `cell ${cell.type}`;
+    game.appendChild(cellElement);
+  });
+}
+
+function move(direction) {
+  const { x, y } = state.player.position;
+  switch (direction) {
+    case 'up':
+      state.player.position = { x, y: y - 1 };
+      break;
+    case 'down':
+      state.player.position = { x, y: y + 1 };
+      break;
+    case 'left':
+      state.player.position = { x: x - 1, y };
+      break;
+    case 'right':
+      state.player.position = { x: x + 1, y };
+      break;
   }
-  for (let i = 0; i < 3; i++) {
-    const artifact = document.createElement('div');
-    artifact.classList.add('artifact');
-    forest.appendChild(artifact);
+  render();
+}
+
+document.addEventListener('keydown', e => {
+  switch (e.key) {
+    case 'ArrowUp':
+      move('up');
+      break;
+    case 'ArrowDown':
+      move('down');
+      break;
+    case 'ArrowLeft':
+      move('left');
+      break;
+    case 'ArrowRight':
+      move('right');
+      break;
   }
-};
-
-const updateHealthBar = () => {
-  healthBar.style.width = `${health}%`;
-};
-
-const updateArtifactCounter = () => {
-  artifactCounter.textContent = `Artifacts: ${artifacts}`;
-};
-
-const checkCollision = () => {
-  // Check for collisions with goblins and artifacts
-};
-
-const gameLoop = () => {
-  checkCollision();
-  updateHealthBar();
-  updateArtifactCounter();
-  requestAnimationFrame(gameLoop);
-};
-
-const handleInput = (event) => {
-  // Handle player input
-};
-
-document.addEventListener('DOMContentLoaded', () => {
-  createForest();
-  gameLoop();
-  document.addEventListener('keydown', handleInput);
 });
+
+init();

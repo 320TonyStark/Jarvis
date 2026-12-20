@@ -1,19 +1,16 @@
-# Game Design
-**Gameplay Mechanics:**
-- Move through the forest using arrow keys.
-- Combat goblins by pressing the spacebar.
-- Collect artifacts by touching them.
-- Restart/recover from a checkpoint by pressing 'R'.
+# DESIGN
 
-**UI Elements:**
-- Health bar
-- Artifact counter
-- Checkpoint icon
+## Game Mechanics
 
-**Assets:**
-- Free vector graphics for forest, goblins, and artifacts from Unsplash and Flaticon.
-- Simple CSS animations for health bar and artifact collection.
+- Exploration: The player can explore the world by moving up, down, left, and right.
+- Interaction: The player can interact with the environment by picking up resources, crafting items, and building structures.
+- Resource Collection: The player can collect resources by mining, foraging, and hunting.
+- Building and Upgrading: The player can build and upgrade their kingdom by collecting resources and using them to build and upgrade structures.
 
-**Development Tools:**
-- HTML5, CSS3, JavaScript
-- Local static file server or browser for testing
+## UI/UX
+
+The game will have a simple and intuitive UI with a minimap, resource bar, and a building menu. The UI will be responsive and will adapt to different screen sizes.
+
+## Assets
+
+The game will use free browser-native technologies and text/vector/CSS assets. There will be no paid assets, APIs, libraries, or services used.

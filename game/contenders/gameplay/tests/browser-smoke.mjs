@@ -30,12 +30,16 @@ try {
   await page.keyboard.press("p");
   await page.waitForFunction(() => window.__DRIFTLINE__?.getScreen() === "playing");
 
+  await page.waitForFunction(() => window.__DRIFTLINE__.getState().player.grounded);
   const beforeJump = await page.evaluate(() => window.__DRIFTLINE__.getState().player.y);
   await page.keyboard.down("Space");
   await page.waitForTimeout(180);
   await page.keyboard.up("Space");
   const afterJump = await page.evaluate(() => window.__DRIFTLINE__.getState().player.y);
-  if (afterJump >= beforeJump) throw new Error("Jump input did not launch the player");
+  if (afterJump >= beforeJump) {
+    const details = await page.evaluate(() => window.__DRIFTLINE__.getState().player);
+    throw new Error("Jump input did not launch the player: " + JSON.stringify(details));
+  }
 
   await page.locator("#restart").click();
   const reset = await page.evaluate(() => ({

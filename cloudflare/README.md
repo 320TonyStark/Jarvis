@@ -21,73 +21,63 @@ to stay on.
   are not yet individually scheduled or independently running.
 - AI output is saved as a proposal. This version does not edit repository files,
   run game engines, execute generated code, or claim that tests passed.
-- Workers AI currently documents a free allocation of 10,000 Neurons per day.
-  Requests beyond that free allocation require a paid plan or stop working,
-  depending on the account plan and configuration.
-- Workers Free has request and CPU limits; D1 has separate daily read/write
-  limits. Review Cloudflare's current pricing before increasing usage.
+- Workers AI, Workers, and D1 have plan-specific usage limits. Check Cloudflare's
+  current pricing and usage dashboard before increasing usage.
 
-## Deploy from the Cloudflare dashboard
+## Cloudflare Git deployment (repository-root configuration)
 
-Ask a parent or guardian to help create/manage the hosting account and set the
-private password. Do not share the password or account tokens in ChatGPT,
-GitHub files, screenshots, or public messages.
+The Worker configuration is intentionally duplicated at the repository root
+as `wrangler.jsonc`. This avoids Cloudflare's nested-root-directory lookup
+failure while keeping the actual app source under `cloudflare/`.
 
-1. Sign in to Cloudflare and open Workers & Pages.
-2. Create a D1 database named jarvis-cloud.
-3. Open the new database's details and copy its database ID.
-4. In GitHub, open this repository and switch to the
-   cloudflare-cloud-first branch.
-5. Open cloudflare/wrangler.jsonc and click the pencil (Edit) button.
-6. Replace REPLACE_WITH_YOUR_D1_DATABASE_ID with the database ID copied in
-   step 3. Keep the quotation marks around the ID. Commit the edit to the
-   cloudflare-cloud-first branch.
-7. In the D1 database's Console, paste the complete contents of
-   cloudflare/schema.sql and run it once.
-8. Go to Workers & Pages and create a Worker connected to the Jarvis GitHub
-   repository. Select the cloudflare-cloud-first branch.
-9. Set the root directory to cloudflare if Cloudflare asks for it. The Worker
-   config file is wrangler.jsonc and the entry point is src/index.js.
-10. The configuration declares three bindings: DB (the jarvis-cloud D1
-    database), AI (Workers AI), and ASSETS (the public folder). Check that
-    Cloudflare shows all three bindings for the Worker.
-11. In the Worker's Settings, open Variables and Secrets. Add a secret named
-    ADMIN_PASSWORD. Use a unique password with at least 16 characters. Never
-    put it in GitHub.
-12. Deploy the Worker. Cloudflare will show a workers.dev address.
-13. Open that address. When the browser asks for credentials, enter username
-    jarvis and the password you set as ADMIN_PASSWORD.
+Use these exact build settings for the Git-connected Worker:
 
-If the Git integration asks for a build command, leave it blank. The project
-does not require a build step.
+- Production branch: `cloudflare-cloud-first`
+- Build command: blank / None
+- Deploy command: `npx --yes wrangler@4 deploy`
+- Root directory: blank (repository root; do not enter `cloudflare`)
+- Build variables: none
+- Build token: select the Cloudflare API token that has permission to deploy
+  Workers for this account. The token's display name is not a secret.
 
-## Optional terminal deployment
+The root `wrangler.jsonc` points to `cloudflare/src/index.js` and
+`cloudflare/public`, and includes the existing D1 database ID and AI binding.
+Do not create a second Worker name in the dashboard; Wrangler deploys the Worker
+named `jarvis-cloud-workshop`.
 
-This is only an alternative way to deploy. The deployed service does not depend
-on your computer remaining on.
+## One-time account setup
 
-From the repository root:
+Ask a parent or guardian to help manage the hosting account and private password.
+Do not share the password or account tokens in ChatGPT, GitHub files, screenshots,
+or public messages.
 
-    cd cloudflare
-    npm install
-    npx wrangler d1 create jarvis-cloud
+1. Create the D1 database named `jarvis-cloud` if it does not already exist.
+2. In the D1 database Console, run the complete contents of
+   `cloudflare/schema.sql` once.
+3. Confirm the Worker has the D1 binding named `DB` pointing to
+   `jarvis-cloud`, the Workers AI binding named `AI`, and the assets binding
+   named `ASSETS`. These are declared in the root Wrangler config.
+4. In the Worker's Settings, open Variables and Secrets. Add a secret named
+   `ADMIN_PASSWORD` with a unique value of at least 16 characters. Never put
+   this password in GitHub or ordinary build variables.
+5. Deploy from the Git-connected build. The deployed service does not depend on
+   your computer remaining on.
+6. Open the Worker's `workers.dev` address. Use username `jarvis` and the
+   password configured as `ADMIN_PASSWORD`.
 
-Copy the database ID printed by Wrangler into wrangler.jsonc. Then run:
+## Manual deployment fallback
 
-    npx wrangler d1 execute jarvis-cloud --remote --file=./schema.sql
-    npx wrangler secret put ADMIN_PASSWORD
-    npx wrangler deploy
+If Cloudflare's Git build integration continues failing, the same root config
+can be deployed from any trusted machine with Node.js and Wrangler:
 
-Wrangler will ask you to sign in to Cloudflare in a browser. The password is
-entered into the terminal prompt and is not committed to the repository.
+    npx --yes wrangler@4 deploy
+
+Wrangler will request Cloudflare authentication. This fallback does not mean
+the deployed Worker runs on that machine; Cloudflare hosts it after deployment.
 
 ## Official references
 
-- Workers Free pricing:
-  https://www.cloudflare.com/plans/developer-platform-pricing/
-- Workers AI pricing:
-  https://developers.cloudflare.com/workers-ai/platform/pricing/
-- D1 setup:
-  https://developers.cloudflare.com/d1/get-started/
-- Workers AI binding:
-  https://developers.cloudflare.com/workers-ai/get-started/workers-wrangler/
+- Workers pricing: https://www.cloudflare.com/plans/developer-platform-pricing/
+- Workers AI pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
+- D1 setup: https://developers.cloudflare.com/d1/get-started/
+- Workers AI binding: https://developers.cloudflare.com/workers-ai/get-started/workers-wrangler/

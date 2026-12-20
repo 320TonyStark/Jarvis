@@ -34,7 +34,7 @@ try {
   let settings = await page.evaluate(() => window.__ECHO_GARDEN__.getAudioSettings());
   if (!settings.muted) throw new Error("Mute control did not mute sound");
   await page.locator("#mute").click();
-  await page.locator("#volume").fill("0.7");
+  await page.locator("#volume").evaluate(element => { element.value = "0.7"; element.dispatchEvent(new Event("input", { bubbles: true })); });
   settings = await page.evaluate(() => window.__ECHO_GARDEN__.getAudioSettings());
   if (settings.muted || Math.abs(settings.volume - 0.7) > 0.001) throw new Error("Sound controls did not update");
   await page.locator("#restart").click();

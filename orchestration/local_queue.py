@@ -48,7 +48,7 @@ class LocalTaskQueue:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS tasks (
                     id TEXT PRIMARY KEY,
-                    dedupe_key TEXT UNIQUE,
+                    dedupe_key TEXT,
                     title TEXT NOT NULL,
                     payload TEXT NOT NULL,
                     status TEXT NOT NULL CHECK(status IN

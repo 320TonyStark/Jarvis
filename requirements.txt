@@ -1,1 +1,2 @@
-openai>=2.0.0,<3.0.0
+# Core queue and local worker use only the Python standard library.
+# Optional hosted backend dependencies are isolated in requirements-openai.txt.

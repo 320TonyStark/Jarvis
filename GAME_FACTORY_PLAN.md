@@ -60,7 +60,7 @@ For every prototype, record:
 - Automated test results and known coverage gaps.
 - Reproducible manual playtest observations.
 - Crash, freeze, input, collision, navigation, and progression defects.
-- Performance captures with hardware, resolution, graphics settings, scene, duration, average FPS, 1% low, frame-time percentiles, CPU/GPU time, and memory.
+- Performance captures with hardware, resolution, graphics settings, scene, duration, minimum FPS, 1% low, frame-time percentiles, CPU/GPU time, and memory.
 - Independent reviews from teams that did not implement the prototype.
 
 Simulation results must distinguish automated model simulations from actual engine execution and human playtests.
@@ -89,14 +89,16 @@ Create one integrated production roadmap from approved evidence. Implement in ve
 
 ## Performance and quality gates
 
-The user's target is a minimum of 60 FPS. Treat 60 FPS as a hard acceptance target on explicitly declared reference hardware and graphics settings, not as a guarantee across every possible computer.
+The user's hard target is **at least 60 FPS at all times during the defined acceptance and stress-test suite** on the declared minimum reference hardware and supported graphics settings.
 
-- Target frame time: at most 16.67 ms.
-- Report average FPS and 1% lows; average FPS alone is insufficient.
+- Frame-time budget: at most 16.67 ms per frame.
+- The measured minimum FPS and 1% low must both remain at or above 60 throughout the acceptance suite; averages alone do not pass.
+- Any repeatable dip below 60 FPS in a required test scene is a performance failure to investigate and fix before acceptance.
 - Capture representative worst-case scenes, including dense NPCs, traffic, interiors, effects, and streaming.
 - Track CPU, GPU, memory, loading, and stutter separately.
 - Optimize from profiling evidence; preserve visual quality where possible.
-- If reference hardware cannot sustain the target, document the exact bottleneck and improve scalability without silently lowering quality presets.
+- Publish the exact hardware, resolution, graphics settings, test duration, and scene set with every result. A 60 FPS claim is not valid without these details.
+- No finite benchmark can guarantee performance on every unknown computer. Supported hardware must be declared; every supported configuration must pass the same 60 FPS gate.
 - P0/P1 stability defects block feature expansion and release.
 
 ## Required task packet

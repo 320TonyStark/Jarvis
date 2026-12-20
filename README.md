@@ -37,9 +37,8 @@ See [HOSTING.md](HOSTING.md) for the current no-cost deployment gate and local d
 
 ## AI inference choices
 
-- **Local Ollama:** the preferred free-first inference path when run on already-owned hardware. It is local execution, not cloud hosting, and depends on available hardware.
-- **Hosted inference:** blocked unless a provider's exact plan, quotas, payment-method requirements, and overage behavior are verified to guarantee $0 for the intended workload.
-- **Paid APIs are prohibited.** A ChatGPT subscription does not include API credits. Do not configure paid API endpoints or trigger metered model runs.
+- **Local Ollama only:** both the local worker and Node.js runtime reject hosted inference. The runtime accepts only Ollama on loopback (`localhost`/`127.0.0.1`/`::1`). It must run on hardware already available to the project.
+- **Hosted inference is disabled in code.** Paid APIs, remote model endpoints, and metered inference are prohibited. A ChatGPT subscription does not include API credits.
 - Never commit credentials or paste passwords, API keys, or other secrets into chat.
 
 ## Local development
@@ -52,7 +51,7 @@ npm test
 npm start
 ```
 
-Set `DATABASE_URL` and a private `ADMIN_PASSWORD` (at least 16 characters) before starting the server. For AI task execution, use only a local Ollama endpoint unless a genuinely $0 hosted inference option has been verified under [FREE_ONLY.md](FREE_ONLY.md).
+Set `DATABASE_URL` and a private `ADMIN_PASSWORD` (at least 16 characters) before starting the server. For AI task execution, run Ollama on the same machine as Jarvis. The API enforces loopback-only inference and rejects hosted endpoints.
 
 Run the original foundation checks:
 
@@ -79,5 +78,5 @@ python -m unittest discover -s tests -v
 - [x] Binding $0-only operating policy documented.
 - [ ] Verify Node runtime CI and PostgreSQL integration tests.
 - [ ] Identify a genuinely $0 cloud host and database with no billing/overage path, or keep cloud deployment blocked.
-- [ ] Verify a genuinely $0 hosted inference option, or use local Ollama only.
+- [x] Enforce local-only Ollama inference in both worker and API configuration.
 - [ ] Build, execute, and browser-test a real game contender.

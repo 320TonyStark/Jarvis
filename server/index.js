@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { timingSafeEqual, createHash } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -203,7 +203,7 @@ async function handle(req, res, pool) {
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
   if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 16) throw new Error("ADMIN_PASSWORD must be at least 16 characters.");
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false }, max: Number(process.env.DB_POOL_SIZE || 5), connectionTimeoutMillis: 10_000, idleTimeoutMillis: 30_000 });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : process.env.PGSSLMODE === "require" ? { rejectUnauthorized: true } : undefined, max: Number(process.env.DB_POOL_SIZE || 5), connectionTimeoutMillis: 10_000, idleTimeoutMillis: 30_000 });
   await initializeDatabase(pool);
   const server = createServer((req, res) => {
     res.setHeader("x-content-type-options", "nosniff");

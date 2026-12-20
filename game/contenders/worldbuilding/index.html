@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101c31"><title>The Maze of Legends — A Story Maze</title><link rel="stylesheet" href="src/style.css"></head>
+<body><main class="app">
+<header class="topbar"><div><p class="eyebrow">A WORLD WRITTEN IN STONE</p><h1>The Maze of Legends <span>— five stories, one way home</span></h1></div><button id="restart" type="button">New maze</button></header>
+<section class="game-layout"><div class="board-panel"><div class="board-heading"><strong>Lantern Vault</strong><span id="seed">#1</span></div><div id="maze" role="grid" aria-label="Generated maze"></div><div class="board-foot"><span id="progress">0 / 5 stories</span><span id="moves">0 steps</span></div></div>
+<aside class="side-panel"><p class="eyebrow">THE CHRONICLE</p><h2>Lost stories</h2><p id="status" aria-live="polite">Find five lost stories. The vault opens when every fragment is restored.</p>
+<div class="hint-card"><strong>Lantern hint</strong><p id="hint-text">The lantern is quiet. Ask for a hint when you need a direction.</p><button id="hint" type="button">Ask the lantern</button></div>
+<div class="legend"><span><i class="legend-player">●</i> You</span><span><i class="legend-treasure">✦</i> Story</span><span><i class="legend-exit">⌂</i> Vault</span></div>
+</aside></section>
+<footer><span>Move: WASD or arrows · Hint: H · New maze: R</span><div class="touch-pad" aria-label="Touch movement controls"><button data-direction="up" aria-label="Move up">▲</button><div><button data-direction="left" aria-label="Move left">◀</button><button data-direction="down" aria-label="Move down">▼</button><button data-direction="right" aria-label="Move right">▶</button></div></div><small>Seeded maze generation · guaranteed connected paths · offline story fragments</small></footer>
+<section class="overlay" id="overlay" aria-live="polite"><div class="overlay-card"><p class="eyebrow">THE OLD MAPS ARE CALLING</p><h2 id="overlay-title">The Maze of Legends</h2><p id="overlay-text">Find every story and reach the Lantern Vault.</p><button class="primary" id="start" type="button">Enter the maze</button></div></section>
+</main><script type="module" src="src/main.js"></script></body></html>

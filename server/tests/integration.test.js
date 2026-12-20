@@ -83,9 +83,8 @@ test("HTTP API auth, validation, concurrency, restart durability, and recovery",
   assert.equal(runBody.status, "completed");
   assert.equal(runBody.artifact_count, 2);
   assert.equal(modelCalls, 1, "only one model call may run concurrently");
-  const firstRunStatus = competingRuns[0].status;
-  const completedId = firstRunStatus === 200 ? first.id : second.id;
-  const queuedId = firstRunStatus === 429 ? first.id : second.id;
+  const completedId = competingRuns[2].status === 200 ? second.id : first.id;
+  const queuedId = completedId === first.id ? second.id : first.id;
   const queued = await pool.query("SELECT status FROM tasks WHERE id = $1", [queuedId]);
   assert.equal(queued.rows[0].status, "queued", "backpressure must return the unstarted task to the queue");
 

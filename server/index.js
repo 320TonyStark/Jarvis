@@ -152,7 +152,7 @@ async function handle(req, res, pool, modelRunner = askModel) {
     }
     const retryMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/retry$/i);
     if (retryMatch && req.method === "POST") {
-      const result = await pool.query("UPDATE tasks SET status = 'queued', error = NULL, updated_at = NOW() WHERE id = $1 AND status = 'failed' RETURNING id, status", [retryMatch[1]]);
+      const result = await pool.query("UPDATE tasks SET status = 'queued', result = NULL, error = NULL, completed_at = NULL, updated_at = NOW() WHERE id = $1 AND status = 'failed' RETURNING id, status", [retryMatch[1]]);
       if (result.rowCount) return json(res, result.rows[0]);
       return fail(res, 409, "Only failed tasks can be retried.");
     }

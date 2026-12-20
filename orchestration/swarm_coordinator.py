@@ -38,9 +38,9 @@ STUDIO_PROMPTS = {
 REQUIRED_FILES = [
     "CONCEPT.md",
     "DESIGN.md",
-    "game/contenders/<team-id>/index.html",
-    "game/contenders/<team-id>/src/main.js",
-    "game/contenders/<team-id>/src/style.css",
+    "index.html",
+    "src/main.js",
+    "src/style.css",
     "TEST_PLAN.md",
     "REVISION_LOG.md",
 ]
@@ -96,6 +96,7 @@ def seed_competition(
             + "Competition brief: each studio independently interprets "
             + '"the most epic game of all time". Do not coordinate or converge with other studios.\n\n'
             + "Required deliverables: " + ", ".join(REQUIRED_FILES) + ".\n"
+            + "The worker writes files under game/contenders/" + studio_id + "/, so paths in the JSON package must be relative to that folder. "
             + "The source package must contain the complete browser prototype and the two markdown design files. "
             + "For the first round, also include TEST_PLAN.md and REVISION_LOG.md as honest starter records. "
             + "Do not fabricate peer reviews or playtest evidence.\n\n"

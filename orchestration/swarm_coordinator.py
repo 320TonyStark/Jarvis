@@ -120,7 +120,8 @@ def seed_competition(
             "registered_team_identity_ids": [agent["id"] for agent in members],
             "studio_interpretation_prompt": STUDIO_PROMPTS[studio_id],
             "brief": brief,
-            "required_deliverables": MODEL_REQUIRED_FILES,\n            "honest_records_added_by_worker": HONEST_RECORD_FILES,
+            "required_deliverables": MODEL_REQUIRED_FILES,
+            "honest_records_added_by_worker": HONEST_RECORD_FILES,
             "rules": COMMON_RULES,
             "execution_note": (
                 "This is one queued studio task. The 50 identities are registered role definitions, "

@@ -47,6 +47,9 @@ export function stepGame(game, input, dtValue) {
   p.x += p.vx * dt;
   for (const platform of game.platforms) {
     if (!overlap(p, platform)) continue;
+    const standingOnTop = p.y + p.h <= platform.y + 4;
+    const belowPlatform = p.y >= platform.y + platform.h - 4;
+    if (standingOnTop || belowPlatform) continue;
     if (p.vx > 0 && oldX + p.w <= platform.x + 2) p.x = platform.x - p.w;
     else if (p.vx < 0 && oldX >= platform.x + platform.w - 2) p.x = platform.x + platform.w;
     p.vx = 0;

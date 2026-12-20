@@ -56,6 +56,9 @@ test("HTTP API authenticates, persists tasks, runs a model result, and serves ar
   assert.equal(listed.status, 200);
   assert.ok((await listed.json()).tasks.some(item => item.id === taskId));
 
+  const crossSiteForm = await fetch(base + "/api/tasks/" + taskId + "/run", { method: "POST", headers: { authorization: auth, "content-type": "application/x-www-form-urlencoded" }, body: "confirm=yes" });
+  assert.equal(crossSiteForm.status, 415);
+
   const run = await fetch(base + "/api/tasks/" + taskId + "/run", { method: "POST", headers });
   assert.equal(run.status, 200);
   const runBody = await run.json();

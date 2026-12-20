@@ -133,8 +133,8 @@ def validate_project_package(value: dict[str, Any]) -> dict[str, Any]:
 
     # Reject file/directory collisions such as "assets" and "assets/logo.png".
     folded_paths = sorted(seen)
-    for index, path in enumerate(folded_paths):
-        if index + 1 < len(folded_paths) and folded_paths[index + 1].startswith(path + "/"):
+    for path in folded_paths:
+        if any(other.startswith(path + "/") for other in folded_paths if other != path):
             raise PackageError(f"File/directory path collision involving {path!r}")
 
     return {
@@ -239,9 +239,9 @@ def static_checks(package: dict[str, Any]) -> list[str]:
             if not node:
                 warnings.append(f"SKIP JavaScript syntax check (Node unavailable): {path}")
                 continue
+            input_mode = "commonjs" if PurePosixPath(path).suffix.lower() == ".cjs" else "module"
             completed = subprocess.run(
-                [node, "--check", path],
-                cwd=None,
+                [node, "--check", "--input-type=" + input_mode],
                 input=item["content"],
                 text=True,
                 capture_output=True,
@@ -295,18 +295,23 @@ def static_checks(package: dict[str, Any]) -> list[str]:
 
 def write_package(package: dict[str, Any], output_dir: str | Path, title: str, studio: str, model: str, checks: list[str]) -> Path:
     root = Path(output_dir)
+    if root.is_symlink():
+        raise PackageError("Output directory cannot be a symbolic link")
     root.mkdir(parents=True, exist_ok=True)
     if any(root.iterdir()):
         raise PackageError("Output directory must be empty; refusing to overwrite existing files")
     root_resolved = root.resolve()
     for item in package["files"]:
-        target = root.joinpath(*PurePosixPath(item["path"]).parts)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        current = root
-        for part in PurePosixPath(item["path"]).parts:
-            current = current / part
-            if current.is_symlink():
+        target = root
+        parts = PurePosixPath(item["path"]).parts
+        for part in parts[:-1]:
+            target = target / part
+            if target.is_symlink():
                 raise PackageError(f"Refusing to write through a symbolic link: {item['path']}")
+            target.mkdir(exist_ok=True)
+        target = target / parts[-1]
+        if target.is_symlink():
+            raise PackageError(f"Refusing to overwrite a symbolic link: {item['path']}")
         if not target.resolve().is_relative_to(root_resolved):
             raise PackageError(f"Resolved output path escapes output directory: {item['path']}")
         with target.open("xb") as handle:

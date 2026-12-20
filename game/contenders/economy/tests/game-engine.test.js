@@ -40,7 +40,7 @@ test("advancing a day applies deterministic production and consumption", () => {
 test("fixed-rate trades require a market and sufficient resources", () => {
   const game = createGame();
   trade(game, "foodForCoins");
-  assert.equal(game.resources.food, 80);
+  assert.equal(game.resources.food, 100);
   build(game, "market");
   trade(game, "foodForCoins");
   assert.equal(game.resources.food, 70);

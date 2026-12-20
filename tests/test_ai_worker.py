@@ -56,11 +56,15 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(task["status"], "completed")
         self.assertEqual(task["result"]["summary"], "Designed a testable prototype.")
         self.assertEqual(task["result"]["backend"], "FakeBackend")
-        self.assertEqual(task["result"]["artifact_paths"], ["index.html"])
+        self.assertEqual(task["result"]["artifact_paths"], [
+            "index.html", "PLAYTEST_REPORT.md", "PEER_REVIEW.md", "REVISION_LOG.md"
+        ])
         self.assertEqual(
             (workspace / "engineering" / "index.html").read_text(),
             "<h1>Prototype</h1>"
         )
+        self.assertIn("NOT RUN", (workspace / "engineering" / "PLAYTEST_REPORT.md").read_text())
+        self.assertIn("PENDING", (workspace / "engineering" / "PEER_REVIEW.md").read_text())
 
     def test_worker_renews_lease_during_long_inference(self):
         class SlowFakeBackend:
@@ -79,6 +83,14 @@ class WorkerTests(unittest.TestCase):
         task = self.queue.list_tasks()[0]
         self.assertEqual(task["status"], "completed")
         self.assertEqual(task["attempts"], 1)
+
+    def test_artifact_parser_requires_core_deliverables_when_requested(self):
+        package = json.dumps({
+            "summary": "partial",
+            "files": [{"path": "CONCEPT.md", "content": "Concept"}]
+        })
+        with self.assertRaisesRegex(ValueError, "missing required files"):
+            parse_artifact_package(package, ["CONCEPT.md", "index.html", "src/main.js"])
 
     def test_artifact_parser_rejects_path_traversal(self):
         invalid = json.dumps({

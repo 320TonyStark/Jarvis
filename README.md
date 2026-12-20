@@ -31,7 +31,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
 - `CONTRIBUTING.md` — task, code, review, and merge rules.
 - `agents/` — registry and role definitions.
-- `orchestration/` — coordination protocol and configuration.
+- `orchestration/` — coordination protocol, configuration, and a persistent local SQLite task-queue vertical slice (`orchestration/LOCAL_QUEUE.md`).
 - `shared-memory/` — durable decisions, facts, and lessons.
 - `game/` — game project integration point.
 - `testing/` — quality gates and verification policy.

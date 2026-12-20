@@ -1,2 +1,0 @@
-# Optional hosted backend only. Local Ollama mode does not need this.
-openai>=2.0.0,<3.0.0

@@ -1,5 +1,3 @@
-# Playtest Report — Pending
+# Playtest Report — Epic Citadel
 
-**Status: NOT RUN.** No human playtest or browser execution has been performed.
-
-Build, platform, hardware, steps, observed results, and defects will be recorded only after a real playtest. No results are claimed in this first-round package.
+**Status: NOT RUN.** Human playtesting and balance review have not been performed.

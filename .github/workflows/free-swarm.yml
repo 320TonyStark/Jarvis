@@ -21,23 +21,18 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 5
       matrix:
         studio:
-          - direction
           - engineering
           - worldbuilding
           - art
-          - gameplay
           - ai
-          - audio
           - economy
-          - qa
-          - performance
     env:
       STUDIO: ${{ matrix.studio }}
-      MODEL_NAME: qwen2.5-coder:3b
-      SWARM_POLICY_VERSION: age-appropriate-v2
+      MODEL_NAME: qwen2.5-coder:7b
+      SWARM_POLICY_VERSION: age-appropriate-v3
       QUEUE_DB: /tmp/jarvis-${{ matrix.studio }}.sqlite3
     steps:
       - name: Checkout project branch

@@ -1,6 +1,6 @@
-# Revision Log
+# Revision Log — Epic Citadel
 
-## Initial contender package
-- Created the first independent studio submission.
-- No peer feedback has been received yet.
-- Revisions based on review are pending.
+## Revision 1 — First playable economy simulation
+- Added building costs, resource balances, job assignments, daily production and consumption, happiness, and fixed-rate market exchanges.
+- Added deterministic win conditions and engine tests.
+- Human playtesting and balance review remain pending.

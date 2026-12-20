@@ -1,6 +1,7 @@
 name: Portable runtime and PostgreSQL tests
 
 on:
+  workflow_dispatch:
   push:
     branches: [portable-cloud-no-cloudflare]
     paths:

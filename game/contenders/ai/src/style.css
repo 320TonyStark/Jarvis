@@ -1,0 +1,17 @@
+body {
+  font-family: Arial, sans-serif;
+}
+#game-container {
+  text-align: center;
+}
+#start-screen, #game-screen {
+  margin-top: 50px;
+}
+.npc {
+  width: 50px;
+  height: 50px;
+  background-color: #ccc;
+  border-radius: 50%;
+  display: inline-block;
+  margin: 0 10px;
+}

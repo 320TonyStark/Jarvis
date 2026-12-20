@@ -2,6 +2,8 @@
 
 A shared home for a high-quality game-development factory: 500 registered specialist role identities, ten studios, explicit coordination, testable deliverables, and continuous quality improvement.
 
+> **Binding requirement: 100% free.** The total cash cost to build, test, and operate Jarvis must remain exactly $0. No paid hosting, databases, compute, AI APIs, trials that convert to paid, surprise overages, or billing-enabled services. See [FREE_ONLY.md](FREE_ONLY.md). If a capability cannot be delivered for $0, it stays blocked until a verified free solution exists.
+
 > **Honest status:** The repository foundation and 500 role identities exist. They are not 500 active AI processes. The portable Node.js runtime and PostgreSQL-backed task service are being built and tested. No agent pool, playable game, simulation, or performance result is claimed without reproducible evidence.
 
 ## Mission
@@ -16,6 +18,7 @@ Direction, Engineering, Worldbuilding, Art, Gameplay, AI, Audio, Economy, QA, an
 
 - `VISION.md` — product principles and definition of quality.
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
+- `FREE_ONLY.md` — binding $0 budget and operating rules.
 - `agents/` — registry and role definitions.
 - `orchestration/` — coordination protocol, persistent local queue, and local model worker.
 - `server/` — portable Node.js web/API runtime and validation.
@@ -26,21 +29,22 @@ Direction, Engineering, Worldbuilding, Art, Gameplay, AI, Audio, Economy, QA, an
 - `testing/` — quality gates and verification policy.
 - `.github/workflows/` — automated repository and runtime checks.
 
-## Portable hosted runtime
+## Runtime and hosting status
 
-Jarvis no longer depends on Cloudflare. The web app and API run as a standard Node.js service, with PostgreSQL for persistent tasks and artifacts. The deployment target is Railway initially, but the app is portable to any host that supports Node.js 22+ and PostgreSQL.
+Jarvis has a portable Node.js runtime and PostgreSQL persistence foundation. **There is currently no approved cloud deployment.** Railway was explored, but its project is intentionally empty; do not provision services there. A hosted app, database, storage, domain, or model endpoint is acceptable only if the complete required service can be verified to cost $0 with no automatic billing or overages.
 
-See [HOSTING.md](HOSTING.md) for setup, required environment variables, and the AI-provider options.
+See [HOSTING.md](HOSTING.md) for the current no-cost deployment gate and local development notes.
 
-## AI provider choices
+## AI inference choices
 
-- **OpenAI-compatible API:** configure `AI_BASE_URL`, `AI_MODEL`, and a private `AI_API_KEY`. Provider use may cost money.
-- **Ollama:** configure `AI_PROVIDER=ollama` and `AI_BASE_URL` to a reachable Ollama service. The model itself must run somewhere with sufficient compute; a hosted app does not make inference free.
-- No API key or model is bundled in the repository. Never commit credentials or paste them into chat.
+- **Local Ollama:** the preferred free-first inference path when run on already-owned hardware. It is local execution, not cloud hosting, and depends on available hardware.
+- **Hosted inference:** blocked unless a provider's exact plan, quotas, payment-method requirements, and overage behavior are verified to guarantee $0 for the intended workload.
+- **Paid APIs are prohibited.** A ChatGPT subscription does not include API credits. Do not configure paid API endpoints or trigger metered model runs.
+- Never commit credentials or paste passwords, API keys, or other secrets into chat.
 
 ## Local development
 
-Requirements: Node.js 22+, PostgreSQL, and Python 3.10+ for the original repository checks.
+Requirements: Node.js 22+, PostgreSQL, and Python 3.10+ for the original repository checks. Use already-available free software and hardware; do not buy a service or subscription to satisfy these requirements.
 
 ```bash
 npm install
@@ -48,7 +52,7 @@ npm test
 npm start
 ```
 
-Set `DATABASE_URL` and a private `ADMIN_PASSWORD` (at least 16 characters) before starting the server. For AI task execution, configure an AI provider as described in [HOSTING.md](HOSTING.md).
+Set `DATABASE_URL` and a private `ADMIN_PASSWORD` (at least 16 characters) before starting the server. For AI task execution, use only a local Ollama endpoint unless a genuinely $0 hosted inference option has been verified under [FREE_ONLY.md](FREE_ONLY.md).
 
 Run the original foundation checks:
 
@@ -62,7 +66,8 @@ python -m unittest discover -s tests -v
 - 500 registered identities are not 500 active model agents.
 - The Node runtime is a task dashboard and one-task-at-a-time AI execution endpoint, not yet a distributed 500-agent orchestrator.
 - Generated project files are validated and stored, but are not automatically executed, built, browser-playtested, or committed to GitHub.
-- Hosting, database, and model-provider quotas or charges depend on the selected provider and account.
+- GitHub Actions are used only within verified free allowances; no paid add-ons or overages are permitted.
+- The hosted runtime is not deployed. Railway currently has no services or databases provisioned.
 - Use separate least-privilege credentials, human approval for deployment and destructive actions, and sandbox generated code before execution.
 
 ## Current milestones
@@ -71,8 +76,8 @@ python -m unittest discover -s tests -v
 - [x] Repository validation and CI foundation.
 - [x] Durable local queue and free-first local Ollama worker prototype.
 - [x] Portable Node.js API, PostgreSQL schema, and artifact validation foundation.
+- [x] Binding $0-only operating policy documented.
 - [ ] Verify Node runtime CI and PostgreSQL integration tests.
-- [ ] Connect the hosting project and managed PostgreSQL service.
-- [ ] Configure an AI inference provider.
-- [ ] Deploy and verify live health, authentication, task creation, AI run, and artifact retrieval.
+- [ ] Identify a genuinely $0 cloud host and database with no billing/overage path, or keep cloud deployment blocked.
+- [ ] Verify a genuinely $0 hosted inference option, or use local Ollama only.
 - [ ] Build, execute, and browser-test a real game contender.

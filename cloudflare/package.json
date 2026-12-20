@@ -1,0 +1,12 @@
+{
+  "name": "jarvis-cloud-workshop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create jarvis-cloud",
+    "db:init": "wrangler d1 execute jarvis-cloud --remote --file=./schema.sql"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

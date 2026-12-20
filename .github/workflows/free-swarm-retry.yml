@@ -24,12 +24,16 @@ jobs:
       max-parallel: 5
       matrix:
         studio:
+          - direction
           - engineering
           - worldbuilding
           - art
+          - gameplay
           - ai
+          - audio
           - economy
-    env:
+          - qa
+          - performance    env:
       STUDIO: ${{ matrix.studio }}
       MODEL_NAME: qwen2.5-coder:7b
       SWARM_POLICY_VERSION: age-appropriate-v3

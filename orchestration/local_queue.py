@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Small SQLite task queue for local orchestration smoke tests.
+
+This is infrastructure plumbing, not an AI agent or model runner. It provides
+durable task records and atomic leases so a future worker can be connected
+behind a narrow, testable interface.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+DEFAULT_DB = Path(__file__).with_name("local_tasks.sqlite3")
+
+
+class QueueError(RuntimeError):
+    """Raised for invalid queue operations."""
+
+
+class LocalTaskQueue:
+    def __init__(self, database: str | Path = DEFAULT_DB):
+        self.database = str(database)
+        if self.database != ":memory:":
+            Path(self.database).parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database, timeout=10, isolation_level=None)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA busy_timeout = 10000")
+        return db
+
+    def _initialize(self) -> None:
+        with self._connect() as db:
+            db.execute("PRAGMA journal_mode = WAL")
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS tasks (
+                    id TEXT PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    payload TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN
+                        ('queued', 'leased', 'completed', 'failed')),
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL,
+                    lease_owner TEXT,
+                    lease_until REAL,
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    result TEXT,
+                    error TEXT
+                )
+            """)
+            db.execute(
+                "CREATE INDEX IF NOT EXISTS tasks_ready_idx "
+                "ON tasks(status, created_at)"
+            )
+
+    def enqueue(self, title: str, payload: dict[str, Any] | None = None) -> str:
+        title = title.strip()
+        if not title:
+            raise QueueError("Task title must not be empty")
+        if payload is not None and not isinstance(payload, dict):
+            raise QueueError("Task payload must be a JSON object")
+        now = time.time()
+        task_id = uuid.uuid4().hex
+        encoded = json.dumps(payload or {}, sort_keys=True)
+        with self._connect() as db:
+            db.execute(
+                """INSERT INTO tasks
+                   (id, title, payload, status, created_at, updated_at)
+                   VALUES (?, ?, ?, 'queued', ?, ?)""",
+                (task_id, title, encoded, now, now),
+            )
+        return task_id
+
+    def claim(self, worker: str, lease_seconds: int = 120) -> dict[str, Any] | None:
+        worker = worker.strip()
+        if not worker:
+            raise QueueError("Worker name must not be empty")
+        if not 1 <= lease_seconds <= 86400:
+            raise QueueError("Lease must be between 1 and 86400 seconds")
+        now = time.time()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            # Expired leases return to the queue; the next claim increments attempts.
+            db.execute(
+                """UPDATE tasks SET status='queued', lease_owner=NULL,
+                   lease_until=NULL, updated_at=?
+                   WHERE status='leased' AND lease_until <= ?""",
+                (now, now),
+            )
+            row = db.execute(
+                """SELECT * FROM tasks WHERE status='queued'
+                   ORDER BY created_at, id LIMIT 1"""
+            ).fetchone()
+            if row is None:
+                db.commit()
+                return None
+            until = now + lease_seconds
+            db.execute(
+                """UPDATE tasks SET status='leased', lease_owner=?,
+                   lease_until=?, attempts=attempts+1, updated_at=?
+                   WHERE id=? AND status='queued'""",
+                (worker, until, now, row["id"]),
+            )
+            claimed = db.execute(
+                "SELECT * FROM tasks WHERE id=?", (row["id"],)
+            ).fetchone()
+            db.commit()
+            return self._decode(claimed)
+
+    def finish(
+        self, task_id: str, worker: str, result: dict[str, Any] | None = None
+    ) -> None:
+        self._settle(task_id, worker, "completed", result=result or {})
+
+    def fail(
+        self, task_id: str, worker: str, error: str, retry: bool = True,
+        max_attempts: int = 3,
+    ) -> None:
+        if not error.strip():
+            raise QueueError("Failure reason must not be empty")
+        if max_attempts < 1:
+            raise QueueError("max_attempts must be at least 1")
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT * FROM tasks WHERE id=?", (task_id,)
+            ).fetchone()
+            self._check_lease(row, worker)
+            next_status = "queued" if retry and row["attempts"] < max_attempts else "failed"
+            db.execute(
+                """UPDATE tasks SET status=?, lease_owner=NULL, lease_until=NULL,
+                   error=?, updated_at=? WHERE id=?""",
+                (next_status, error, time.time(), task_id),
+            )
+            db.commit()
+
+    def _settle(
+        self, task_id: str, worker: str, status: str, result: dict[str, Any]
+    ) -> None:
+        encoded = json.dumps(result, sort_keys=True)
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+            self._check_lease(row, worker)
+            db.execute(
+                """UPDATE tasks SET status=?, result=?, lease_owner=NULL,
+                   lease_until=NULL, updated_at=? WHERE id=?""",
+                (status, encoded, time.time(), task_id),
+            )
+            db.commit()
+
+    @staticmethod
+    def _check_lease(row: sqlite3.Row | None, worker: str) -> None:
+        if row is None:
+            raise QueueError("Task not found")
+        if row["status"] != "leased" or row["lease_owner"] != worker:
+            raise QueueError("Task is not leased by this worker")
+
+    @staticmethod
+    def _decode(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        item["payload"] = json.loads(item["payload"])
+        if item["result"] is not None:
+            item["result"] = json.loads(item["result"])
+        return item
+
+    def list_tasks(self) -> list[dict[str, Any]]:
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT * FROM tasks ORDER BY created_at, id"
+            ).fetchall()
+        return [self._decode(row) for row in rows]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", default=str(DEFAULT_DB), help="SQLite database path")
+    commands = parser.add_subparsers(dest="command", required=True)
+    add = commands.add_parser("add", help="enqueue a task")
+    add.add_argument("title")
+    add.add_argument("--payload", default="{}", help="JSON object")
+    claim = commands.add_parser("claim", help="claim the oldest queued task")
+    claim.add_argument("worker")
+    claim.add_argument("--lease-seconds", type=int, default=120)
+    done = commands.add_parser("finish", help="complete a leased task")
+    done.add_argument("task_id")
+    done.add_argument("worker")
+    done.add_argument("--result", default="{}", help="JSON object")
+    commands.add_parser("list", help="list task records")
+    args = parser.parse_args(argv)
+    queue = LocalTaskQueue(args.db)
+    try:
+        if args.command == "add":
+            payload = json.loads(args.payload)
+            task_id = queue.enqueue(args.title, payload)
+            print(json.dumps({"task_id": task_id, "status": "queued"}))
+        elif args.command == "claim":
+            print(json.dumps(queue.claim(args.worker, args.lease_seconds)))
+        elif args.command == "finish":
+            queue.finish(args.task_id, args.worker, json.loads(args.result))
+            print(json.dumps({"task_id": args.task_id, "status": "completed"}))
+        else:
+            print(json.dumps(queue.list_tasks(), indent=2))
+    except (QueueError, ValueError, json.JSONDecodeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

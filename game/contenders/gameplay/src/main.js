@@ -57,7 +57,7 @@ function draw(time){
  if(game.mode==="won"&&screen!=="won"){screen="won";showOverlay("A new horizon","You reached the beacon and completed Driftline.","Play again",startGame);}
 }
 function frame(time){const dt=previousTime?(time-previousTime)/1000:0;previousTime=time;if(screen==="playing")stepGame(game,input(),dt);draw(time);requestAnimationFrame(frame);}
-document.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp"," "].includes(e.key))e.preventDefault();held.add(e.key);if(e.key==="Enter"&&(screen==="title"||screen==="won"))startGame();if(e.key===" "&&screen==="playing")togglePause();if(e.key.toLowerCase()==="r")startGame();});
+document.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","ArrowUp"," "].includes(e.key))e.preventDefault();held.add(e.key);if(e.key==="Enter"&&(screen==="title"||screen==="won"))startGame();if((e.key==="Escape"||e.key.toLowerCase()==="p")&&(screen==="playing"||screen==="paused"))togglePause();if(e.key.toLowerCase()==="r")startGame();});
 document.addEventListener("keyup",e=>held.delete(e.key));window.addEventListener("blur",()=>held.clear());
 document.querySelector("#pause").addEventListener("click",togglePause);document.querySelector("#restart").addEventListener("click",startGame);
 for(const button of document.querySelectorAll("[data-direction]")){const key={left:"ArrowLeft",right:"ArrowRight",jump:" "}[button.dataset.direction];const down=e=>{e.preventDefault();held.add(key);};const up=e=>{e.preventDefault();held.delete(key);};button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointerleave",up);button.addEventListener("pointercancel",up);}

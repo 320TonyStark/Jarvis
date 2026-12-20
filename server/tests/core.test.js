@@ -88,3 +88,18 @@ test("Railway deployment config uses the supported builder and health route", as
   assert.equal(config.deploy.healthcheckPath, "/api/health");
   assert.equal(config.deploy.restartPolicyType, "ON_FAILURE");
 });
+
+test("the 500 specialist identities remain unique and evenly distributed", async () => {
+  const registry = JSON.parse(await readFile(new URL("../../agents/registry/agents.json", import.meta.url), "utf8"));
+  assert.equal(registry.agents.length, 500);
+  const ids = registry.agents.map(agent => agent.id);
+  assert.equal(new Set(ids).size, 500);
+  const studioCounts = new Map();
+  for (const agent of registry.agents) {
+    studioCounts.set(agent.studio, (studioCounts.get(agent.studio) || 0) + 1);
+    assert.equal(agent.status, "registered");
+    assert.equal(agent.execution_state, "not_started");
+  }
+  assert.equal(studioCounts.size, 10);
+  for (const [studio, count] of studioCounts) assert.equal(count, 50, studio + " must contain 50 registered identities");
+});

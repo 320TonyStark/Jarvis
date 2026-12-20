@@ -1,19 +1,8 @@
-# Design
+# Design — Prism Weave
 
-**Gameplay Mechanics:**
-- **Movement:** Player can move using WASD or arrow keys.
-- **Obstacles:** Maze walls and traps that change with each level.
-- **Items:** Collectibles that add to the player's score and provide temporary buffs.
-- **Restart:** Players can restart the level if they get stuck.
-
-**UI:**
-- **Scoreboard:** Displays the player's score and level.
-- **Controls Indicator:** Displays current controls (WASD/arrow keys).
-
-**Maze Generation:**
-- Procedurally generated using Perlin noise to create a unique layout for each level.
-- Each level builds upon the previous, increasing difficulty and complexity.
-
-**Visual Assets:**
-- 3D models for walls, traps, and collectibles.
-- Textures and lighting effects to enhance the ethereal atmosphere.
+- Format: visual light-routing puzzle.
+- Board: 9 by 7 grid with one source, four rotatable prisms, and one bloom target.
+- Controls: click a prism or press 1–4; R or Reset pattern restarts.
+- Rules: each prism toggles between slash and backslash reflection; the beam is traced through the grid; the target wins when reached.
+- Visuals: animated starfield, glowing beam, glass prisms, bloom gate, gradients, and soft light.
+- Offline: all rendering and puzzle logic run locally in Canvas 2D.

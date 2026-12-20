@@ -1,12 +1,18 @@
-<!DOCTYPE html>
-<html lang='en'>
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset='UTF-8'>
-    <title>My Epic Game</title>
-    <link rel='stylesheet' href='src/style.css'>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a37">
+<title>Driftline — A Sky Platformer</title><link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-    <div id='game-container'></div>
-    <script src='src/main.js'></script>
-</body>
-</html>
+<main class="app">
+<header class="topbar"><div><p class="eyebrow">A MOVEMENT-LED SKY ADVENTURE</p><h1>Driftline <span>— find your own rhythm</span></h1></div>
+<div class="actions"><div class="timer"><span>TIME</span><strong id="timer">00:00</strong></div><button id="pause" type="button">Pause</button><button id="restart" type="button">Restart</button></div></header>
+<section class="panel"><div class="canvas-wrap"><canvas id="game" width="960" height="600" aria-label="Driftline platform game"></canvas>
+<section class="overlay" id="overlay" aria-live="polite"><div class="overlay-card"><p class="eyebrow">THE SKY IS YOURS</p><h2 id="overlay-title">Driftline</h2><p id="overlay-text">Leap between floating platforms and collect six sky sparks.</p><button class="primary" id="start" type="button">Start the run</button></div></section></div>
+<div class="status"><p id="status">Collect six sky sparks to open the beacon.</p><strong id="progress">0 / 6 sparks</strong></div></section>
+<footer class="footer"><div><strong>Controls</strong><span>Move: A/D or arrows · Jump: Space/W/↑ · Pause: Space · Restart: R</span></div>
+<div class="touch-pad" aria-label="Touch controls"><button data-direction="jump" aria-label="Jump">▲</button><div><button data-direction="left" aria-label="Move left">◀</button><button data-direction="right" aria-label="Move right">▶</button></div></div>
+<small>Offline Canvas game · no external assets or services</small></footer>
+</main><script type="module" src="src/main.js"></script>
+</body></html>

@@ -78,3 +78,24 @@ A gate may be marked blocked or not applicable only with a written reason. Never
 The long-term roadmap can expand toward project-aware planning, reliable task decomposition, bounded parallel teams, contribution integration, independent QA, richer MCP workflows, and eventually a verified game-production pipeline. Each step must be earned through tests and real operational evidence.
 
 **Definition of success:** A new user can understand what Jarvis V1 is, run it locally, give it a task, retrieve a real result, and trust the release notes about what has—and has not—been verified.
+
+
+## Recorded V1 verification (2026-12-20)
+
+The real local-model acceptance run passed on the user's Chromebook Linux environment with `qwen2.5-coder:1.5b`: MCP stdio submitted the task, the Ollama-backed worker completed it and saved the artifact, and MCP retrieved the completed result (59.1 seconds). The Python test and project-validation GitHub Actions workflows also passed on commit `f4b16e01627d82d17a4f61ceef28e809ad41a16e`.
+
+See [V1_ACCEPTANCE_EVIDENCE.md](V1_ACCEPTANCE_EVIDENCE.md) for the recorded task ID, artifact details, CI run links, and explicit non-claims.
+
+### Gate status after the recorded run
+
+| Gate | Status | Evidence / remaining boundary |
+|---|---|---|
+| Repository and automated checks | Passed for tested commit | Both required GitHub Actions workflows passed. |
+| Queue lifecycle and recovery | Automated coverage present | Tests cover persistence, concurrency, leases, retries, cancellation, ownership, and event history; this is regression coverage, not a formal audit. |
+| Real local worker | Passed | Real Ollama model produced and saved the required artifact. |
+| Context safety | Automated coverage present | Explicit bounded context loader and rejection tests are included in the Python suite. |
+| MCP stdio | Passed | Real acceptance initialized the server, discovered tools, submitted work, and retrieved the completed result. |
+| Documentation | Release-candidate evidence recorded | Setup and limitations are documented; a clean-machine install transcript and hardware benchmark were not captured. |
+| Published tag/release | Not yet published | Requires final release-candidate review and a release commit. |
+
+Do not treat the V1 acceptance pass as evidence of a playable Unreal game, human playtesting, game simulation, a 60 FPS result, or completion of the experimental multi-studio pipeline.

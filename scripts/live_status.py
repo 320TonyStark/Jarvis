@@ -15,6 +15,7 @@ STAGES = {
     "peer_review": ("Studios are reviewing one another", "Each studio lead is reviewing another studio's contender and writing an evidence-based peer review. This is a review of the supplied files, not a claim of human playtesting."),
     "revising": ("Applying review feedback", "Jarvis is using the completed team decisions and independent peer reviews to make real changes to each contender, then rechecking the revised game."),
     "judging": ("Comparing the revised contenders", "Jarvis is preparing an evidence-based comparison. Design-only claims are not treated as verified gameplay or performance results."),
+    "revisions_complete": ("Review feedback has been applied", "All ten contenders passed the revision checks that actually ran. Final comparative judging and deeper gameplay simulation are still separate, unfinished stages."),
     "retrying": ("Improving a failed attempt", "The first version did not pass a check. Jarvis is asking the studio to correct the problem and try again."),
     "repairing": ("Diagnosing and fixing a problem", "Jarvis is examining the last failure, sending the exact diagnostic to its AI worker, and preparing a corrected version to test again."),
     "checking_files": ("Checking the game files", "Jarvis is checking that the game has the files it needs and that its code is written correctly."),

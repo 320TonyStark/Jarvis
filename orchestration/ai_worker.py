@@ -143,7 +143,7 @@ def make_task_input(task: dict[str, Any], project_root: str | Path = ".") -> str
     if project_context:
         data["project_context"] = project_context
     if include_shared_memory:
-        memory_query = str(task.get("title", "")) + "\\n" + str(payload.get("brief", ""))[:6000]
+        memory_query = str(task.get("title", "")) + "\n" + str(payload.get("brief", ""))[:6000]
         shared_memory = retrieve_project_memory(memory_query, project_root)
         if shared_memory:
             data["shared_memory"] = shared_memory

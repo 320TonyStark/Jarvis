@@ -71,6 +71,7 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(body["model"], "test-model")
         self.assertFalse(body["stream"])
         self.assertEqual(body["format"], "json")
+        self.assertEqual(body["keep_alive"], "30m")
 
     def test_process_one_persists_result(self):
         class FakeBackend:

@@ -5,13 +5,13 @@ import threading
 import unittest
 import io
 import json
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from desktop.server import make_desktop_handler
+from desktop.server import main as desktop_main, make_desktop_handler
 
 
 class DesktopAppTests(unittest.TestCase):
@@ -239,6 +239,21 @@ class DesktopAppTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as caught:
             urlopen(self.base + "/%2e%2e/README.md")
         self.assertEqual(caught.exception.code, 404)
+
+    def test_bind_failure_does_not_start_background_worker(self):
+        with patch("desktop.server.ThreadingHTTPServer", side_effect=OSError("address already in use")), \
+             patch("desktop.server.subprocess.Popen") as popen:
+            with self.assertRaisesRegex(OSError, "address already in use"):
+                desktop_main(["--port", "8765"])
+        popen.assert_not_called()
+
+    def test_server_socket_closes_if_background_worker_start_fails(self):
+        server = Mock()
+        with patch("desktop.server.ThreadingHTTPServer", return_value=server), \
+             patch("desktop.server.subprocess.Popen", side_effect=OSError("cannot start worker")):
+            with self.assertRaisesRegex(OSError, "cannot start worker"):
+                desktop_main(["--port", "8765"])
+        server.server_close.assert_called_once_with()
 
     def test_linux_desktop_entry_registers_jarvis_launcher(self):
         desktop_file = Path(__file__).resolve().parents[1] / "packaging" / "jarvis.desktop"

@@ -16,6 +16,8 @@ CURRENT MAIN BRANCH
 - The secure single-host control API and coordinated local production pipeline from PR #49 are merged.
 - Worker context defaults and explicit context overrides from PR #80 are merged.
 - Strict JSON parsing for the MCP server and HTTP API from PR #81 is merged.
+- Atomic worker artifact publication and task completion from PR #86 are merged; cancellation now serializes against publication.
+- Desktop startup cleanup from PR #87 is merged; port-bind failures cannot leave a background worker orphaned.
 - The V1.2 creative-first content policy and GitHub-native delivery changes are merged.
 - The browser beta and Linux desktop distribution paths exist, but they are distinct products with different capabilities.
 
@@ -25,7 +27,7 @@ On main commit 1210d474cb50ff32a0fd1df6eee39f72fce28534:
 - Project foundation validation passed: https://github.com/320TonyStark/Jarvis/actions/runs/50901950451
 - Debian and AppImage installer build workflow passed: https://github.com/320TonyStark/Jarvis/actions/runs/50901950445
 
-These are GitHub-hosted automated checks. They do not establish a clean-machine installation, a successful Chromebook install, real-model V1.2 acceptance, or long-session stability.
+PR #86 and PR #87 also passed the Python 3.10/3.11/3.12 matrix, foundation validation, Debian build, and AppImage build. The separate Cloudflare `Workers Builds: jarvis` check failed on both PRs and on current main; these changes do not modify Cloudflare Worker source. GitHub-hosted checks do not establish a clean-machine installation, a successful Chromebook install, real-model V1.2 acceptance, or long-session stability.
 
 EXTERMINATOR BUG HUNT
 Three isolated audit issues are open:

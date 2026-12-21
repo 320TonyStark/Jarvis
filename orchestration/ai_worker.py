@@ -273,7 +273,7 @@ def parse_artifact_package(raw: str, required_paths: list[str] | None = None) ->
                 "Model package is missing required files: " + ", ".join(missing)
                 + "; received: " + received
             )
-    combined_text = value["summary"] + "\\n" + "\\n".join(item["content"] for item in normalized)
+    combined_text = value["summary"] + "\n" + "\n".join(item["content"] for item in normalized)
     return {"summary": value["summary"].strip(), "files": normalized, "total_bytes": total,
             "content_classification": classify_content(combined_text)}
 

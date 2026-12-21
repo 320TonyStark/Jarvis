@@ -38,7 +38,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 ## Repository map
 
 - `VISION.md` — product principles and definition of quality.
-- `GAME_FACTORY_PLAN.md` — competition and delivery process.
+- `GAME_FACTORY_PLAN.md` — competition and delivery process.\n- `AI_GAME_FACTORY_CONTENT_POLICY.md` — hard safety blocks, maturity descriptors, runtime limits, and distribution checks.
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
 - `CONTRIBUTING.md` — task, code, review, and merge rules.
 - `agents/` — registry and role definitions.

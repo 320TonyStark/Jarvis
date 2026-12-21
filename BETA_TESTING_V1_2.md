@@ -1,75 +1,70 @@
-# Jarvis V1.2 beta — human acceptance test
+# Jarvis V1.2 beta — Chromebook browser acceptance test
 
-This is a pre-release test build, not the published V1.2 release. The beta installer is built by GitHub Actions on this pull request and is not published to GitHub Releases.
+This beta has a browser-native install path. It is designed to avoid ChromeOS Linux package installation, Terminal commands, extracting installer archives, and moving files into Linux files.
 
-## What is being tested
-- Jarvis Desktop installs and launches in the ChromeOS Linux environment.
-- The local service starts on loopback and the browser UI opens.
-- Ollama connectivity and the default local worker can be checked.
-- The V1.2 creative-first content policy is exercised with ordinary, safe test prompts.
-- Task creation, status updates, results, and restart persistence behave correctly.
+## Install Jarvis on the Chromebook
 
-The beta does not claim that Unreal Engine is installed or run on the Chromebook. Unreal compilation and packaging must happen on the separate Jarvis build worker/host that has UE 5.9 installed. That worker's availability and a real packaged-game build must be demonstrated independently.
+1. Open the Jarvis V1.2 browser beta page: https://320tonystark.github.io/Jarvis/
+2. Wait for the first-run model download to finish. It needs an internet connection and may take several minutes.
+3. In Chrome, use the install icon in the address bar or Chrome menu → **Install Jarvis** / **Save and share → Install page as app** (the wording depends on Chrome version).
+4. Confirm installation. Jarvis should appear in the Chromebook launcher and open in its own app window.
 
-## Get the beta installer
-1. Open this pull request and wait for the Build Jarvis Desktop installers check to finish successfully.
-2. Open the successful workflow run from the pull request's Checks tab.
-3. In the run's Artifacts section, download jarvis-downloads. This ZIP contains the Debian installer and Jarvis.html.
-4. For Chromebook, use the Debian package, not the AppImage.
-5. Extract the ZIP. Move the extracted .deb file into Linux files in the ChromeOS Files app.
+If the page is not available yet, the GitHub Pages deployment has not completed or Pages has not been enabled for this repository. Do not fall back to Terminal or manual file copying; report that the page is unavailable.
 
-The beta package version is 1.2.0~beta.PRNUMBER. It is a beta-only package identifier and does not create a GitHub Release.
+## What this browser beta does
 
-## Chromebook installation
-Open ChromeOS Terminal and run the command using the exact filename from the extracted folder:
+- Runs a small language model inside Chrome using WebGPU.
+- Performs inference on the Chromebook; prompts are not sent to a hosted AI inference API.
+- Uses browser-managed caching for the model and app shell.
+- Can be installed as a Chrome app/PWA and launched from the app launcher.
+- Does not require Ollama, Python, a local server, a Debian package, or the Jarvis Linux backend.
 
-    sudo apt install ./jarvis-desktop_1.2.0~beta.PRNUMBER_amd64.deb
+The first model download is served by the configured model/library distribution endpoints and requires internet. After it has been cached, the app shell is available offline; do not assume the model will be available offline until its first load has completed successfully.
 
-Replace PRNUMBER with the pull request number in the filename. Keep your existing Jarvis data directory intact.
+## Important V1.2 boundary
 
-Launch Jarvis from the Chromebook app launcher under Linux apps. The app requires Python 3.10+ and a working local Ollama service/model; these are not bundled in the package. The default model in the install guide is qwen2.5-coder:1.5b.
+This is a browser-native assistant beta, not the full Jarvis production backend. The persistent SQLite task queue, MCP server, background worker, and ten-studio production controls are not included in this browser-only build. Those features still require the separate local backend and are not claimed to work in this PWA. Unreal Engine builds remain a separate task for the Unreal-capable Jarvis host.
 
-To stop the app, use the Stop Jarvis Desktop launcher entry or run:
+## Human acceptance checklist
 
-    jarvis-stop
+Report each item as PASS, FAIL, or NOT TESTED:
+- [ ] Beta page opens in Chrome without downloading an installer archive.
+- [ ] Chrome offers an install option and Jarvis installs as an app.
+- [ ] Jarvis appears in the Chromebook launcher.
+- [ ] Jarvis opens in its own app window.
+- [ ] First-run WebGPU model download completes.
+- [ ] A simple prompt receives a response.
+- [ ] A second prompt receives a response without re-downloading the model.
+- [ ] Closing and reopening Jarvis works.
+- [ ] The app shell opens offline after it has been installed (model inference offline is a separate check).
+- [ ] The interface clearly reports WebGPU/model startup failures instead of appearing frozen.
 
-## Human test checklist
-Report each item as PASS, FAIL, or NOT TESTED.
-- [ ] Debian package installs without dependency or dpkg errors.
-- [ ] Jarvis appears in the Linux apps launcher.
-- [ ] Jarvis launches and opens its local browser interface.
-- [ ] The UI loads without a blank page or repeated error.
-- [ ] Ollama is detected and a small task can be submitted.
-- [ ] Task status changes are visible and a result is returned.
-- [ ] A completed task remains visible after restarting Jarvis.
-- [ ] A harmless creative prompt involving fictional horror, comedy, or dramatic conflict is not incorrectly blocked.
-- [ ] A normal non-sensitive coding/planning task completes.
-- [ ] Stop and relaunch work without leaving a stale service process.
+## Feedback
 
-Do not paste passwords, tokens, private project files, or personal data into test reports. Include exact error text with secrets removed.
-
-## Feedback template
 Device / Chromebook model:
 ChromeOS version:
-Linux environment enabled: yes/no
-Python version:
-Ollama installed and running: yes/no
-Jarvis beta package version:
+Chrome version:
+Jarvis beta URL opened: yes/no
+Install option shown: yes/no
 Install: PASS / FAIL
-Launch: PASS / FAIL
-Browser UI: PASS / FAIL
-Ollama connection: PASS / FAIL
-Task submission/result: PASS / FAIL
-Restart persistence: PASS / FAIL
-Creative prompt handling: PASS / FAIL
+Launcher entry: PASS / FAIL
+Model download: PASS / FAIL
+Local inference: PASS / FAIL
+Restart: PASS / FAIL
+Offline app shell: PASS / FAIL
 What worked:
 What failed:
-Exact error message (remove secrets):
-What felt confusing or slow:
+Exact error text (remove personal data):
+Approximate model download time:
+How responsive did Jarvis feel?
+
+Do not paste passwords, tokens, private project files, or personal data into test reports.
 
 ## Known limits
-- This beta installer artifact from GitHub Actions expires after 30 days.
-- CI package inspection is not the same as installation on your Chromebook.
-- The Chromebook test validates Jarvis Desktop, not Unreal Engine.
-- Unreal 5.9 compile, packaged-game launch, game playtest, and FPS measurements require the separate Unreal-capable Jarvis build host and are not claimed by this beta package.
-- The content policy is not infallible. Local image/audio/video analyzers remain separate optional components and need their own real-media acceptance tests.
+
+- This is a browser-only beta; it does not prove the full desktop backend or task worker.
+- WebGPU availability and performance depend on ChromeOS, Chrome, graphics drivers, and available memory.
+- The model is downloaded on first run; the first launch needs internet.
+- The GitHub Pages URL must be enabled and its deployment must pass before installation is possible.
+- The PWA is a testing route, not a claim that the Debian/AppImage desktop installers have become self-installing.
+- No Unreal build, packaged-game playtest, or 60 FPS result is claimed.

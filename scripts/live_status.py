@@ -54,7 +54,7 @@ def render(stage: str, studio: str, attempt: int, note: str) -> str:
         "",
         "WHAT THIS MEANS: Jarvis is working through one studio at a time. This report updates at important steps; GitHub Actions shows the live step currently running.",
         "",
-        "WHAT HAS NOT BEEN PROVEN: A file-check passing does not prove the game runs correctly in a browser, is fun, has been simulated, or has received an independent review.",
+        "WHAT HAS NOT BEEN PROVEN: The browser smoke test only checks that the page opens, is not blank, accepts basic input, and reports no browser errors. It does not prove the game is fun, complete, bug-free, fully simulated, or independently reviewed.",
         "",
         "COST: The workflow is designed for $0 operation using free GitHub-hosted runners and local model inference. No paid AI API is configured.",
         "",

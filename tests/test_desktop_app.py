@@ -67,6 +67,15 @@ class DesktopAppTests(unittest.TestCase):
             urlopen(self.base + "/%2e%2e/README.md")
         self.assertEqual(caught.exception.code, 404)
 
+    def test_linux_desktop_entry_registers_jarvis_launcher(self):
+        desktop_file = Path(__file__).resolve().parents[1] / "packaging" / "jarvis.desktop"
+        entry = desktop_file.read_text(encoding="utf-8")
+        self.assertIn("Name=Jarvis", entry)
+        self.assertIn("Exec=/usr/bin/jarvis-desktop", entry)
+        self.assertIn("TryExec=/usr/bin/jarvis-desktop", entry)
+        self.assertIn("Icon=jarvis", entry)
+        self.assertIn("Terminal=false", entry)
+
 
 if __name__ == "__main__":
     unittest.main()

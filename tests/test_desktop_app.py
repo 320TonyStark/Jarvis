@@ -221,6 +221,24 @@ class DesktopAppTests(unittest.TestCase):
         self.assertEqual(sent["messages"][-1]["content"], "Hello")
         self.assertEqual(sent["messages"][0]["role"], "system")
 
+    def test_chat_rejects_oversized_local_model_response(self):
+        request = Request(
+            self.base + "/v1/chat",
+            data=json.dumps({"messages": [{"role": "user", "content": "Hello"}]}).encode(),
+            headers={
+                "Authorization": "Bearer " + self.token,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with patch("desktop.server.MAX_CHAT_RESPONSE_BYTES", 32):
+            with patch("desktop.server.urlopen", return_value=io.BytesIO(b"x" * 33)):
+                with self.assertRaises(HTTPError) as caught:
+                    urlopen(request)
+        self.assertEqual(caught.exception.code, 503)
+        detail = json.loads(caught.exception.read().decode())
+        self.assertIn("exceeded 32 bytes", detail["detail"])
+
     def test_chat_rejects_invalid_message_roles(self):
         request = Request(
             self.base + "/v1/chat",

@@ -33,7 +33,7 @@ function taskMarkup(t){const d=new Date((t.created_at||0)*1000);return '<div cla
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderTasks(target){const el=$(target);if(!state.tasks.length){el.innerHTML='<div class="empty">No tasks yet. Queue your first assignment above.</div>';return}el.innerHTML=state.tasks.slice().reverse().map(taskMarkup).join("")}
 function updateStats(){const counts={queued:0,leased:0,completed:0,failed:0};state.tasks.forEach(t=>{if(counts[t.status]!==undefined)counts[t.status]++});$("#stat-queued").textContent=counts.queued;$("#stat-running").textContent=counts.leased;$("#stat-completed").textContent=counts.completed;$("#stat-failed").textContent=counts.failed;renderTasks("#recent-tasks");renderTasks("#all-tasks");renderTasks("#activity-list")}
-async function refresh(){if(!state.token)return;try{const [health,tasks]=await Promise.all([api("/v1/health"),api("/v1/tasks?limit=100")]);state.health=health;state.tasks=tasks.tasks||[];$("#connection-dot").classList.add("online");$("#connection-label").textContent="Connected";$("#api-state").textContent="ONLINE";$("#queue-state").textContent="READY";$("#worker-state").textContent="UNKNOWN";updateStats();return true}catch(e){$("#connection-dot").classList.remove("online");$("#connection-label").textContent="Disconnected";$("#api-state").textContent="OFFLINE";$("#queue-state").textContent="—";$("#worker-state").textContent="UNKNOWN";setNotice("#task-notice",e.message,true);return false}}
+async function refresh(){if(!state.token)return;try{const [health,tasks]=await Promise.all([api("/v1/health"),api("/v1/tasks?limit=100")]);state.health=health;state.tasks=tasks.tasks||[];$("#connection-dot").classList.add("online");$("#connection-label").textContent="Connected";$("#api-state").textContent="ONLINE";$("#queue-state").textContent="READY";$("#worker-state").textContent="UNKNOWN";updateStats();await refreshWorkforce();return true}catch(e){$("#connection-dot").classList.remove("online");$("#connection-label").textContent="Disconnected";$("#api-state").textContent="OFFLINE";$("#queue-state").textContent="—";$("#worker-state").textContent="UNKNOWN";setNotice("#task-notice",e.message,true);return false}}
 $("#task-form").addEventListener("submit",async e=>{e.preventDefault();const title=$("#task-title").value.trim();if(!title)return;const button=e.submitter;button.disabled=true;try{await api("/v1/tasks",{method:"POST",body:JSON.stringify({title})});$("#task-title").value="";setNotice("#task-notice","Task added to Jarvis's queue.");await refresh()}catch(err){setNotice("#task-notice",err.message,true)}finally{button.disabled=false}});
 $("#settings-form").addEventListener("submit",async e=>{e.preventDefault();state.base=$("#api-url").value.trim();state.token=$("#api-token").value.trim();sessionStorage.setItem("jarvisBase",state.base);sessionStorage.setItem("jarvisToken",state.token);try{const connected=await refresh();if(!connected){setNotice("#settings-notice","Could not connect. Check the token and make sure Jarvis Desktop is running.",true);return}setNotice("#settings-notice","Connection saved for this browser session.");go("overview")}catch(err){setNotice("#settings-notice",err.message,true)}});
 $("#new-task-button").addEventListener("click",()=>{go("overview");$("#task-title").focus()});$("#refresh-activity").addEventListener("click",refresh);
@@ -139,3 +139,59 @@ $("#clear-chat").addEventListener("click",()=>{
   chatMessages.append(welcome);
   setNotice("#chat-notice","This browser conversation was cleared.");
 });
+
+
+// The workforce view is backed by the same durable SQLite queue as the worker.
+// Seeding creates real first-round studio tasks; it does not pretend all role
+// identities are simultaneously running processes.
+let workforceBusy=false;
+async function refreshWorkforce(){
+  if(!state.token)return;
+  try{
+    const data=await api("/v1/workforce");
+    const studios=Array.isArray(data.studios)?data.studios:[];
+    const counts={queued:0,leased:0,completed:0,failed:0};
+    studios.forEach(item=>{if(Object.prototype.hasOwnProperty.call(counts,item.status))counts[item.status]++});
+    $("#workforce-total").textContent=String(studios.length||10);
+    $("#workforce-queued").textContent=String(counts.queued);
+    $("#workforce-running").textContent=String(counts.leased);
+    $("#workforce-finished").textContent=String(counts.completed);
+    const host=$("#workforce-studios");
+    if(!studios.length){host.innerHTML='<div class="empty">No studio status is available yet.</div>';return}
+    host.innerHTML=studios.map(item=>{
+      const result=item.result||{};
+      const summary=result.summary?'<p>'+escapeHtml(result.summary)+'</p>':"";
+      const files=Array.isArray(result.artifact_paths)&&result.artifact_paths.length
+        ?'<div class="studio-artifacts">Artifacts: '+result.artifact_paths.map(escapeHtml).join(" · ")+'</div>':"";
+      const error=item.error?'<p>Needs attention: '+escapeHtml(item.error)+'</p>':"";
+      const id=item.task_id?'<p>Task '+escapeHtml(item.task_id)+'</p>':"";
+      return '<article class="studio-status"><div class="studio-status-top"><h3>'+escapeHtml(item.studio)+'</h3><span class="status '+statusClass(item.status)+'">'+escapeHtml(item.status.replace("_"," "))+'</span></div>'+id+summary+files+error+'</article>';
+    }).join("");
+  }catch(error){
+    setNotice("#workforce-notice","Workforce status unavailable: "+error.message,true);
+  }
+}
+async function seedWorkforce(studio){
+  if(workforceBusy)return;
+  workforceBusy=true;
+  const buttons=[$("#launch-studio"),$("#launch-all-studios")];
+  buttons.forEach(button=>button.disabled=true);
+  setNotice("#workforce-notice",studio?"Queueing the "+studio+" studio…":"Queueing all ten studios…");
+  try{
+    const result=await api("/v1/workforce/seed",{
+      method:"POST",
+      body:JSON.stringify(studio?{studio}:{}),
+    });
+    setNotice("#workforce-notice",
+      "Queued "+result.scheduled_studio_tasks+" studio task(s). The local worker will process them sequentially.");
+    await refresh();
+  }catch(error){
+    setNotice("#workforce-notice",error.message,true);
+  }finally{
+    workforceBusy=false;
+    buttons.forEach(button=>button.disabled=false);
+  }
+}
+$("#launch-studio").addEventListener("click",()=>seedWorkforce($("#studio-select").value));
+$("#launch-all-studios").addEventListener("click",()=>seedWorkforce(null));
+$("#refresh-workforce").addEventListener("click",refreshWorkforce);

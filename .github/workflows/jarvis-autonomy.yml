@@ -103,6 +103,9 @@ jobs:
             else
               python scripts/live_status.py --stage retrying --studio "$STUDIO" --attempt "$attempt"
             fi
+            git add STATUS.txt
+            git commit -m "Status: working on ${STUDIO} attempt ${attempt}" || true
+            git push origin "HEAD:$GITHUB_REF_NAME"
             echo "Attempt $attempt of 3 for $STUDIO" >> "$GITHUB_STEP_SUMMARY"
             rm -rf "game/contenders/$STUDIO"
             db="$RUNNER_TEMP/jarvis-$STUDIO-$attempt.sqlite3"
@@ -114,6 +117,10 @@ jobs:
               --model "$MODEL_NAME" \
               --timeout 900 \
               --max-tasks 1
+            python scripts/live_status.py --stage checking_files --studio "$STUDIO" --attempt "$attempt"
+            git add STATUS.txt
+            git commit -m "Status: checking ${STUDIO} game files" || true
+            git push origin "HEAD:$GITHUB_REF_NAME"
             if python scripts/validate_contender.py --studio "$STUDIO" && node --check "game/contenders/$STUDIO/src/main.js"; then
               echo "Validated $STUDIO on attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
               exit 0
@@ -122,16 +129,6 @@ jobs:
           done
           echo "All three attempts failed validation for $STUDIO." >&2
           exit 1
-
-      - name: Tell you Jarvis is checking the game files
-        if: steps.select.outputs.studio != 'complete'
-        env:
-          STUDIO: ${{ steps.select.outputs.studio }}
-        run: |
-          python scripts/live_status.py --stage checking_files --studio "$STUDIO"
-          git add STATUS.txt
-          git commit -m "Status: checking the new game files" || true
-          git push origin "HEAD:$GITHUB_REF_NAME"
 
       - name: Run repository tests
         if: steps.select.outputs.studio != 'complete'
@@ -151,7 +148,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/autonomous_cycle.py write-status
+          python scripts/live_status.py --stage saving --studio "$STUDIO" --note "The package passed its required file checks, JavaScript syntax check, and Jarvis automated tests. It is now being saved."
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "game/contenders/$STUDIO" STATUS.txt

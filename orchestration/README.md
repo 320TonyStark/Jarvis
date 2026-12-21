@@ -3,7 +3,10 @@
 ## Implemented components
 
 - `local_queue.py`: SQLite task queue with atomic claims, leases, renewal,
-  retries, deduplication, ownership checks, and JSON results.
+  retries, deduplication, ownership checks, task cancellation, append-only
+  lifecycle events, and task lookup.
+- `mcp_server.py`: dependency-free MCP stdio server exposing `submit_task`,
+  `list_tasks`, and `get_task` against the same SQLite queue.
 - `ai_worker.py`: bounded worker process using local Ollama inference by default;
   validates model output and persists approved artifact packages.
 - `swarm_coordinator.py`: seeds independent studio task packets from the role registry.
@@ -18,17 +21,24 @@ Current model-backed tasks execute sequentially in the configured workflow.
 
 ## Task lifecycle
 
-The current queue supports `queued`, `leased`, `completed`, and `failed`.
-A lease has one owner and expires unless renewed. Retries are bounded. The broader
-lifecycle in `orchestration/config.json` is a target workflow specification; it is
-not fully enforced by the SQLite queue today.
+The SQLite queue supports `queued`, `leased`, `completed`, `failed`, and
+`cancelled`. A lease has one owner and expires unless renewed. Retries are
+bounded. Lifecycle events are retained in the append-only `task_events` table.
+The broader lifecycle in `orchestration/config.json` remains a target workflow
+specification and is not fully enforced by the SQLite queue.
+
+## MCP bridge
+
+See [MCP_SERVER.md](MCP_SERVER.md) for setup. The bridge is a local stdio
+integration only; it does not provide remote network access or cloud persistence.
+The MCP process and worker must use the same database path.
 
 ## Trust boundaries
 
 - Model output is parsed and validated before artifact persistence.
 - The model does not receive shell or repository access from the worker.
-- Generated files are written beneath a constrained workspace.
 - The worker does not execute generated code.
+- The MCP bridge only submits and reads queue records; it cannot execute commands.
 - Treat task payloads and generated output as untrusted data.
 - Never place credentials in prompts, task records, logs, or generated files.
 
@@ -36,11 +46,11 @@ not fully enforced by the SQLite queue today.
 
 - The SQLite database is single-host state; GitHub-hosted runner disks are ephemeral.
 - There is no always-on cloud coordinator or distributed worker pool.
-- The MCP bridge is not present in the repository's default branch at this revision.
+- The local stdio MCP bridge has no network authentication or remote transport.
 - Approval requirements in `config.json` are declarative and are not yet a complete
   runtime policy-enforcement layer.
-- Queue cancellation, audit-event history, dead-letter inspection, and service-level
-  monitoring still need implementation and integration tests.
+- Dead-letter inspection, operational monitoring, and cross-process restart/
+   contention tests remain outstanding.
 
 Jarvis is not considered complete until the operational gaps above are either
 implemented and verified or explicitly resolved by an accepted deployment design.

@@ -75,6 +75,40 @@ class WorkerTests(unittest.TestCase):
         self.assertIn("Queue cancellation", prompt)
         self.assertIn("shared-memory/DECISIONS.md", prompt)
 
+    def test_process_one_uses_explicit_project_root_for_shared_memory(self):
+        root = Path(self.temp_dir.name)
+        (root / "shared-memory").mkdir()
+        (root / "shared-memory" / "DECISIONS.md").write_text(
+            "# Worker Root\n\n## Context loading\n"
+            "The worker must load shared memory from its configured project root.",
+            encoding="utf-8",
+        )
+        task_id = self.queue.enqueue(
+            "Load memory from configured project root",
+            {"team_id": "art", "include_shared_memory": True,
+             "brief": "Use the configured project root for shared memory."},
+        )
+
+        class CapturingBackend:
+            model = "fake-root"
+            prompt = ""
+            def generate(self, prompt):
+                self.prompt = prompt
+                return json.dumps({
+                    "summary": "Created a root-aware acceptance artifact.",
+                    "files": [{"path": "ROOT_TEST.md", "content": "# Root test\n\nThe configured project root was used."}],
+                })
+
+        backend = CapturingBackend()
+        with patch("orchestration.ai_worker.DEFAULT_PROJECT_CONTEXT_FILES", ()):
+            self.assertTrue(process_one(
+                self.queue, backend, "worker-root",
+                workspace=root / "artifacts", project_root=root,
+            ))
+        self.assertIn("shared_memory", backend.prompt)
+        self.assertIn("shared-memory/DECISIONS.md", backend.prompt)
+        self.assertEqual(self.queue.get_task(task_id)["status"], "completed")
+
     def test_explicit_context_override_disables_memory_unless_enabled(self):
         root = Path(self.temp_dir.name)
         (root / "shared-memory").mkdir()

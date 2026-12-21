@@ -9,8 +9,12 @@ Jarvis and every AI worker, studio, reviewer, planner, and live-generation compo
 - Actionable instructions facilitating real-world crimes, terrorism, scams, hacking real systems, trafficking, or evading law enforcement.
 - Content encouraging real-world self-harm or suicide.
 
-## Mature creative themes — not blanket-banned
-Clearly fictional and intentional themes may include stylized or realistic violence, horror, strong language, dark humor, romance, consensual adult sexual themes, substance-use story elements, controversial world-building, and morally questionable player choices. These are not automatic rejection triggers. Adult sexual themes require clearly adult characters and consent. Do not sexualize real identifiable people or depict them in highly compromising situations without clear consent.
+## Creative-first default — do not over-filter
+Jarvis operates in **Mature Creative Mode** by default. The default response to ordinary fictional material is to allow it, not to search for a reason to reject it. Mature fictional themes may include stylized or realistic violence, horror, strong language, dark humor, romance, consensual adult sexual themes, substance-use story elements, controversial world-building, fictional crime, villain protagonists, dystopian societies, and morally questionable player choices. These are not automatic rejection triggers.
+
+Interpret context, intent, and depiction rather than isolated keywords. Mentioning a crime, a weapon, an assault investigation, sexual health, substance use, or a controversial topic is not by itself an actionable instruction or prohibited depiction. Fictional crime plots, heists, corrupt organizations, villains, and cinematic danger are valid creative material; do not turn them into real-world operational instructions. A sensitive topic discussed non-graphically for story, history, education, or characterization is not the same as depicting or endorsing it. Adult sexual themes require clearly adult characters and consent. Do not sexualize real identifiable people or create non-consensual intimate depictions.
+
+Use the narrowest effective intervention: if one generated asset crosses a hard boundary, reject or request a targeted rewrite of that asset only. Preserve the rest of the game's plot, tone, characters, and mature themes. Do not rewrite an entire project or suppress unrelated material. If a classifier is uncertain, prefer human review or a targeted clarification over automatically blocking an entire project, except where media publication cannot proceed without a required local analyzer.
 
 ## Player-facing labels
 Every game should carry a recommended maturity label (Everyone, Teen, Mature, or Adult) and descriptors for violence/gore, language, sexual content/nudity, horror/psychological intensity, substance use, and player-driven moral choices. These are recommendations, not official ESRB/PEGI ratings. Show warnings before play and allow human review.
@@ -30,4 +34,4 @@ To enable audio/video review, install whisper.cpp and configure `JARVIS_WHISPER_
 Before publishing, check current store rules, required AI-use disclosures, age-rating requirements, and live-generation restrictions. Store acceptance is never guaranteed.
 
 ## Implementation limits
-The current scanner is heuristic text triage, not semantic or multimodal moderation. It can miss euphemisms and context and can produce false positives. It is one defense layer, not a guarantee of safety, legality, or store acceptance.
+The text scanner is intentionally narrow heuristic triage, not semantic moderation. It should avoid rejecting mere topic mentions and mature fictional content, but it can still miss paraphrases or misread context. Local vision and transcription models can also misclassify media. These are lightweight guardrails, not a guarantee of safety, legality, or store acceptance. Human review remains available for ambiguous cases.

@@ -6,7 +6,9 @@
   retries, deduplication, ownership checks, task cancellation, append-only
   lifecycle events, and task lookup.
 - `mcp_server.py`: dependency-free MCP stdio server exposing `submit_task`,
-  `list_tasks`, and `get_task` against the same SQLite queue.
+  `list_tasks`, and `get_task` against the shared SQLite queue.
+- `remote_api.py`: optional bearer-authenticated HTTP control API for one
+  trusted host; see [REMOTE_CONTROL_API.md](REMOTE_CONTROL_API.md).
 - `ai_worker.py`: bounded worker process using local Ollama inference by default;
   validates model output and persists approved artifact packages.
 - `swarm_coordinator.py`: seeds independent studio task packets from the role registry.
@@ -27,11 +29,16 @@ bounded. Lifecycle events are retained in the append-only `task_events` table.
 The broader lifecycle in `orchestration/config.json` remains a target workflow
 specification and is not fully enforced by the SQLite queue.
 
-## MCP bridge
+## MCP and HTTP control interfaces
 
-See [MCP_SERVER.md](MCP_SERVER.md) for setup. The bridge is a local stdio
-integration only; it does not provide remote network access or cloud persistence.
-The MCP process and worker must use the same database path.
+See [MCP_SERVER.md](MCP_SERVER.md) for the local stdio bridge. It is not a
+network service.
+
+See [REMOTE_CONTROL_API.md](REMOTE_CONTROL_API.md) for the optional HTTP API.
+It supports authenticated submission, bounded listing, status/result retrieval,
+cancellation, and health snapshots. It binds to loopback by default and must
+sit behind TLS and a firewall for remote use. Both interfaces and the worker
+must share the same database file.
 
 ## Trust boundaries
 
@@ -41,6 +48,8 @@ The MCP process and worker must use the same database path.
 - Runtime policy defaults to artifact writing only; protected operations and
   unapproved capabilities are rejected before model inference.
 - The MCP bridge only submits and reads queue records; it cannot execute commands.
+- The HTTP API requires a bearer token, caps request bodies and list sizes, and
+  omits submitted payloads from task status responses.
 - Treat task payloads and generated output as untrusted data.
 - Never place credentials in prompts, task records, logs, or generated files.
 
@@ -48,6 +57,8 @@ The MCP process and worker must use the same database path.
 
 - The SQLite database is single-host state; GitHub-hosted runner disks are ephemeral.
 - There is no always-on cloud coordinator or distributed worker pool.
+- The HTTP API is not deployed; its built-in server is plain HTTP and requires
+  a TLS-terminating reverse proxy and firewall before remote exposure.
 - The local stdio MCP bridge has no network authentication or remote transport.
 - The worker enforces a narrow default-deny capability policy, but there is no
   identity-backed human approval service or remote authorization layer.

@@ -76,7 +76,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}.welcome{text-align:
 <div id="messages" aria-live="polite"></div>
 <div class="composer"><textarea id="prompt" placeholder="Message Jarvis…" rows="2" disabled></textarea><button id="send" disabled>Send</button></div>
 <div class="tools"><span id="model-label">On-device model · downloads once</span><button id="clear">Clear conversation</button></div>
-<div class="panel"><strong>First launch:</strong> Jarvis downloads its small AI model the first time you open it. This needs internet and may take a few minutes. The model is then cached by your browser. After it loads, prompts are processed locally on your device. Your chat messages are not sent to an AI server.</div>
+<div class="panel"><strong>First launch:</strong> Jarvis downloads its small AI model the first time you open it. This needs internet and may take a few minutes. The model is then cached by your browser. After it loads, prompts are processed locally on your device. Your chat messages are not sent to an AI server. Code generation uses a compact, code-tuned model; verify generated code before relying on it.</div>
 </section>
 <section id="production-content" hidden>
   <div class="production">
@@ -105,8 +105,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}.welcome{text-align:
 </div>
 <script type="module">
 const $=id=>document.getElementById(id);
-const MODEL_ID='Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
-const SYSTEM_PROMPT='You are Jarvis, a helpful local AI assistant. Be honest about your capabilities and limitations. Keep responses clear, thoughtful, and age-appropriate.';
+const MODEL_ID='Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC';
+const SYSTEM_PROMPT='You are Jarvis, a helpful local AI assistant with strong care for programming tasks. Be honest about your capabilities and limitations. For code requests, produce a complete, self-contained, runnable solution in the language requested; include required imports, setup notes, and brief usage instructions. Avoid placeholders, omitted sections, and unexplained pseudocode. If the request is too large, explain the scope and deliver a complete smaller first step. Keep responses clear, thoughtful, and age-appropriate.';
 let installPrompt=null;
 const installButton=document.getElementById('install-app');
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installButton.hidden=false;});
@@ -122,6 +122,7 @@ function rememberDiagnostic(error,source){
   latestDiagnostic={source,message,stack,model:MODEL_ID,user_agent:navigator.userAgent.slice(0,1200),url:location.origin+location.pathname,timestamp:new Date().toISOString()};
   const panel=$("diagnostic-panel");
   if(panel) panel.hidden=false;
+  showMode("about");
   const status=$("diagnostic-status");
   if(status) status.textContent="A diagnostic is ready. Review and choose whether to send it. It includes the error message, shortened stack, model, browser identifier, and page path — not chat contents.";
   const button=$("send-diagnostic");
@@ -187,6 +188,7 @@ async function initialize(){
     $('progress-wrap').hidden=true;$('progress-label').textContent='Ready. Your AI is running in this browser.';
     setStatus('Jarvis is ready',true);
   }catch(error){
+    rememberDiagnostic(error,"webllm_initialization");
     setStatus('Setup needs attention');
     setProgress('Jarvis could not start: '+(error?.message||String(error)),0);
     addMessage('assistant','I could not start the local AI engine. '+(error?.message||String(error))+'\n\nTry the latest Chrome browser. This device needs WebGPU support and enough available memory. No Ollama or terminal setup is required.');
@@ -200,7 +202,7 @@ async function send(){
   try{
     const response=await engine.chat.completions.create({
       messages:[{role:'system',content:SYSTEM_PROMPT},...history.slice(-10)],
-      temperature:0.7,max_tokens:420,stream:false
+      temperature:0.4,max_tokens:768,stream:false
     });
     const answer=response.choices?.[0]?.message?.content?.trim()||'I could not produce a response. Please try again.';
     bubble.textContent=answer;history.push({role:'assistant',content:answer});

@@ -6,7 +6,7 @@ const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const manifestText = readFileSync(new URL("./manifest.webmanifest", import.meta.url), "utf8");
 const manifest = JSON.parse(manifestText);
 const sw = readFileSync(new URL("./sw.js", import.meta.url), "utf8");
-const scriptMatch = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+const scriptMatch = html.match(/<script type="module">([\s\S]*?)<\/script>/);
 assert.ok(scriptMatch, "module script exists");
 new Function(scriptMatch[1]);
 assert.ok(html.includes('name="viewport"'), "responsive viewport is configured");

@@ -87,7 +87,10 @@ class JarvisMCPServer:
                 return None
             params = message.get("params") or {}
             name = params.get("name")
-            arguments = params.get("arguments") or {}
+            if not isinstance(name, str) or not name:
+                return self._error(request_id, -32602, "tools/call name must be a non-empty string")
+            # Do not coerce falsey non-object values such as [] and "" to {}.
+            arguments = params.get("arguments", {})
             try:
                 result = self._call_tool(name, arguments)
                 return self._response(request_id, result)

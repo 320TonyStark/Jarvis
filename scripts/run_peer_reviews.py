@@ -13,6 +13,7 @@ from orchestration.agent_workforce import (
     DEFAULT_REGISTRY, enqueue_peer_reviews, load_registry, write_activity_snapshot,
 )
 from orchestration.local_queue import LocalTaskQueue
+from orchestration.workspace_safety import read_workspace_text
 
 
 def publish_activity(status_path: Path, agent_id: str, state: str) -> None:
@@ -80,8 +81,10 @@ def run_reviews(db: str, workspace: str, ollama_url: str, model: str, timeout: i
         write_activity_snapshot(queue, status_path)
     for index, reviewer_studio in enumerate(("direction", "engineering", "worldbuilding", "art", "gameplay", "ai", "audio", "economy", "qa", "performance")):
         target_studio = ("direction", "engineering", "worldbuilding", "art", "gameplay", "ai", "audio", "economy", "qa", "performance")[(index + 1) % 10]
-        review_path = root / target_studio / "PEER_REVIEW.md"
-        if not review_path.is_file() or "REVIEW STATUS: COMPLETED" not in review_path.read_text(encoding="utf-8"):
+        review_text = read_workspace_text(
+            root, f"{target_studio}/PEER_REVIEW.md", max_chars=10_000, max_bytes=12_000
+        )
+        if review_text is None or "REVIEW STATUS: COMPLETED" not in review_text:
             raise RuntimeError(f"Peer review for {target_studio} is missing its completion marker")
     print(f"Completed {len(task_ids)} independent lead-to-lead peer reviews.")
     return 0

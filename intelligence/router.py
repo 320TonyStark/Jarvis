@@ -8,13 +8,15 @@ from .providers import OllamaProvider, OpenAICompatibleProvider, ProviderError
 
 class IntelligenceRouter:
     def __init__(self, local: Any, cloud: Any | None = None,
-                 cloud_max_requests: int = 5, cloud_fallback: bool = True):
+                 cloud_max_requests: int = 5, cloud_fallback: bool = True,
+                 force_cloud: bool = False):
         if cloud_max_requests < 0:
             raise ValueError("cloud_max_requests cannot be negative")
         self.local = local
         self.cloud = cloud
         self.cloud_max_requests = cloud_max_requests
         self.cloud_fallback = cloud_fallback
+        self.force_cloud = force_cloud
         self.cloud_requests = 0
         self.last_route = "local"
 
@@ -32,7 +34,7 @@ class IntelligenceRouter:
 
     def generate(self, prompt: str) -> str:
         wants_cloud = self.cloud is not None and self.cloud_requests < self.cloud_max_requests
-        if wants_cloud and self.complexity(prompt) == "advanced":
+        if wants_cloud and (self.force_cloud or self.complexity(prompt) == "advanced"):
             try:
                 self.cloud_requests += 1
                 self.last_route = "cloud"
@@ -68,4 +70,5 @@ def build_router(model: str, ollama_url: str, timeout: int,
     except ValueError as exc:
         raise ValueError("JARVIS_CLOUD_MAX_REQUESTS must be a non-negative integer") from exc
     return IntelligenceRouter(local, cloud, cap,
-                              os.environ.get("JARVIS_CLOUD_FALLBACK", "true").lower() not in {"0", "false", "no"})
+                              os.environ.get("JARVIS_CLOUD_FALLBACK", "true").lower() not in {"0", "false", "no"},
+                              force_cloud=(provider == "cloud"))

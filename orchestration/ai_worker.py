@@ -311,15 +311,31 @@ def persist_artifact_package(
             "- Revisions based on review are pending.\n"
         ),
     }
+    classification = package.get("content_classification")
+    if isinstance(classification, dict):
+        pending_records["CONTENT_RATING.json"] = json.dumps(
+            {"schema_version": 1, **classification}, ensure_ascii=False, indent=2
+        ) + "\n"
     existing_paths = {item["path"] for item in package["files"]}
     existing_workspace = workspace_root / team_id
-    for relative, content in pending_records.items():
-        # Never replace an existing review, playtest report, or revision history
-        # with a placeholder when a later specialist/revision task omits it.
+    for relative, record_content in pending_records.items():
+        # Keep review history intact, but always refresh rating metadata.
         existing_file = existing_workspace / relative
+        if relative == "CONTENT_RATING.json":
+            existing_item = next((item for item in package["files"] if item["path"] == relative), None)
+            if existing_item is not None:
+                package["total_bytes"] -= existing_item["size_bytes"]
+                existing_item["content"] = record_content
+                existing_item["size_bytes"] = len(record_content.encode("utf-8"))
+                package["total_bytes"] += existing_item["size_bytes"]
+            else:
+                size = len(record_content.encode("utf-8"))
+                package["files"].append({"path": relative, "content": record_content, "size_bytes": size})
+                package["total_bytes"] += size
+            continue
         if relative not in existing_paths and not existing_file.is_file():
-            size = len(content.encode("utf-8"))
-            package["files"].append({"path": relative, "content": content, "size_bytes": size})
+            size = len(record_content.encode("utf-8"))
+            package["files"].append({"path": relative, "content": record_content, "size_bytes": size})
             package["total_bytes"] += size
     if len(package["files"]) > MAX_FILES or package["total_bytes"] > MAX_TOTAL_BYTES:
         raise ValueError("Complete contender package exceeds the artifact limits")

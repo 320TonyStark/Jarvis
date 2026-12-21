@@ -45,7 +45,7 @@ def render(stage: str, studio: str, attempt: int, note: str) -> str:
         f"STUDIO: {studio_name}",
     ]
     if attempt:
-        lines.append(f"ATTEMPT: {attempt} of 3")
+        lines.append(f"ATTEMPT: {attempt} of 5")
     lines += ["", explanation]
     if note:
         lines += ["", "LATEST UPDATE: " + note]
@@ -83,7 +83,7 @@ def main() -> int:
             if args.studio:
                 stream.write("**Studio:** " + STUDIO_NAMES.get(args.studio, args.studio) + "\n\n")
             if args.attempt:
-                stream.write(f"**Attempt:** {args.attempt} of 3\n\n")
+                stream.write(f"**Attempt:** {args.attempt} of 5\n\n")
             if args.note:
                 stream.write(args.note + "\n\n")
     print(STAGES[args.stage][0])

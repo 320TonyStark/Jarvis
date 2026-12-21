@@ -206,6 +206,20 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "age-appropriate"):
             parse_artifact_package(package)
 
+    def test_repair_prompt_requires_safe_redesign_after_content_gate_failure(self):
+        prompt = make_task_input({
+            "id": "safe-repair",
+            "title": "Repair gameplay prototype",
+            "payload": {
+                "team_id": "gameplay",
+                "required_deliverables": ["index.html", "src/main.js"],
+                "repair_feedback": "Artifact content failed the age-appropriate content gate: src/main.js",
+            },
+        })
+        self.assertIn("redesign the affected file", prompt)
+        self.assertIn("safe mechanic", prompt)
+        self.assertIn("required_deliverables", prompt)
+
     def test_artifact_parser_rejects_path_traversal(self):
         invalid = json.dumps({
             "summary": "unsafe",

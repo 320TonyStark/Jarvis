@@ -43,6 +43,22 @@ class MCPServerTests(unittest.TestCase):
         self.assertIn("tools", result["capabilities"])
         self.assertEqual(result["serverInfo"]["name"], "jarvis-task-queue")
 
+
+    def test_initialize_rejects_non_object_params_without_crashing(self):
+        response = self.request("initialize", ["not", "an", "object"])
+        self.assertEqual(response["error"]["code"], -32602)
+        self.assertIn("params must be an object", response["error"]["message"])
+
+    def test_tools_call_rejects_non_object_params_without_crashing(self):
+        response = self.request("tools/call", ["not", "an", "object"])
+        self.assertEqual(response["error"]["code"], -32602)
+        self.assertIn("params must be an object", response["error"]["message"])
+
+    def test_tools_list_rejects_non_object_params_without_crashing(self):
+        response = self.request("tools/list", "invalid")
+        self.assertEqual(response["error"]["code"], -32602)
+        self.assertIn("params must be an object", response["error"]["message"])
+
     def test_tools_list_exposes_expected_tools(self):
         tools = self.request("tools/list")["result"]["tools"]
         self.assertEqual(

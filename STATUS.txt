@@ -12,13 +12,16 @@ Improve Jarvis reliability and complete V1.2 acceptance. The active work order i
 
 CURRENT MAIN BRANCH
 - Default branch: main.
-- Current baseline at this status update: f0af38490b66daf5f7445dfcf22e8daecd04f758.
+- Current baseline at this status update: 655f8bc42759322aaf1920b9c89e1bbfeeaadee6.
 - The secure single-host control API and coordinated local production pipeline from PR #49 are merged.
 - Worker context defaults and explicit context overrides from PR #80 are merged.
 - Strict JSON parsing for the MCP server and HTTP API from PR #81 is merged.
 - Atomic worker artifact publication and task completion from PR #86 are merged; cancellation now serializes against publication.
 - Desktop startup cleanup from PR #87 is merged; port-bind failures cannot leave a background worker orphaned.
 - Workforce evidence intake hardening from PR #88 is merged; symlinked/out-of-workspace evidence is rejected and file reads are bounded.
+- MCP task cancellation from PR #90 is merged; stdio clients can cancel queued or leased work.
+- Bounded shared-memory retrieval from PR #91 is merged; worker tasks can retrieve relevant curated decisions, interface contracts, and lessons.
+- Explicit V1.2 hands-on acceptance gates from PR #89 are merged.
 - The V1.2 creative-first content policy and GitHub-native delivery changes are merged.
 - The browser beta and Linux desktop distribution paths exist, but they are distinct products with different capabilities.
 
@@ -35,7 +38,7 @@ Three isolated audit issues are open:
 - #82 Crash Hunter — startup, runtime exceptions, and stability.
 - #83 Logic Hunter — worker, queue, cancellation, and orchestration correctness.
 - #84 Regression Hunter — tests, integration, and compatibility.
-They are currently unassigned; no Exterminator agent session is confirmed as running. PRs must remain isolated, evidence-backed, tested, and reviewed before merge.
+They are currently unassigned; no Exterminator agent session is confirmed as running. GitHub issue comments now record the fixes already merged so the Exterminators can avoid duplicate work. PRs must remain isolated, evidence-backed, tested, and reviewed before merge.
 
 The worker cancellation/publication race was fixed in PR #86. `finish_with_action()` now holds a SQLite write transaction while it validates the lease, publishes bounded artifacts, and commits task completion. Cancellation and lease reclamation serialize against this boundary. A regression test requests cancellation during artifact publication and verifies that the task cannot become cancelled after the artifacts are published.
 
@@ -46,17 +49,19 @@ V1.2 RELEASE AND ACCEPTANCE
 - Clean installation and upgrade testing on supported systems remain outstanding.
 - The Chromebook browser beta uses local browser inference and does not include the persistent SQLite queue, MCP server, background worker, or ten-studio production backend.
 - The Linux desktop package is a separate backend path and may require Terminal on recent ChromeOS versions.
-- The earlier recorded real-model/MCP acceptance evidence is for V1, not a V1.2-specific acceptance run.
+- The earlier recorded real-model/MCP acceptance evidence is for V1, not a V1.2-specific acceptance run. PR #89 now requires a V1.2-specific real-model workflow, multimodal analyzer acceptance, Chromebook browser acceptance, Linux install/upgrade acceptance, and target-device performance/stability evidence before publication.
 
 INTELLIGENCE AND WORKFORCE
-- Local Ollama worker, task context loading, bounded artifact persistence, and the local MCP bridge are implemented.
+- Local Ollama worker, bounded artifact persistence, and the local MCP bridge (submit/list/get/cancel) are implemented.
+- Worker tasks now use bounded BM25 retrieval over the curated shared-memory decisions, interfaces, and lessons files when default context is enabled. Explicit context overrides opt out unless `include_shared_memory` is set.
+- Master Brain still proposes and critiques plans only; it does not yet schedule or execute plan steps, and it is not connected to the memory retriever.
 - The single-host HTTP control API is not distributed coordination. API and worker must share the same durable database and artifact storage.
 - The coordinated studio pipeline has not been proven by a full real-model end-to-end production run.
 - AI peer review and automated browser smoke checks are not substitutes for human playtesting.
 
 PERFORMANCE
 - Startup/model-reuse optimizations and performance guidance are present.
-- No measured Chromebook RAM/CPU baseline or before/after benchmark is recorded here.
+- No measured Chromebook RAM/CPU baseline or before/after benchmark is recorded here. Performance optimization remains measurement-led work, not a completed claim.
 - No universal 60 FPS minimum is claimed. A frame-rate claim requires a declared device, scene, settings, duration, and repeatable benchmark evidence.
 
 SECURITY AND COST BOUNDARIES

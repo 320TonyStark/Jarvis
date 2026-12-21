@@ -41,6 +41,8 @@ AI worker already maintains a heartbeat while inference is running.
 - A worker whose lease has expired cannot complete or fail the task.
 - Retry attempts are bounded by the caller's maximum-attempt setting.
 - Queue state survives process restarts when the same database file is reused.
+- Append-only task events record enqueue, lease, renewal, expiry, retry, failure, and completion transitions.
+- Event history can be retrieved with `LocalTaskQueue.list_events()`.
 
 ## Important deployment boundary
 

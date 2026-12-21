@@ -73,6 +73,33 @@ class LocalTaskQueue:
                 "CREATE INDEX IF NOT EXISTS tasks_ready_idx "
                 "ON tasks(status, created_at)"
             )
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS task_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    task_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+                    event_type TEXT NOT NULL,
+                    actor TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    details TEXT NOT NULL
+                )
+            """)
+            db.execute(
+                "CREATE INDEX IF NOT EXISTS task_events_task_idx "
+                "ON task_events(task_id, id)"
+            )
+
+    @staticmethod
+    def _record_event(
+        db: sqlite3.Connection, task_id: str, event_type: str,
+        actor: str, details: dict[str, Any] | None = None,
+    ) -> None:
+        db.execute(
+            """INSERT INTO task_events
+               (task_id, event_type, actor, created_at, details)
+               VALUES (?, ?, ?, ?, ?)""",
+            (task_id, event_type, actor, time.time(),
+             json.dumps(details or {}, sort_keys=True)),
+        )
 
     def enqueue(
         self, title: str, payload: dict[str, Any] | None = None,
@@ -103,6 +130,7 @@ class LocalTaskQueue:
                    VALUES (?, ?, ?, ?, 'queued', ?, ?)""",
                 (task_id, dedupe_key, title, encoded, now, now),
             )
+            self._record_event(db, task_id, "queued", "system", {"title": title})
             db.commit()
         return task_id
 
@@ -115,7 +143,17 @@ class LocalTaskQueue:
         now = time.time()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            # Expired leases return to the queue; the next claim increments attempts.
+            # Record expiry before returning abandoned tasks to the queue.
+            expired = db.execute(
+                """SELECT id, lease_owner, attempts FROM tasks
+                   WHERE status='leased' AND lease_until <= ?""",
+                (now,),
+            ).fetchall()
+            for item in expired:
+                self._record_event(
+                    db, item["id"], "lease_expired", "system",
+                    {"previous_worker": item["lease_owner"], "attempts": item["attempts"]},
+                )
             db.execute(
                 """UPDATE tasks SET status='queued', lease_owner=NULL,
                    lease_until=NULL, updated_at=?
@@ -139,6 +177,10 @@ class LocalTaskQueue:
             claimed = db.execute(
                 "SELECT * FROM tasks WHERE id=?", (row["id"],)
             ).fetchone()
+            self._record_event(
+                db, row["id"], "leased", worker,
+                {"lease_until": until, "attempt": claimed["attempts"]},
+            )
             db.commit()
             return self._decode(claimed)
 
@@ -162,6 +204,9 @@ class LocalTaskQueue:
             if changed != 1:
                 db.rollback()
                 raise QueueError("Cannot renew an expired or unowned lease")
+            self._record_event(
+                db, task_id, "lease_renewed", worker, {"lease_until": until}
+            )
             db.commit()
         return until
 
@@ -190,6 +235,10 @@ class LocalTaskQueue:
                    error=?, updated_at=? WHERE id=?""",
                 (next_status, error, time.time(), task_id),
             )
+            self._record_event(
+                db, task_id, "retry_queued" if next_status == "queued" else "failed",
+                worker, {"error": error[:500], "attempts": row["attempts"]},
+            )
             db.commit()
 
     def _settle(
@@ -204,6 +253,9 @@ class LocalTaskQueue:
                 """UPDATE tasks SET status=?, result=?, lease_owner=NULL,
                    lease_until=NULL, updated_at=? WHERE id=?""",
                 (status, encoded, time.time(), task_id),
+            )
+            self._record_event(
+                db, task_id, status, worker, {"result_keys": sorted(result)}
             )
             db.commit()
 
@@ -230,6 +282,23 @@ class LocalTaskQueue:
                 "SELECT * FROM tasks ORDER BY created_at, id"
             ).fetchall()
         return [self._decode(row) for row in rows]
+
+    def list_events(self, task_id: str | None = None) -> list[dict[str, Any]]:
+        """Return append-only task lifecycle events in creation order."""
+        with self._connect() as db:
+            if task_id is None:
+                rows = db.execute(
+                    "SELECT * FROM task_events ORDER BY id"
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    "SELECT * FROM task_events WHERE task_id=? ORDER BY id",
+                    (task_id,),
+                ).fetchall()
+        events = [dict(row) for row in rows]
+        for event in events:
+            event["details"] = json.loads(event["details"])
+        return events
 
 
 def main(argv: list[str] | None = None) -> int:

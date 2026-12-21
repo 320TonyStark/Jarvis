@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090d16">
   <meta name="description" content="Jarvis — your local AI task workshop.">
-  <title>Jarvis Desktop</title>
+  <title>Jarvis — Local AI Workshop</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -22,11 +22,11 @@
       <div class="sidebar-bottom">
         <div class="connection-card"><span class="status-dot" id="connection-dot"></span><div><b id="connection-label">Not connected</b><small>LOCAL SYSTEM</small></div></div>
         <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
-        <div class="version">JARVIS DESKTOP <span>V1</span></div>
+        <div class="version">JARVIS WEB <span>V1</span></div>
       </div>
     </aside>
     <main class="main">
-      <header class="topbar"><div class="crumb">JARVIS <span>/</span> <b id="page-crumb">OVERVIEW</b></div><div class="top-actions"><span class="local-pill"><i></i> LOCAL-FIRST</span><button class="avatar" title="Local workspace">J</button></div></header>
+      <header class="topbar"><div class="crumb">JARVIS <span>/</span> <b id="page-crumb">OVERVIEW</b></div><div class="top-actions"><span class="local-pill"><i></i> LOCAL-FIRST</span><button class="secondary" id="install-app" type="button" hidden>Install Jarvis</button><button class="avatar" title="Local workspace">J</button></div></header>
       <section class="page" id="view-overview">
         <div class="hero"><div><div class="eyebrow"><span class="pulse"></span> YOUR AI WORKSHOP</div><h1>Good to see you.</h1><p>Give Jarvis a task. Your local AI worker will take it from there.</p></div><div class="hero-orb"><div class="orb-core">J</div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div></div></div>
         <div class="stats">
@@ -37,7 +37,7 @@
         </div>
         <div class="content-grid">
           <section class="panel task-compose"><div class="panel-heading"><div><span class="eyebrow">NEW ASSIGNMENT</span><h2>What should Jarvis work on?</h2></div><span class="panel-icon">✳</span></div><form id="task-form"><label for="task-title">TASK DESCRIPTION</label><textarea id="task-title" maxlength="200" required placeholder="Example: Review the project architecture and suggest the next improvements…"></textarea><div class="form-footer"><span>Tasks are processed by your local Ollama model.</span><button class="primary" type="submit">Queue task <span>↗</span></button></div></form><p class="notice" id="task-notice" role="status"></p></section>
-          <section class="panel system-panel"><div class="panel-heading"><div><span class="eyebrow">SYSTEM STATUS</span><h2>Local services</h2></div><span class="live-tag">LIVE</span></div><div class="service-row"><span class="service-symbol">◈</span><div><b>Jarvis control</b><small>Local application API</small></div><span class="service-state" id="api-state">CHECKING</span></div><div class="service-row"><span class="service-symbol">✧</span><div><b>Task queue</b><small>Persistent SQLite storage</small></div><span class="service-state" id="queue-state">—</span></div><div class="service-row"><span class="service-symbol">◉</span><div><b>AI worker</b><small>Background task processor</small></div><span class="service-state" id="worker-state">—</span></div><div class="service-foot">Worker status is reported as unknown until a dedicated heartbeat is available.</div></section>
+          <section class="panel system-panel"><div class="panel-heading"><div><span class="eyebrow">SYSTEM STATUS</span><h2>Local services</h2></div><span class="live-tag">LIVE</span></div><div class="service-row"><span class="service-symbol">◈</span><div><b>Jarvis control</b><small>Local application API</small></div><span class="service-state" id="api-state">CHECKING</span></div><div class="service-row"><span class="service-symbol">✧</span><div><b>Task queue</b><small>Persistent SQLite storage</small></div><span class="service-state" id="queue-state">—</span></div><div class="service-row"><span class="service-symbol">◉</span><div><b>AI worker</b><small>Background task processor</small></div><span class="service-state" id="worker-state">UNKNOWN</span></div><div class="service-foot">Worker status is reported as unknown until a dedicated heartbeat is available.</div></section>
         </div>
         <section class="panel recent-panel"><div class="panel-heading"><div><span class="eyebrow">YOUR WORK</span><h2>Recent tasks</h2></div><button class="text-button" data-view="tasks">View all →</button></div><div id="recent-tasks" class="task-list"><div class="empty">Connect Jarvis to see your task history.</div></div></section>
       </section>

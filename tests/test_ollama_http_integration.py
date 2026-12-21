@@ -20,6 +20,7 @@ from orchestration.local_queue import LocalTaskQueue
 class FakeOllamaHandler(BaseHTTPRequestHandler):
     response_payload = {}
     response_status = 200
+    response_body = None
     received_requests = []
 
     def do_POST(self):
@@ -29,7 +30,9 @@ class FakeOllamaHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(length)
         type(self).received_requests.append(json.loads(body.decode("utf-8")))
-        payload = json.dumps(type(self).response_payload).encode("utf-8")
+        payload = type(self).response_body
+        if payload is None:
+            payload = json.dumps(type(self).response_payload).encode("utf-8")
         self.send_response(type(self).response_status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(payload)))
@@ -44,6 +47,7 @@ class OllamaHttpIntegrationTests(unittest.TestCase):
     def setUp(self):
         FakeOllamaHandler.received_requests = []
         FakeOllamaHandler.response_status = 200
+        FakeOllamaHandler.response_body = None
         FakeOllamaHandler.response_payload = {
             "message": {
                 "content": json.dumps({
@@ -113,6 +117,41 @@ class OllamaHttpIntegrationTests(unittest.TestCase):
         backend = OllamaBackend(self.base_url, "fake-test-model", timeout=5)
 
         with self.assertRaisesRegex(RuntimeError, "Ollama HTTP 503"):
+            backend.generate("test prompt")
+
+    def test_backend_rejects_malformed_json_response(self):
+        FakeOllamaHandler.response_body = b"{not-json"
+        backend = OllamaBackend(self.base_url, "fake-test-model", timeout=5)
+
+        with self.assertRaisesRegex(RuntimeError, "invalid JSON"):
+            backend.generate("test prompt")
+
+    def test_backend_rejects_non_object_response(self):
+        FakeOllamaHandler.response_payload = ["unexpected", "array"]
+        backend = OllamaBackend(self.base_url, "fake-test-model", timeout=5)
+
+        with self.assertRaisesRegex(RuntimeError, "JSON object"):
+            backend.generate("test prompt")
+
+    def test_backend_rejects_missing_message_object(self):
+        FakeOllamaHandler.response_payload = {"done": True}
+        backend = OllamaBackend(self.base_url, "fake-test-model", timeout=5)
+
+        with self.assertRaisesRegex(RuntimeError, "message object"):
+            backend.generate("test prompt")
+
+    def test_backend_rejects_non_text_message_content(self):
+        FakeOllamaHandler.response_payload = {"message": {"content": None}}
+        backend = OllamaBackend(self.base_url, "fake-test-model", timeout=5)
+
+        with self.assertRaisesRegex(RuntimeError, "text content"):
+            backend.generate("test prompt")
+
+    def test_backend_rejects_empty_message_content(self):
+        FakeOllamaHandler.response_payload = {"message": {"content": "  \\n"}}
+        backend = OllamaBackend(self.base_url, "fake-test-model", timeout=5)
+
+        with self.assertRaisesRegex(RuntimeError, "empty response"):
             backend.generate("test prompt")
 
 

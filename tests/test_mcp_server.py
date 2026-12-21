@@ -122,7 +122,7 @@ class MCPServerTests(unittest.TestCase):
         self.assertTrue(self.server.initialized)
 
     def test_stdio_transport_reads_and_writes_json_lines(self):
-        incoming = "\\n".join([
+        incoming = "\n".join([
             json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
                         "params": {"protocolVersion": "2024-11-05"}}),
             json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),

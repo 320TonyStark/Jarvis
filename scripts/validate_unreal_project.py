@@ -23,6 +23,7 @@ REQUIRED = (
     "Source/EpicGame/Private/PrototypeInteractableActor.cpp",
 )
 
+
 def validate():
     missing = [path for path in REQUIRED if not (PROJECT / path).is_file()]
     if missing:
@@ -32,13 +33,36 @@ def validate():
     assert descriptor["EngineAssociation"] == "5.9"
     assert any(module["Name"] == "EpicGame" for module in descriptor["Modules"])
 
+    engine_config = (PROJECT / "Config/DefaultEngine.ini").read_text(encoding="utf-8")
+    assert "GameDefaultMap=/Engine/Maps/Entry" in engine_config
+    assert "GlobalDefaultGameMode=/Script/EpicGame.EpicGameMode" in engine_config
+
     input_config = (PROJECT / "Config/DefaultInput.ini").read_text(encoding="utf-8")
-    for required_binding in ('Key=W', 'Key=A', 'Key=S', 'Key=D', 'Key=MouseX',
-                             'Key=MouseY', 'Key=SpaceBar', 'Key=E'):
+    for required_binding in (
+        'AxisName="MoveForward",Scale=1.000000,Key=W',
+        'AxisName="MoveForward",Scale=-1.000000,Key=S',
+        'AxisName="MoveRight",Scale=-1.000000,Key=A',
+        'AxisName="MoveRight",Scale=1.000000,Key=D',
+        'AxisName="Turn",Scale=1.000000,Key=MouseX',
+        'AxisName="LookUp",Scale=-1.000000,Key=MouseY',
+        'ActionName="Jump",Key=SpaceBar',
+        'ActionName="Interact",Key=E',
+    ):
         assert required_binding in input_config, f"Missing input binding: {required_binding}"
 
     character = (PROJECT / "Source/EpicGame/Private/EpicGameCharacter.cpp").read_text(encoding="utf-8")
-    for required_feature in ("MoveForward", "MoveRight", "Turn", "LookUp", "Jump"):
+    for required_feature in (
+        'BindAxis(TEXT("MoveForward")',
+        'BindAxis(TEXT("MoveRight")',
+        'BindAxis(TEXT("Turn")',
+        'BindAxis(TEXT("LookUp")',
+        'BindAction(TEXT("Jump")',
+        'BindAction(TEXT("Interact")',
+        "MoveForward",
+        "MoveRight",
+        "LineTraceSingleByChannel",
+        "APrototypeInteractableActor",
+    ):
         assert required_feature in character, f"Missing character feature: {required_feature}"
 
     game_mode = (PROJECT / "Source/EpicGame/Private/EpicGameMode.cpp").read_text(encoding="utf-8")
@@ -48,10 +72,12 @@ def validate():
 
     interactable = (PROJECT / "Source/EpicGame/Private/PrototypeInteractableActor.cpp").read_text(encoding="utf-8")
     assert "Objective complete" in interactable
-    assert "LineTraceSingleByChannel" in character
+    assert "SetActorHiddenInGame(true)" in interactable
+    assert "SetActorEnableCollision(false)" in interactable
     return True
+
 
 if __name__ == "__main__":
     validate()
-    print("PASS: UE 5.9 project descriptor, source layout, input bindings, and starter gameplay wiring are present.")
-    print("NOTE: This is not an Unreal C++ compile or runtime test.")
+    print("PASS: UE 5.9 descriptor, startup configuration, input mappings, and starter interaction wiring are present.")
+    print("NOTE: This is structural validation only—not an Unreal C++ compile or runtime test.")

@@ -125,6 +125,38 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(task["status"], "cancelled")
         self.assertFalse(workspace.exists())
 
+    def test_worker_interruption_stops_heartbeat_and_expired_lease_recovers_after_restart(self):
+        database = Path(self.queue.database)
+        task_id = self.queue.enqueue("Recover after worker interruption", {"team_id": "qa"})
+
+        class InterruptedBackend:
+            model = "fake-interrupted"
+            def generate(self, prompt):
+                raise SystemExit("simulated worker process interruption")
+
+        workspace = Path(self.temp_dir.name) / "contenders"
+        with self.assertRaises(SystemExit):
+            process_one(
+                self.queue, InterruptedBackend(), "worker-before-restart",
+                lease_seconds=30, workspace=workspace,
+            )
+
+        # A separate queue instance represents a fresh worker process reopening
+        # the same durable SQLite file after the previous process disappeared.
+        restarted_queue = LocalTaskQueue(database)
+        leased = restarted_queue.get_task(task_id)
+        self.assertEqual(leased["status"], "leased")
+        with restarted_queue._connect() as db:
+            db.execute("UPDATE tasks SET lease_until=0 WHERE id=?", (task_id,))
+
+        recovered = restarted_queue.claim("worker-after-restart", lease_seconds=30)
+        self.assertEqual(recovered["id"], task_id)
+        self.assertEqual(recovered["attempts"], 2)
+        self.assertEqual(recovered["lease_owner"], "worker-after-restart")
+        events = restarted_queue.list_events(task_id)
+        self.assertTrue(any(event["event_type"] == "lease_expired" for event in events))
+        self.assertFalse(workspace.exists())
+
     def test_worker_repairs_invalid_first_response_using_saved_diagnostic(self):
         class RepairBackend:
             model = "fake-local-repair"

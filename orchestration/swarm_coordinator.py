@@ -80,6 +80,7 @@ def load_registry(path: str | Path = DEFAULT_REGISTRY) -> dict[str, Any]:
 def seed_competition(
     queue: LocalTaskQueue, registry_path: str | Path = DEFAULT_REGISTRY,
     selected_studio: str | None = None,
+    repair_feedback: str = "",
 ) -> list[dict[str, str]]:
     registry = load_registry(registry_path)
     available = {studio["id"] for studio in registry["studios"]}
@@ -112,6 +113,7 @@ def seed_competition(
         )
         payload = {
             "phase": "independent_first_round",
+            "repair_feedback": repair_feedback[:12000],
             "team_id": studio_id,
             "studio": studio_id,
             "studio_focus": studio.get("focus", ""),
@@ -159,12 +161,13 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     seed = commands.add_parser("seed", help="idempotently enqueue ten independent studio contenders")
     seed.add_argument("--studio", choices=sorted(STUDIO_PROMPTS), help="seed only one studio (for isolated parallel runners)")
+    seed.add_argument("--repair-feedback", default="", help="diagnostics from the previous failed attempt")
     commands.add_parser("status", help="show queue and contender task status")
     args = parser.parse_args(argv)
     try:
         queue = LocalTaskQueue(args.db)
         if args.command == "seed":
-            scheduled = seed_competition(queue, args.registry, args.studio)
+            scheduled = seed_competition(queue, args.registry, args.studio, args.repair_feedback)
             print(json.dumps({
                 "scheduled_studio_tasks": len(scheduled),
                 "selected_studio": args.studio or "all",

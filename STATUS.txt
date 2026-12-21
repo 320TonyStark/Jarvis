@@ -1,20 +1,20 @@
 JARVIS — LIVE STATUS
 ====================
 
-LAST RECORDED UPDATE: 2026-12-21 00:42:55 UTC
-LATEST RECORDED ACTIVITY: The Art studio was creating its game.
-LAST KNOWN ATTEMPT: 1 of 3 (the old status format)
+LAST UPDATED: 2026-12-21 00:52:08 UTC
+CURRENT ACTIVITY: Getting ready
+STUDIO: Art
 
-NEW: Jarvis now has a diagnose-and-repair cycle for studio game packages.
-When a check fails, it captures the error, sends it and the previous attempt's files to its AI worker, asks for a targeted fix, and checks the result again.
-It can make up to five repair attempts in one run.
+Jarvis is preparing the next studio's work.
 
-IMPORTANT: The new repair system has been merged, but it has not yet been proven by a live failed-game repair. The five-attempt limit protects the free runner allowance. If all five attempts fail, Jarvis records the problem instead of claiming success.
+LATEST UPDATE: The studio has been selected. Jarvis is preparing its AI model before creating the game.
 
-WHAT HAS NOT BEEN PROVEN: Browser gameplay, deeper simulations, independent reviews, revisions, and final judging are not yet confirmed as completed.
+WHAT THIS MEANS: Jarvis is working through one studio at a time. This report updates at important steps; GitHub Actions shows the live step currently running.
+
+WHAT HAS NOT BEEN PROVEN: A file-check passing does not prove the game runs correctly in a browser, is fun, has been simulated, or has received an independent review.
 
 COST: The workflow is designed for $0 operation using free GitHub-hosted runners and local model inference. No paid AI API is configured.
 
 TEAM NOTE: The 500 specialist entries are registered job descriptions, not 500 independently running AI agents.
 
-NEXT: The next run should exercise the new repair loop. A studio only advances after its package passes the current checks.
+NEXT: A failed contender check triggers a diagnose-and-repair attempt. After a successful studio run, GitHub Actions immediately starts the next studio. Repeated failures are recorded rather than hidden.

@@ -12,6 +12,8 @@ Build an ambitious, polished, playable game through disciplined collaboration. E
 
 See [GAME_FACTORY_PLAN.md](GAME_FACTORY_PLAN.md) for the independent proposal competition, cross-specialist teams, prototype testing, evidence-based scoring, integration process, performance gates, and immediate execution sequence.
 
+See [STATUS.txt](STATUS.txt) for Jarvis's current activity in simple English, and [LIVE_STATUS.md](LIVE_STATUS.md) for how status updates work and what they do (and do not) prove.
+
 ## Studios
 
 | Studio | Responsibility |

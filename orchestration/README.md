@@ -54,3 +54,13 @@ The MCP process and worker must use the same database path.
 
 Jarvis is not considered complete until the operational gaps above are either
 implemented and verified or explicitly resolved by an accepted deployment design.
+
+## Queue health check
+
+Run a read-only operational check against the same SQLite database used by the MCP server and worker:
+
+```bash
+python -m scripts.health_check --db orchestration/local_tasks.sqlite3
+```
+
+The command prints JSON and exits with code 0 when healthy, 1 when attention is needed, or 2 when the check cannot run. It checks SQLite integrity, expired leases, terminal failures, and the age of the oldest queued task. Set `--max-queue-age-seconds` to change the queue-age threshold. The report intentionally excludes task titles, payloads, results, and error text.

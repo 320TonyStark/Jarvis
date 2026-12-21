@@ -368,6 +368,37 @@ class LocalTaskQueue:
             ).fetchone()
         return self._decode(row) if row is not None else None
 
+    def health_snapshot(self, now: float | None = None) -> dict[str, Any]:
+        """Return a read-only operational snapshot without exposing task payloads."""
+        checked_at = time.time() if now is None else float(now)
+        with self._connect() as db:
+            integrity = db.execute("PRAGMA integrity_check").fetchone()[0]
+            rows = db.execute(
+                "SELECT status, COUNT(*) AS count FROM tasks GROUP BY status"
+            ).fetchall()
+            oldest = db.execute(
+                "SELECT MIN(created_at) FROM tasks WHERE status='queued'"
+            ).fetchone()[0]
+            expired = db.execute(
+                """SELECT COUNT(*) FROM tasks
+                   WHERE status='leased' AND (lease_until IS NULL OR lease_until <= ?)""",
+                (checked_at,),
+            ).fetchone()[0]
+            event_count = db.execute("SELECT COUNT(*) FROM task_events").fetchone()[0]
+        counts = {status: 0 for status in
+                  ("queued", "leased", "completed", "failed", "cancelled")}
+        counts.update({row["status"]: row["count"] for row in rows})
+        return {
+            "integrity": integrity,
+            "task_counts": counts,
+            "expired_lease_count": expired,
+            "oldest_queued_age_seconds": (
+                max(0.0, checked_at - oldest) if oldest is not None else None
+            ),
+            "event_count": event_count,
+            "checked_at": checked_at,
+        }
+
     def list_tasks(self) -> list[dict[str, Any]]:
         with self._connect() as db:
             rows = db.execute(

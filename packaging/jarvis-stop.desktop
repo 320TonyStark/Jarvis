@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Stop Jarvis Desktop
+Comment=Stop the local Jarvis worker and application service
+Exec=/usr/bin/jarvis-stop
+Icon=jarvis
+Terminal=false
+Categories=Development;Utility;

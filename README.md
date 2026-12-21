@@ -52,6 +52,10 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `scripts/v1_acceptance.py` — real-model worker and MCP stdio acceptance path.
 - `.github/workflows/validate.yml` — automated repository checks.
 
+## Jarvis Desktop application
+
+An installable desktop package for x86_64 Linux / Chromebook Linux is published as a Debian installer asset on the [GitHub Releases page](https://github.com/320TonyStark/Jarvis/releases) when a version tag is built. See [desktop/INSTALL.md](desktop/INSTALL.md) for download, installation, and Ollama setup.
+
 ## Getting started — Jarvis V1
 
 Jarvis V1 is a local-first task workshop. It needs Python 3.10+, SQLite (included with Python), and [Ollama](https://ollama.com/) for real model-backed work. No paid API or cloud account is required.

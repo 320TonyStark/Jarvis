@@ -42,6 +42,12 @@ class DesktopAppTests(unittest.TestCase):
         with urlopen(self.base + "/sw.js") as response:
             self.assertIn('addEventListener("install"', response.read().decode())
 
+    def test_app_config_supplies_temporary_token_without_caching(self):
+        with urlopen(self.base + "/app-config") as response:
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+            self.assertEqual(response.read().decode(), '{"token": "' + self.token + '"}')
+
     def test_api_requires_bearer_token(self):
         with self.assertRaises(HTTPError) as caught:
             urlopen(self.base + "/v1/tasks")

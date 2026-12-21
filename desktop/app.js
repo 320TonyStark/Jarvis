@@ -15,5 +15,23 @@ $("#settings-form").addEventListener("submit",async e=>{e.preventDefault();state
 $("#new-task-button").addEventListener("click",()=>{go("overview");$("#task-title").focus()});$("#refresh-activity").addEventListener("click",refresh);
 $("#api-url").value=state.base;$("#api-token").value=state.token;
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
-if(state.token)refresh();else{setNotice("#task-notice","Connect the local Jarvis service in Settings to get started.",true);$("#recent-tasks").innerHTML='<div class="empty">Open Settings and paste the token printed by the launcher.</div>'}
+async function bootstrap(){
+  $("#api-url").value=location.origin;
+  try{
+    const response=await fetch("/app-config",{cache:"no-store"});
+    if(!response.ok)throw new Error("Local app configuration is unavailable.");
+    const config=await response.json();
+    if(typeof config.token!=="string"||config.token.length<32)throw new Error("Invalid local app configuration.");
+    state.base=location.origin;state.token=config.token;
+    sessionStorage.setItem("jarvisBase",state.base);sessionStorage.setItem("jarvisToken",state.token);
+    $("#api-token").value=state.token;
+    const connected=await refresh();
+    if(!connected)throw new Error("Jarvis local service did not respond.");
+  }catch(error){
+    if(state.token&&await refresh())return;
+    setNotice("#task-notice","Jarvis is not connected. Start Jarvis Desktop and reload this page.",true);
+    $("#recent-tasks").innerHTML='<div class="empty">Start Jarvis Desktop from your app launcher, then reload this page.</div>';
+  }
+}
+bootstrap();
 setInterval(refresh,5000);

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Jarvis Desktop
+GenericName=Local AI Assistant
+Comment=Open your local Jarvis AI workshop
+Exec=/usr/bin/jarvis-desktop
+Icon=jarvis
+Terminal=false
+Categories=Development;Utility;
+StartupNotify=true

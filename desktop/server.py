@@ -6,6 +6,8 @@ import argparse
 import mimetypes
 import os
 import secrets
+import signal
+import json
 import subprocess
 import sys
 from http.server import ThreadingHTTPServer
@@ -26,6 +28,16 @@ def make_desktop_handler(database: str, token: str):
     class DesktopHandler(api_handler):
         def do_GET(self) -> None:  # noqa: N802
             path = urlsplit(self.path).path
+            if path == "/app-config":
+                content = json.dumps({"token": token}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(content)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                self.wfile.write(content)
+                return
             if path.startswith("/v1/"):
                 return super().do_GET()
             relative = "index.html" if path == "/" else path.lstrip("/")
@@ -77,6 +89,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Open: http://{args.host}:{args.port}", flush=True)
     print(f"Control token: {token}", flush=True)
     print("Keep this window open while using Jarvis. Press Ctrl+C to stop.", flush=True)
+    def request_shutdown(_signum, _frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, request_shutdown)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -14,6 +14,10 @@ assert.ok(html.includes('rel="manifest"'), "PWA manifest is linked");
 assert.ok(html.includes("beforeinstallprompt"), "Chrome install prompt is wired");
 assert.ok(html.includes("navigator.gpu"), "WebGPU capability is checked");
 assert.ok(html.includes("@mlc-ai/web-llm@0.2.82"), "WebLLM is pinned to the known-good pre-shapeCache release");
+assert.ok(html.includes("Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC"), "browser beta uses the code-tuned low-memory model");
+assert.ok(html.includes("max_tokens:768"), "generation has enough output budget for small code tasks");
+assert.ok(html.includes('rememberDiagnostic(error,"webllm_initialization")'), "model initialization failures are captured for diagnosis");
+assert.ok(html.includes('showMode("about")'), "diagnostic consent panel is brought into view after an error");
 assert.ok(!html.includes("engine.resetChat()"), "generation does not depend on unnecessary resetChat calls");
 assert.ok(html.includes("About Jarvis"), "product overview tab is present");
 assert.ok(html.includes("data-prompt"), "guided demo prompts are present");
@@ -34,6 +38,7 @@ for (const icon of manifest.icons ?? []) {
 assert.ok(existsSync(new URL("./sw.js", import.meta.url)), "service worker file exists");
 assert.ok(sw.includes('request.method !== "GET"'), "service worker ignores non-GET requests");
 assert.ok(sw.includes("url.origin !== self.location.origin"), "service worker ignores cross-origin requests");
+assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v4"), "service worker cache is versioned for the updated app shell");
 
 async function simulateServiceWorker() {
   const handlers = {};

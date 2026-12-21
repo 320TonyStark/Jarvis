@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from orchestration.local_queue import LocalTaskQueue
+from orchestration.diagnostics import enqueue_diagnostic
 from orchestration.remote_api import DEFAULT_DB, make_handler
 from orchestration.swarm_coordinator import STUDIO_PROMPTS, seed_competition
 from intelligence.content_policy import enforce_runtime_profile
@@ -130,6 +131,22 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                     "status": "queued", "scheduled_studio_tasks": len(scheduled),
                     "tasks": scheduled,
                     "note": "Tasks are queued. The local worker must be running to generate contender artifacts.",
+                })
+                return
+            if path == "/v1/diagnostics":
+                if not self._authorized():
+                    return
+                value = self._read_json()
+                if value is None:
+                    return
+                try:
+                    result = enqueue_diagnostic(queue, value)
+                except ValueError as exc:
+                    self._send(400, {"error": str(exc)[:300]})
+                    return
+                self._send(202, {
+                    **result,
+                    "note": "Two specialist tasks were queued. The local Ollama worker must be running; results are not available until it processes them."
                 })
                 return
             if path != "/v1/chat":

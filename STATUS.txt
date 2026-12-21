@@ -12,12 +12,13 @@ Improve Jarvis reliability and complete V1.2 acceptance. The active work order i
 
 CURRENT MAIN BRANCH
 - Default branch: main.
-- Current baseline at this status update: 2ba57bc0c4139b0f30199f60f66461b3a9f70c89.
+- Current baseline at this status update: f0af38490b66daf5f7445dfcf22e8daecd04f758.
 - The secure single-host control API and coordinated local production pipeline from PR #49 are merged.
 - Worker context defaults and explicit context overrides from PR #80 are merged.
 - Strict JSON parsing for the MCP server and HTTP API from PR #81 is merged.
 - Atomic worker artifact publication and task completion from PR #86 are merged; cancellation now serializes against publication.
 - Desktop startup cleanup from PR #87 is merged; port-bind failures cannot leave a background worker orphaned.
+- Workforce evidence intake hardening from PR #88 is merged; symlinked/out-of-workspace evidence is rejected and file reads are bounded.
 - The V1.2 creative-first content policy and GitHub-native delivery changes are merged.
 - The browser beta and Linux desktop distribution paths exist, but they are distinct products with different capabilities.
 
@@ -27,7 +28,7 @@ On the pre-reliability-fix main commit 1210d474cb50ff32a0fd1df6eee39f72fce28534:
 - Project foundation validation passed: https://github.com/320TonyStark/Jarvis/actions/runs/50901950451
 - Debian and AppImage installer build workflow passed: https://github.com/320TonyStark/Jarvis/actions/runs/50901950445
 
-Current main commit 2ba57bc0c4139b0f30199f60f66461b3a9f70c89 passed Python tests, repository validation, Debian build, and AppImage build: [Python tests 50907433102](https://github.com/320TonyStark/Jarvis/actions/runs/50907433102), [validation 50907433137](https://github.com/320TonyStark/Jarvis/actions/runs/50907433137), [installers 50907433026](https://github.com/320TonyStark/Jarvis/actions/runs/50907433026). PR #86 and PR #87 also passed the Python 3.10/3.11/3.12 matrix, foundation validation, Debian build, and AppImage build. The separate Cloudflare `Workers Builds: jarvis` check was red on those PR previews; it is not part of the Python/installer workflows and the PRs do not modify Cloudflare Worker source. GitHub-hosted checks do not establish a clean-machine installation, a successful Chromebook install, real-model V1.2 acceptance, or long-session stability.
+Current main commit 2ba57bc0c4139b0f30199f60f66461b3a9f70c89 passed Python tests, repository validation, Debian build, and AppImage build: [Python tests 50907433102](https://github.com/320TonyStark/Jarvis/actions/runs/50907433102), [validation 50907433137](https://github.com/320TonyStark/Jarvis/actions/runs/50907433137), [installers 50907433026](https://github.com/320TonyStark/Jarvis/actions/runs/50907433026). PR #86, PR #87, and PR #88 also passed the Python 3.10/3.11/3.12 matrix, foundation validation, Debian build, and AppImage build. The separate Cloudflare `Workers Builds: jarvis` check was red on those PR previews; it is not part of the Python/installer workflows and the PRs do not modify Cloudflare Worker source. GitHub-hosted checks do not establish a clean-machine installation, a successful Chromebook install, real-model V1.2 acceptance, or long-session stability.
 
 EXTERMINATOR BUG HUNT
 Three isolated audit issues are open:

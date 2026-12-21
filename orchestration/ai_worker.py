@@ -455,7 +455,7 @@ def validate_task_policy(task: dict[str, Any]) -> None:
 
 def process_one(
     queue: LocalTaskQueue, backend: Any, worker_id: str, lease_seconds: int = 600,
-    workspace: str | Path = "game/contenders"
+    workspace: str | Path = "game/contenders", project_root: str | Path = ROOT
 ) -> bool:
     task = queue.claim(worker_id, lease_seconds=lease_seconds)
     if task is None:
@@ -487,7 +487,7 @@ def process_one(
     )
     heartbeat.start()
     try:
-        output = backend.generate(make_task_input(task, project_root=Path.cwd()))
+        output = backend.generate(make_task_input(task, project_root=project_root))
         stop_heartbeat.set()
         heartbeat.join()
         if heartbeat_errors:

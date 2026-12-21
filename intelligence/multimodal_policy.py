@@ -238,7 +238,7 @@ class LiveGenerationGuard:
         return complete
 
 _DATA_URI = re.compile(
-    r"data:(image/(?:png|jpeg|gif|webp)|audio/(?:wav|mpeg|ogg|flac|webm)|video/(?:mp4|webm));base64,([A-Za-z0-9+/=\\r\\n]+)",
+    r"data:(image/(?:png|jpeg|gif|webp)|audio/(?:wav|mpeg|ogg|flac|webm)|video/(?:mp4|webm));base64,([A-Za-z0-9+/=\r\n]+)",
     re.I,
 )
 
@@ -266,7 +266,7 @@ def inspect_embedded_media(text: str, pipeline: MediaModerationPipeline | None =
     for match in _DATA_URI.finditer(text):
         mime, encoded = match.group(1).lower(), match.group(2)
         try:
-            raw = base64.b64decode(re.sub(r"\\s+", "", encoded), validate=True)
+            raw = base64.b64decode(re.sub(r"\s+", "", encoded), validate=True)
         except (ValueError, base64.binascii.Error) as exc:
             raise MediaRejected("Embedded media has invalid base64 encoding") from exc
         if mime.startswith("image/"):

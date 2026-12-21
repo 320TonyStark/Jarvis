@@ -22,7 +22,7 @@ class FakeBackend:
 
 class V1_2AcceptanceTests(unittest.TestCase):
     def test_acceptance_checks_mcp_cancel_memory_and_policy_metadata(self):
-        with patch("scripts.v1_2_acceptance.run_checks", return_value={"status": "ready", "checks": []}), \\
+        with patch("scripts.v1_2_acceptance.run_checks", return_value={"status": "ready", "checks": []}), \
              patch("scripts.v1_2_acceptance.OllamaBackend", return_value=FakeBackend()):
             report = run_acceptance("fake-v1.2", "http://127.0.0.1:11434", 10)
         self.assertEqual(report["status"], "passed")

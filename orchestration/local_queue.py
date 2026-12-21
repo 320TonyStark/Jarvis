@@ -88,6 +88,53 @@ class LocalTaskQueue:
                 "ON task_events(task_id, id)"
             )
 
+            # Older queue databases used a CHECK constraint without "cancelled".
+            # Rebuild the parent table with foreign-key checks temporarily disabled
+            # so existing task event history remains attached to the same task IDs.
+            schema_row = db.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='tasks'"
+            ).fetchone()
+            if schema_row and "'cancelled'" not in (schema_row["sql"] or ""):
+                db.execute("PRAGMA foreign_keys = OFF")
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("""
+                    CREATE TABLE tasks_new (
+                        id TEXT PRIMARY KEY,
+                        dedupe_key TEXT,
+                        title TEXT NOT NULL,
+                        payload TEXT NOT NULL,
+                        status TEXT NOT NULL CHECK(status IN
+                            ('queued', 'leased', 'completed', 'failed', 'cancelled')),
+                        created_at REAL NOT NULL,
+                        updated_at REAL NOT NULL,
+                        lease_owner TEXT,
+                        lease_until REAL,
+                        attempts INTEGER NOT NULL DEFAULT 0,
+                        result TEXT,
+                        error TEXT
+                    )
+                """)
+                db.execute("""
+                    INSERT INTO tasks_new
+                    (id, dedupe_key, title, payload, status, created_at, updated_at,
+                     lease_owner, lease_until, attempts, result, error)
+                    SELECT id, dedupe_key, title, payload, status, created_at, updated_at,
+                           lease_owner, lease_until, attempts, result, error
+                    FROM tasks
+                """)
+                db.execute("DROP TABLE tasks")
+                db.execute("ALTER TABLE tasks_new RENAME TO tasks")
+                db.execute(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS tasks_dedupe_key_idx "
+                    "ON tasks(dedupe_key) WHERE dedupe_key IS NOT NULL"
+                )
+                db.execute(
+                    "CREATE INDEX IF NOT EXISTS tasks_ready_idx "
+                    "ON tasks(status, created_at)"
+                )
+                db.commit()
+                db.execute("PRAGMA foreign_keys = ON")
+
     @staticmethod
     def _record_event(
         db: sqlite3.Connection, task_id: str, event_type: str,
@@ -215,6 +262,35 @@ class LocalTaskQueue:
     ) -> None:
         self._settle(task_id, worker, "completed", result=result or {})
 
+    def cancel(self, task_id: str, actor: str, reason: str) -> None:
+        """Cancel queued or leased work and revoke any active worker lease."""
+        actor = actor.strip()
+        reason = reason.strip()
+        if not actor:
+            raise QueueError("Cancellation actor must not be empty")
+        if not reason:
+            raise QueueError("Cancellation reason must not be empty")
+        if len(reason) > 2000:
+            raise QueueError("Cancellation reason must be at most 2000 characters")
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if row is None:
+                db.rollback()
+                raise QueueError("Task not found")
+            if row["status"] not in ("queued", "leased"):
+                db.rollback()
+                raise QueueError("Only queued or leased tasks can be cancelled")
+            db.execute(
+                """UPDATE tasks SET status='cancelled', lease_owner=NULL,
+                   lease_until=NULL, error=?, updated_at=? WHERE id=?""",
+                (reason, time.time(), task_id),
+            )
+            self._record_event(
+                db, task_id, "cancelled", actor, {"reason": reason}
+            )
+            db.commit()
+
     def fail(
         self, task_id: str, worker: str, error: str, retry: bool = True,
         max_attempts: int = 3,
@@ -315,6 +391,10 @@ def main(argv: list[str] | None = None) -> int:
     done.add_argument("task_id")
     done.add_argument("worker")
     done.add_argument("--result", default="{}", help="JSON object")
+    cancel = commands.add_parser("cancel", help="cancel queued or leased work")
+    cancel.add_argument("task_id")
+    cancel.add_argument("actor")
+    cancel.add_argument("--reason", required=True)
     commands.add_parser("list", help="list task records")
     args = parser.parse_args(argv)
     queue = LocalTaskQueue(args.db)
@@ -328,6 +408,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "finish":
             queue.finish(args.task_id, args.worker, json.loads(args.result))
             print(json.dumps({"task_id": args.task_id, "status": "completed"}))
+        elif args.command == "cancel":
+            queue.cancel(args.task_id, args.actor, args.reason)
+            print(json.dumps({"task_id": args.task_id, "status": "cancelled"}))
         else:
             print(json.dumps(queue.list_tasks(), indent=2))
     except (QueueError, ValueError, json.JSONDecodeError) as exc:

@@ -1,97 +1,68 @@
-# Free-first local AI worker
+# Jarvis V1 local worker
 
-## Default: local model, no API key
+## What it does
 
-Jarvis uses Ollama's local HTTP interface by default. The queue and worker
-client use only Python's standard library; no hosted API key or paid service is
-required for local inference.
+The V1 worker consumes tasks from a local SQLite queue, sends the task and any explicitly selected project context to a local Ollama model, validates the model's structured artifact package, and writes the validated files into the configured workspace.
 
-1. Install Ollama from https://ollama.com/ and start it.
-2. Download a model that fits your computer. A coding-oriented starting point
-   is `qwen2.5-coder:7b`; smaller models may be needed on machines with limited
-   memory. Model download uses disk space and local inference uses RAM/compute,
-   but does not require per-request API charges.
-3. From the repository root, create and activate a Python virtual environment.
-4. Install core requirements: `pip install -r requirements.txt`
-5. Pull the model: `ollama pull qwen2.5-coder:7b`
-6. Queue a task and start one worker:
+The worker does not execute generated code, launch a game engine, run shell commands, browse the internet, write to GitHub, deploy services, or provide unrestricted desktop access.
+
+## Requirements
+
+- Python 3.10 or newer
+- SQLite (included with Python)
+- Ollama installed and running locally
+- A model already pulled into Ollama
+
+The default model is `qwen2.5-coder:1.5b`. It is a modest starting point, not a guarantee of high-quality results. Larger models may produce better results but need more memory and compute. Select a model appropriate for your hardware.
+
+## First run
+
+From the repository root:
 
 ```bash
-python orchestration/local_queue.py add "Design the first playable prototype" --payload '{"team":"engineering"}'
-python orchestration/ai_worker.py
+ollama pull qwen2.5-coder:1.5b
+python -m orchestration.doctor
+python orchestration/ai_worker.py --watch --max-tasks 0 --worker-id jarvis-1
+```
+
+In a second terminal, submit a task:
+
+```bash
+python orchestration/local_queue.py add "Write a concise project overview" --payload '{"context_files":["README.md","ARCHITECTURE.md"]}'
 python orchestration/local_queue.py list
+python -m scripts.health_check
 ```
 
-Keep one worker listening:
+Use `--model MODEL_NAME` to select another installed Ollama model, `--ollama-url URL` to select another local Ollama endpoint, and `--timeout SECONDS` to adjust the bounded inference timeout. The same values can be supplied through `OLLAMA_MODEL` and `OLLAMA_URL` environment variables.
+
+## Real-model acceptance
+
+With Ollama running and the selected model installed, run:
 
 ```bash
-python orchestration/ai_worker.py --watch --max-tasks 0
+python -m scripts.v1_acceptance
 ```
 
-Set `OLLAMA_MODEL` to a model already downloaded locally, or pass
-`--model MODEL_NAME`. Set `OLLAMA_URL` for a different local address.
-Use `--timeout` to change the bounded request timeout.
-
-## Optional hosted backend
-
-The paid OpenAI backend is optional and never selected by default:
-
-```bash
-pip install -r requirements-openai.txt
-export OPENAI_API_KEY="configured-locally-never-commit"
-python orchestration/ai_worker.py --backend openai --model MODEL_NAME
-```
-
-API access is separate from a ChatGPT subscription and may cost money. Never
-put API keys in chat, GitHub, source files, or screenshots.
-
-## Current boundaries
-
-- One worker process handles one task at a time.
-- The model has no shell, file editing, GitHub write, deployment, or game-engine
-  tools. It produces task output; it cannot silently modify project files.
-- SQLite provides durable tasks, worker leases, and bounded retries.
-- Local model quality and speed depend on the model and available hardware.
-- 500 role definitions are not 500 simultaneously running AI agents.
-- Local inference avoids hosted per-token fees, but requires suitable hardware,
-  storage, and electricity. Compute is not unlimited or literally costless.
-
-## Runtime safety policy
-
-The worker checks task metadata before calling the model. Its only permitted
-worker capability is bounded artifact writing. Unknown operations, requests
-for shell/network/GitHub/secret capabilities, and protected operations such as
-deployment, release, dependency changes, permission changes, destructive
-operations, and concurrency increases are rejected and marked failed without
-calling the model. A task cannot self-approve these operations by adding an
-approval field to its payload. The worker itself has no implementation for
-performing them.
-
-This is a local capability boundary, not an identity-backed approval system.
-Do not expose the local MCP stdio process to untrusted clients.
-
-## Real local Ollama smoke test
-
-After starting Ollama and pulling the selected model, run this opt-in check
-from the repository root:
-
-```bash
-python -m scripts.ollama_smoke_test --model qwen2.5-coder:7b
-```
-
-It creates a temporary SQLite queue and artifact folder, sends one small task
-to the local model, and verifies the completed result plus required file. It
-does not use a hosted model API and removes its temporary data afterward.
-GitHub CI uses fake backends; it cannot prove that Ollama is installed or that
-your machine has enough memory for the selected model.
+This checks the actual local model and the MCP stdio-to-worker-to-result path using temporary data. It does not run a game engine, conduct a human playtest, benchmark performance, or deploy anything.
 
 ## Tests
-
-Run from the repository root:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Worker tests use a fake backend and mocked HTTP response. They do not download
-a model or contact a paid API.
+CI uses fake model responses for repeatability. Passing CI does not prove that Ollama is installed or that a real-model acceptance run has passed on your machine.
+
+## Optional environment example
+
+`.env.example` is a reference only; the worker does not automatically load dotenv files. Export the variables in your shell or pass the matching command-line options. Never commit real credentials or secrets.
+
+## Operational boundaries
+
+- Each worker process handles one task at a time.
+- Queue leases and bounded retries protect against abandoned tasks and transient failures.
+- Explicit project context is limited, path-checked, and treated as untrusted reference material.
+- Output files are validated before writing; generated code is not executed.
+- 500 specialist registry entries are role definitions, not 500 simultaneous model processes.
+- Local inference avoids hosted per-token fees but still consumes hardware resources, storage, and electricity.
+- The MCP server is a local stdio process. Do not expose it directly to an untrusted network.

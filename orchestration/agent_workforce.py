@@ -53,7 +53,7 @@ def enqueue_specialist_tasks(queue: LocalTaskQueue, registry: dict[str, Any],
     for relative in ("CONCEPT.md", "DESIGN.md", "README.md", "TEST_PLAN.md"):
         path = folder / relative
         if path.is_file():
-            source_context.append(f"--- {relative} ---\\n{path.read_text(encoding='utf-8')[:2500]}")
+            source_context.append(f"--- {relative} ---\n{path.read_text(encoding='utf-8')[:2500]}")
     if not source_context:
         raise ValueError(f"Cannot activate specialists for {studio}: no contender source files found")
     task_ids = []
@@ -69,8 +69,8 @@ def enqueue_specialist_tasks(queue: LocalTaskQueue, registry: dict[str, Any],
             "to have executed code. Use the existing contender files as context where "
             "they are included in the task. Save your complete contribution only at "
             f"{artifact}. Include your identity, specialty, recommendations, risks, "
-            "and measurable acceptance checks.\\n\\nCONTENDER SOURCE EVIDENCE:\\n"
-            + "\\n\\n".join(source_context)
+            "and measurable acceptance checks.\n\nCONTENDER SOURCE EVIDENCE:\n"
+            + "\n\n".join(source_context)
         )
         payload = {
             "team_id": studio,

@@ -213,6 +213,8 @@ class LocalTaskQueue:
             raise QueueError("Task not found")
         if row["status"] != "leased" or row["lease_owner"] != worker:
             raise QueueError("Task is not leased by this worker")
+        if row["lease_until"] is None or row["lease_until"] <= time.time():
+            raise QueueError("Task lease has expired")
 
     @staticmethod
     def _decode(row: sqlite3.Row) -> dict[str, Any]:

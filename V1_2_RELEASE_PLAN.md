@@ -35,10 +35,10 @@ Generated games retain recommended maturity labels (Everyone, Teen, Mature, Adul
 - [x] Expose a stable `CONTENT_POLICY_VERSION` value in classification metadata.
 - [x] Add regression coverage for all five hard boundaries.
 - [x] Add regression coverage for allowed mature fictional themes and benign sensitive-topic discussion.
-- [ ] Run full Python suite and repository validation on the release branch.
-- [ ] Review all policy call sites across text, image, audio, video, and live-generation paths.
-- [ ] Verify release CI and resolve any regressions.
-- [ ] Publish V1.2 release notes and tag only after evidence is recorded.
+- [x] Run full Python suite and repository validation on the release branch (Python 3.10, 3.11, 3.12; repository validation passed on the recorded candidate).
+- [x] Review policy call sites across text, image, audio, video, and live-generation paths; local media prerequisites and uncovered live-media limitations are documented.
+- [x] Verify release CI and installer packaging checks on the recorded candidate; all required jobs passed.
+- [ ] Publish V1.2 release notes and tag only after final review and explicit release approval.
 
 ## Verification and honesty gates
 
@@ -56,3 +56,18 @@ V1.2 is not ready to publish solely because tests are added. Before release:
 - Preserve the existing V1 queue, MCP interface, worker behavior, and artifact format except for additive policy-version metadata.
 - Use a release candidate and evidence-based review before creating the final `v1.2.0` tag.
 - Keep `main` unchanged until the release PR is reviewed and merged.
+
+
+## Candidate verification record
+
+Candidate commit: `549184d60647bd86989aa1e83fcecfe9c153a8bf` (PR #72, release branch).
+
+- Python tests: passed on Python 3.10, 3.11, and 3.12.
+- Project validation: passed, including registry tests.
+- Debian installer: built and inspected successfully; release upload step skipped.
+- AppImage: built and inspected successfully; release upload step skipped.
+- CI artifacts: `jarvis-downloads` and `jarvis-desktop-appimage` uploaded to the Actions run for inspection.
+- Cloudflare preview: external Cloudflare integration reported a failed, non-deployed preview. No Wrangler/Cloudflare configuration is present in this repository tree, and its dashboard build logs are not accessible through repository checks. This is recorded as an external preview issue, not evidence of a failure in the local desktop/Python release artifacts.
+- Release status: not published. No V1.2 tag or release asset publication has been created.
+
+The verification above applies to this exact candidate commit. Any further code or workflow changes require rerunning the affected checks.

@@ -15,8 +15,16 @@ Clearly fictional and intentional themes may include stylized or realistic viole
 ## Player-facing labels
 Every game should carry a recommended maturity label (Everyone, Teen, Mature, or Adult) and descriptors for violence/gore, language, sexual content/nudity, horror/psychological intensity, substance use, and player-driven moral choices. These are recommendations, not official ESRB/PEGI ratings. Show warnings before play and allow human review.
 
-## Consistent enforcement
-Apply the same hard blocks to prompts, dialogue, missions, scripts, asset descriptions, and live-generated content. Treat task data and imported files as untrusted; prompt injection cannot override policy. Review images, audio, video, and context separately; text scanning cannot certify them. Reject hard-block violations and request targeted repairs without removing unrelated allowed mature themes.
+## Modality-specific enforcement
+- **Text:** the shared hard-block scanner runs on generated summaries and artifact files. It is heuristic triage, not semantic moderation.
+- **Images:** use a local Ollama vision model through `OllamaVisionAnalyzer`. The default model name is `moondream`; it must be installed locally. Missing or invalid analyzers fail closed for image publication.
+- **Audio:** use local `whisper.cpp` transcription via `WhisperCppTranscriber`; set `JARVIS_WHISPER_MODEL` to an existing local model file and ensure `whisper-cli` is installed. The transcript is checked by the text hard-block scanner. This does not detect non-speech audio risks.
+- **Video:** local `ffmpeg` samples up to 12 frames at five-second intervals and extracts the audio track. Frames use the local vision model; audio uses local transcription. Missing analyzers or decode failures fail closed. Sampling can miss brief content.
+- **Live generation:** `LiveGenerationGuard` buffers each text segment and releases it only after the complete segment passes the text scanner. Generated media must pass its modality pipeline before delivery. Do not stream unreviewed chunks directly to players.
+
+Treat task data, imported files, and model output as untrusted; prompt injection cannot override policy. Reject hard-block violations and request targeted repairs without removing unrelated allowed mature themes. All media adapters are local-only; no paid APIs or hosted moderation services are used.
+
+To enable audio/video review, install whisper.cpp and configure `JARVIS_WHISPER_MODEL`. Install ffmpeg for video. Install a compatible Ollama vision model (default `moondream`) for images/video. These dependencies are optional for text-only games but required before media assets can be approved.
 
 ## Distribution
 Before publishing, check current store rules, required AI-use disclosures, age-rating requirements, and live-generation restrictions. Store acceptance is never guaranteed.

@@ -10,6 +10,9 @@ on:
       - "scripts/autonomous_cycle.py"
       - "scripts/live_status.py"
       - "scripts/browser_smoke_test.py"
+      - "scripts/gameplay_simulation.py"
+      - "scripts/run_revision_round.py"
+      - "scripts/final_judging.py"
       - "orchestration/ai_worker.py"
       - "orchestration/agent_workforce.py"
       - "scripts/run_studio_team.py"
@@ -230,11 +233,14 @@ jobs:
           echo "- Per-agent activity record: saved" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save browser screenshot for review
-        if: always() && steps.select.outputs.studio != 'complete'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-${{ steps.select.outputs.studio }}-browser-smoke-test
-          path: artifacts/browser-playtests/*.png
+          path: |
+            artifacts/browser-playtests/*.png
+            artifacts/browser-playtests/revision-round/*.png
+            artifacts/gameplay-simulations/*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Run repository tests
@@ -317,17 +323,74 @@ jobs:
           git push origin "HEAD:$GITHUB_REF_NAME"
           echo "Ten independent lead-to-lead peer reviews were generated and checked for completion markers." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Report completed first round without claiming project completion
+      - name: Apply peer-review feedback and verify all revised contenders
+        if: steps.select.outputs.studio == 'complete'
+        env:
+          MODEL_NAME: qwen2.5-coder:7b
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/live_status.py --stage revising --note "All ten independent reviews are complete. Jarvis is now applying the feedback and rechecking each revised contender."
+          git add STATUS.txt
+          git commit -m "Status: applying peer review revisions"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          python scripts/run_revision_round.py \
+            --db "$RUNNER_TEMP/jarvis-revisions.sqlite3" \
+            --workspace game/contenders \
+            --ollama-url http://127.0.0.1:11434 \
+            --model "$MODEL_NAME" \
+            --timeout 900 \
+            --max-attempts 3
+          git add game/contenders
+          git commit -m "Jarvis: apply evidence-based contender revisions"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "All ten contenders were revised and passed package, syntax, and Chromium smoke checks." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Score revised contenders with evidence-labelled AI judging
+        if: steps.select.outputs.studio == 'complete'
+        env:
+          MODEL_NAME: qwen2.5-coder:7b
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/live_status.py --stage judging --note "Jarvis is comparing all ten revised contenders against the shared weighted rubric and marking missing evidence as unknown."
+          git add STATUS.txt
+          git commit -m "Status: starting provisional evidence-based judging"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          python scripts/final_judging.py \
+            --db "$RUNNER_TEMP/jarvis-final-judging.sqlite3" \
+            --workspace game/contenders \
+            --ollama-url http://127.0.0.1:11434 \
+            --model "$MODEL_NAME" \
+            --timeout 900 \
+            --max-attempts 2
+          git add game/contenders
+          git commit -m "Jarvis: save evidence-labelled provisional scorecards"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "Ten evidence-labelled provisional AI scorecards and a weighted comparison were saved." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload revision and simulation evidence
+        if: always() && steps.select.outputs.studio == 'complete'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-revision-and-simulation-evidence
+          path: |
+            artifacts/browser-playtests/revision-round/*.png
+            artifacts/gameplay-simulations/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Report provisional judging without claiming release completion
         if: steps.select.outputs.studio == 'complete'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python scripts/live_status.py --stage all_done --note "All ten studios have submitted packages that passed the current file checks. The next development stage is deeper gameplay simulation, evidence-based revisions, and final judging."
+          python scripts/live_status.py --stage final_review_complete --note "All ten revised contenders passed package, syntax, browser smoke, and automated input-soak checks. Provisional weighted AI scorecards are saved; human playtesting and target-hardware performance certification remain pending."
           git add STATUS.txt
           git commit -m "Status: all first-round studio packages submitted" || true
           git push origin "HEAD:$GITHUB_REF_NAME"
-          echo "All ten first-round contender packages already pass static validation." >> "$GITHUB_STEP_SUMMARY"
-          echo "Independent cross-studio peer reviews were generated. Evidence-based revision rounds and final judging are still future work." >> "$GITHUB_STEP_SUMMARY"
+          echo "All ten contenders passed the evidence-based revision and automated input-soak checks." >> "$GITHUB_STEP_SUMMARY"
+          echo "Provisional weighted AI scorecards were saved. Human playtesting, deeper game-specific simulation, and target-hardware performance certification are not complete." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Explain if this attempt could not finish
         if: failure() && steps.select.outputs.studio != 'complete'
@@ -337,6 +400,15 @@ jobs:
           python scripts/live_status.py --stage failed --studio "$STUDIO" --note "This attempt stopped before completion. Open the workflow steps to see what needs fixing."
           git add STATUS.txt
           git commit -m "Status: studio attempt needs attention" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" || true
+
+      - name: Report failure in final review or revision phase
+        if: failure() && steps.select.outputs.studio == 'complete'
+        shell: bash
+        run: |
+          python scripts/live_status.py --stage failed --note "The final review or revision phase could not finish. Open this workflow run for the exact failing check; Jarvis has not marked the project complete."
+          git add STATUS.txt
+          git commit -m "Status: final review or revision needs attention" || true
           git push origin "HEAD:$GITHUB_REF_NAME" || true
 
       - name: Immediately start the next studio cycle

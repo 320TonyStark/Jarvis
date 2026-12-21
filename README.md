@@ -76,10 +76,13 @@ The workflow remains bounded by GitHub Actions runner time and free-plan usage. 
 - [x] Free-first local Ollama worker committed; runs on a GitHub-hosted runner.
 - [x] Four specialist tasks and one studio-lead synthesis are wired into each studio cycle.
 - [x] Ten independent lead-to-lead peer reviews are wired after the first round.
+- [x] Peer-review and team-lead feedback is applied through a bounded revision round with package, JavaScript, Chromium, and repeatable browser-input checks.
+- [x] Evidence-labelled provisional AI scorecards and weighted comparisons are generated without treating missing human or hardware evidence as verified.
 - [x] Per-agent activity snapshots are recorded during worker execution.
 - [x] Evidence-driven game factory competition plan documented.
 - [ ] Game engine/project source integrated.
 - [ ] Playable vertical slice built and tested.
+- [ ] Human playtests, deeper game-specific simulation, and final human comparative judging completed.
 - [ ] Performance baseline measured on declared hardware.
 
 See [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [orchestration/README.md](orchestration/README.md).

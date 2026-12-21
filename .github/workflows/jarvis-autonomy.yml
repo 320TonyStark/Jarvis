@@ -11,6 +11,7 @@ on:
       - "scripts/validate_contender.py"
       - "scripts/autonomous_cycle.py"
       - "scripts/live_status.py"
+      - "scripts/browser_smoke_test.py"
       - "orchestration/ai_worker.py"
 
 permissions:

@@ -38,6 +38,21 @@ class RevisionRoundTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "symbolic-link"):
                 build_revision_payload("art", folder, 1)
 
+    def test_revision_rejects_symlinked_source_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            folder = root / "art"
+            folder.mkdir()
+            outside = root / "private.md"
+            outside.write_text("PRIVATE MATERIAL", encoding="utf-8")
+            (folder / "CONCEPT.md").symlink_to(outside)
+            (folder / "PEER_REVIEW.md").write_text(
+                "REVIEW STATUS: COMPLETED\nEvidence-based review.",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "symbolic-link"):
+                build_revision_payload("art", folder, 1)
+
     def test_revision_requires_completed_peer_review(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp) / "art"

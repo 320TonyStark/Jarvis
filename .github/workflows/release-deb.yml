@@ -66,10 +66,17 @@ jobs:
           test -f /tmp/jarvis-package-check/usr/lib/jarvis/desktop/server.py
           test -f /tmp/jarvis-package-check/usr/lib/jarvis/intelligence/content_policy.py
           test -f /tmp/jarvis-package-check/usr/lib/jarvis/intelligence/master_brain.py
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/shared-memory/DECISIONS.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/shared-memory/INTERFACES.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/shared-memory/LESSONS.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/README.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/ENGINE_DECISION.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/GAME_FACTORY_PLAN.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/AI_GAME_FACTORY_CONTENT_POLICY.md
           test -f /tmp/jarvis-package-check/usr/share/applications/jarvis.desktop
           test -s dist/Jarvis.html
           python3 -m compileall -q /tmp/jarvis-package-check/usr/lib/jarvis/desktop /tmp/jarvis-package-check/usr/lib/jarvis/orchestration /tmp/jarvis-package-check/usr/lib/jarvis/intelligence
-          PYTHONPATH=/tmp/jarvis-package-check/usr/lib/jarvis python3 -c 'import desktop.server; import intelligence.master_brain; import orchestration.ai_worker'
+          PYTHONPATH=/tmp/jarvis-package-check/usr/lib/jarvis APP_ROOT=/tmp/jarvis-package-check/usr/lib/jarvis python3 -c 'import os; from pathlib import Path; import desktop.server; import intelligence.master_brain; import orchestration.ai_worker; from orchestration.ai_worker import DEFAULT_PROJECT_CONTEXT_FILES, load_project_context; from intelligence.memory import retrieve_project_memory; root = Path(os.environ["APP_ROOT"]); assert len(load_project_context(list(DEFAULT_PROJECT_CONTEXT_FILES), root)) == len(DEFAULT_PROJECT_CONTEXT_FILES); assert retrieve_project_memory("task lease cancellation artifact publication", root)'
       - name: Install and launch Debian package
         shell: bash
         run: |

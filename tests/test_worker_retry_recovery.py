@@ -70,7 +70,7 @@ class WorkerRetryRecoveryTests(unittest.TestCase):
         ))
         next_task = self.queue.enqueue(
             "Second task after an inference timeout",
-            {"team_id": "performance"},
+            {"team_id": "performance", "required_deliverables": ["RECOVERY.md"]},
         )
 
         class SuccessfulBackend:

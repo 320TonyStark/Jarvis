@@ -79,7 +79,7 @@ class V1AcceptanceTests(unittest.TestCase):
         mocked_run.return_value = subprocess.CompletedProcess(
             args=["python", "-m", "orchestration.mcp_server"],
             returncode=0,
-            stdout="".join(json.dumps(item) + "\\n" for item in responses),
+            stdout="".join(json.dumps(item) + "\n" for item in responses),
             stderr="",
         )
         with tempfile.TemporaryDirectory() as temporary:

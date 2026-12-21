@@ -68,12 +68,12 @@ def run_simulation(studio: str, root: str | Path = "game/contenders",
             page.on("pageerror", lambda error: errors.append("Page error: " + str(error)[:300]))
             page.on("console", lambda message: errors.append("Console error: " + message.text[:300])
                      if message.type == "error" else None)
-            page.add_init_script("""() => {
+            page.add_init_script("""(() => {
                 window.__jarvisInputCount = 0;
                 for (const type of ['keydown','keyup','pointerdown','pointerup','click']) {
                     window.addEventListener(type, () => window.__jarvisInputCount++, true);
                 }
-            }""")
+            })();""")
             response = page.goto(
                 f"http://127.0.0.1:{server.server_port}/index.html",
                 wait_until="networkidle", timeout=30000,

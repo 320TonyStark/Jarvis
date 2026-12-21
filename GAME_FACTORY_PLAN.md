@@ -120,7 +120,7 @@ Every result must include status, summary, changed paths (if any), tests actuall
 
 1. **Engine and version:** not yet selected or integrated.
 2. **Target hardware/platform:** must be declared before performance results can be meaningful.
-3. **Runnable worker execution:** local Ollama worker exists, but actual concurrency, isolation, and code-editing permissions need to be validated.
+3. **Runnable worker execution:** the bounded local Ollama worker, specialist teams, peer reviews, review-driven revisions, browser input simulations, and provisional scorecards are wired into the workflow. These are separate queued tasks handled sequentially by the same local model, not 500 parallel model instances.
 4. **MCP availability:** the local stdio bridge is a separate local integration and is not automatically connected to this ChatGPT session.
 5. **Game source:** no playable game project is currently integrated under `game/`.
 
@@ -132,9 +132,9 @@ Do not fabricate these decisions. Resolve engine and reference hardware before b
 2. Add lease renewal, cancellation, structured task validation, and audit events to the queue.
 3. Add a sandboxed worker adapter with explicit read/write path allowlists and bounded command execution.
 4. Establish a small end-to-end team that can create a branch, implement a tiny change, run tests, and return evidence for review.
-5. Run the proposal competition in bounded batches.
-6. Select the engine and reference hardware from documented trade-offs.
-7. Build and benchmark the first playable vertical slice.
+5. Complete the ten first-round submissions, backfill specialist teams where early submissions predate team activation, then run peer reviews, review-driven revisions, browser input simulations, and provisional AI judging.
+6. Human-review the scorecards and choose the production engine and reference hardware from documented trade-offs.
+7. Build, manually playtest, and benchmark the first production vertical slice on declared hardware.
 
 ## Definition of done
 

@@ -216,8 +216,8 @@ class WorkerTests(unittest.TestCase):
                 "repair_feedback": "Artifact content failed the age-appropriate content gate: src/main.js",
             },
         })
-        self.assertIn("redesign the affected file", prompt)
-        self.assertIn("safe mechanic", prompt)
+        self.assertIn("Redesign the affected file", prompt)
+        self.assertIn("safe, non-violent mechanic", prompt)
         self.assertIn("required_deliverables", prompt)
 
     def test_artifact_parser_rejects_path_traversal(self):

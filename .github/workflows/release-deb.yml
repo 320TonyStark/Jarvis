@@ -11,6 +11,11 @@ on:
       - "Jarvis.html"
       - ".github/workflows/release-deb.yml"
   push:
+    branches:
+      - main
+    paths:
+      - "Jarvis.html"
+      - ".github/workflows/release-deb.yml"
     tags:
       - "v*"
   workflow_dispatch:
@@ -64,10 +69,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Publish installer and HTML page to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          tag_name: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v1.0.0' }}
           target_commitish: main
           generate_release_notes: false
           files: |

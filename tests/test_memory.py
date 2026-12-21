@@ -53,6 +53,17 @@ class ProjectMemoryTests(unittest.TestCase):
             "",
         )
 
+    def test_memory_retrieval_works_without_descriptor_relative_open_support(self):
+        from unittest.mock import patch
+
+        (self.root / "shared-memory" / "DECISIONS.md").write_text(
+            "# Worker memory\n\nWorkers must retrieve curated shared memory.",
+            encoding="utf-8",
+        )
+        with patch("intelligence.memory.os.supports_dir_fd", set()):
+            result = retrieve_project_memory("curated shared memory", project_root=self.root)
+        self.assertIn("curated shared memory", result)
+
     def test_memory_file_symlink_swap_between_check_and_open_is_rejected(self):
         import os
         from unittest.mock import patch

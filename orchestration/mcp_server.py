@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from typing import Any
 
@@ -29,7 +30,20 @@ class MCPProtocolError(ValueError):
 
 
 def _json_text(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
+
+
+def _finite_float(value: str) -> float:
+    """Parse a JSON number and reject overflow to non-standard Infinity."""
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("Non-finite JSON numbers are not permitted")
+    return number
+
+
+def _reject_json_constant(value: str) -> None:
+    """Reject JavaScript-style NaN/Infinity tokens, which JSON does not allow."""
+    raise ValueError(f"Invalid JSON numeric constant: {value}")
 
 
 class JarvisMCPServer:
@@ -212,9 +226,11 @@ def serve(server: JarvisMCPServer, stdin: Any = sys.stdin, stdout: Any = sys.std
         try:
             if isinstance(raw, bytes):
                 raw = raw.decode("utf-8")
-            message = json.loads(raw)
+            message = json.loads(
+                raw, parse_float=_finite_float, parse_constant=_reject_json_constant
+            )
             response = server.handle(message)
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
             response = server._error(None, -32700, "Parse error")
         if response is not None:
             print(_json_text(response), file=stdout, flush=True)

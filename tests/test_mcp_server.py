@@ -145,6 +145,29 @@ class MCPServerTests(unittest.TestCase):
         }))
         self.assertTrue(self.server.initialized)
 
+
+    def test_stdio_rejects_non_finite_json_numbers_without_queueing_tasks(self):
+        incoming = "\n".join([
+            '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"submit_task","arguments":{"title":"NaN payload","payload":{"value":NaN}}}}',
+            '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"submit_task","arguments":{"title":"Overflow payload","payload":{"value":1e999}}}}',
+            "",
+        ])
+        output = io.StringIO()
+        self.assertEqual(serve(self.server, io.StringIO(incoming), output), 0)
+        responses = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual(len(responses), 2)
+        self.assertTrue(all(item["error"]["code"] == -32700 for item in responses))
+        self.assertEqual(self.queue.list_tasks(), [])
+
+    def test_tool_payload_serializer_rejects_non_finite_numbers(self):
+        response = self.request("tools/call", {
+            "name": "submit_task",
+            "arguments": {"title": "Invalid number", "payload": {"value": float("nan")}},
+        })
+        self.assertTrue(response["result"]["isError"])
+        self.assertIn("Out of range float values", response["result"]["content"][0]["text"])
+        self.assertEqual(self.queue.list_tasks(), [])
+
     def test_stdio_transport_reads_and_writes_json_lines(self):
         incoming = "\n".join([
             json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",

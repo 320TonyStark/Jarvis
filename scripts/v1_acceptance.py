@@ -55,7 +55,7 @@ def mcp_tool(database: Path, name: str, arguments: dict[str, Any]) -> dict[str, 
             raise RuntimeError("MCP server emitted non-JSON output") from exc
         if "id" in item:
             responses.append(item)
-    if len(responses) != 2 or "error" in responses[-1]:
+    if len(responses) != 3 or any("error" in item for item in responses):
         raise RuntimeError(
             "MCP request failed: " + json.dumps(responses[-1:] or completed.stderr[-500:])
         )

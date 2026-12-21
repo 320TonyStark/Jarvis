@@ -15,7 +15,9 @@ class FakeResponse:
         self.payload = payload
     def __enter__(self): return self
     def __exit__(self, *args): return False
-    def read(self): return json.dumps(self.payload).encode("utf-8")
+    def read(self, size=-1):
+        raw = json.dumps(self.payload).encode("utf-8")
+        return raw if size < 0 else raw[:size]
 
 
 class WorkerTests(unittest.TestCase):

@@ -27,6 +27,13 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}.welcome{text-align:
 .note{margin:12px 2px 0;color:var(--muted);font-size:11px;text-align:center}
 @media(max-width:600px){.shell{padding:14px 12px}.msg{max-width:94%}.welcome h2{font-size:22px}.status{max-width:150px}}
 
+
+.suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px auto 14px;max-width:720px}
+.suggestion{background:#111d2b;border:1px solid #2e4b63;color:#c9eaff;border-radius:999px;padding:9px 13px;font:inherit;font-size:12px;cursor:pointer;transition:background .15s,border-color .15s}
+.suggestion:hover{background:#18354a;border-color:#68c7ff}
+.suggestion:focus-visible,.mode-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:600px){.suggestions{display:grid;grid-template-columns:1fr}.suggestion{width:100%}}
+
 [hidden]{display:none!important}
 .mode-switch{display:flex;gap:8px;margin:18px 0 4px}
 .mode-switch button{background:#121925;border:1px solid #293649;color:#94a4b8;border-radius:10px;padding:9px 15px;font:inherit;cursor:pointer}
@@ -53,20 +60,40 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}.welcome{text-align:
 <div class="shell">
 <header><div class="brand"><div class="orb">✧</div><div><h1>JARVIS</h1><div class="sub">PRIVATE, IN-BROWSER AI</div></div></div><div style="display:flex;align-items:center;gap:12px"><button id="install-app" class="action" type="button" hidden>Add Jarvis</button><div class="status"><span class="dot" id="dot"></span><span id="status">Starting up…</span></div></div></header>
 <main>
-<div class="mode-switch"><button id="assistant-tab" class="active" type="button">Assistant</button><button id="production-tab" type="button">Production workshop</button></div>
+<div class="mode-switch"><button id="assistant-tab" class="active" type="button">Assistant</button><button id="production-tab" type="button">About Jarvis</button></div>
 <section id="assistant-content">
-<div class="welcome" id="welcome"><h2>Good to see you.</h2><p>Jarvis runs its AI model right inside this browser. No Ollama, Linux Terminal, server, or paid AI account is needed.</p><div class="progress-wrap" id="progress-wrap"><div class="progress" id="progress"></div></div><p id="progress-label" aria-live="polite" style="font-size:12px;margin-top:8px;color:var(--muted)">Checking browser support…</p></div>
+<div class="welcome" id="welcome">
+<h2>Good to see you.</h2>
+<p>Meet Jarvis: a private AI assistant that runs its language model directly in your browser.</p>
+<div class="suggestions" aria-label="Try a sample prompt">
+<button class="suggestion" type="button" data-prompt="Explain how an AI model can run privately on my own device.">How does local AI work?</button>
+<button class="suggestion" type="button" data-prompt="Help me plan a creative video game project, starting with a strong original idea.">Plan a game project</button>
+<button class="suggestion" type="button" data-prompt="Teach me an interesting science concept in a clear, memorable way.">Teach me something</button>
+</div>
+<div class="progress-wrap" id="progress-wrap"><div class="progress" id="progress"></div></div>
+<p id="progress-label" aria-live="polite" style="font-size:12px;margin-top:8px;color:var(--muted)">Checking browser support…</p>
+</div>
 <div id="messages" aria-live="polite"></div>
 <div class="composer"><textarea id="prompt" placeholder="Message Jarvis…" rows="2" disabled></textarea><button id="send" disabled>Send</button></div>
 <div class="tools"><span id="model-label">On-device model · downloads once</span><button id="clear">Clear conversation</button></div>
 <div class="panel"><strong>First launch:</strong> Jarvis downloads its small AI model the first time you open it. This needs internet and may take a few minutes. The model is then cached by your browser. After it loads, prompts are processed locally on your device. Your chat messages are not sent to an AI server.</div>
 </section>
 <section id="production-content" hidden>
-  <div class="production"><h2>Jarvis production workshop</h2><p>Connect this browser to the real Jarvis backend to use its persistent SQLite queue and ten game-production studios.</p><div class="backend-status" id="backend-status">Checking for the local Jarvis service…</div></div>
-  <div class="production"><h2>Give Jarvis a task</h2><p>Queue an assignment for the local AI worker. Completed work is saved as validated project artifacts.</p><form id="backend-task-form"><input id="backend-task-title" maxlength="200" required placeholder="Describe what Jarvis should work on…"><button id="backend-task-submit" type="submit" disabled>Queue task</button></form><div class="backend-status" id="backend-task-status" aria-live="polite"></div></div>
-  <div class="production"><h2>Activate the game studios</h2><p>Start one studio or queue all ten independent first-round contender assignments. A single local worker processes them sequentially.</p><form id="backend-studio-form"><select id="backend-studio"><option value="direction">Direction</option><option value="engineering">Engineering</option><option value="worldbuilding">Worldbuilding</option><option value="art">Art</option><option value="gameplay">Gameplay</option><option value="ai">AI</option><option value="audio">Audio</option><option value="economy">Economy</option><option value="qa">QA</option><option value="performance">Performance</option></select><button class="secondary" id="backend-one-studio" type="submit" disabled>Queue selected</button><button id="backend-all-studios" type="button" disabled>Queue all 10 studios</button></form><div class="backend-status" id="backend-studio-status" aria-live="polite"></div><div class="studio-grid" id="backend-studio-grid"><p class="hint">Connect to Jarvis to see live studio status.</p></div></div>
-  <div class="production"><h2>Recent queue activity</h2><div id="backend-task-list" class="hint">No connection yet.</div></div>
-  <p class="note">This page uses the actual Jarvis backend only when served by the local Jarvis application. Opening the downloaded HTML directly still provides browser-local chat, but cannot start local Python workers by itself.</p>
+  <div class="production">
+    <h2>Built to run on your device</h2>
+    <p>Jarvis is a local-first AI project. This beta brings the assistant to Chrome as an installable app, without a paid AI account or a command-line setup.</p>
+  </div>
+  <div class="studio-grid">
+    <article class="studio-card"><b>Private inference</b><p>Your prompts are processed by the model inside the browser, on this device.</p></article>
+    <article class="studio-card"><b>Installable app</b><p>Add Jarvis from Chrome and launch it from your Chromebook app launcher.</p></article>
+    <article class="studio-card"><b>WebGPU engine</b><p>Uses Chrome's graphics compute support to run a compact language model locally.</p></article>
+    <article class="studio-card"><b>No paid AI API</b><p>The first launch downloads the model and engine. The assistant does not send your prompts to a hosted inference API.</p></article>
+  </div>
+  <div class="production">
+    <h2>What comes next</h2>
+    <p>The full Jarvis desktop backend is a separate part of the project. Its persistent task queue, MCP bridge, background worker, and game-production studios are not included in this browser beta yet. They are not presented here as working features.</p>
+    <p><strong>Current milestone:</strong> prove the no-Terminal Chromebook experience, validate local inference, and gather real device feedback before expanding the product.</p>
+  </div>
 </section>
 </main>
 <div class="note">Jarvis · Browser-native AI · WebGPU acceleration · No Ollama required</div>
@@ -133,85 +160,22 @@ $('send').addEventListener('click',send);
 $('prompt').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}});
 $('clear').addEventListener('click',()=>{history.length=0;$('messages').replaceChildren();$('welcome').hidden=false;setStatus(ready?'Jarvis is ready':'Starting up…',ready)});
 
-const backend={base:location.origin,token:"",connected:false,busy:false};
-function backendApi(path,options={}){
-  if(!backend.token)throw new Error("Open this page from the running Jarvis local app to connect its worker.");
-  return fetch(backend.base+path,{...options,headers:{"Authorization":"Bearer "+backend.token,"Content-Type":"application/json",...(options.headers||{})}}).then(async response=>{
-    const data=await response.json().catch(()=>({error:"Invalid server response"}));
-    if(!response.ok)throw new Error(data.detail||data.error||"Request failed ("+response.status+")");
-    return data;
-  });
-}
 function showMode(mode){
-  const production=mode==="production";
-  $("assistant-content").hidden=production;$("production-content").hidden=!production;
-  $("assistant-tab").classList.toggle("active",!production);$("production-tab").classList.toggle("active",production);
-  if(production)refreshBackend();
+  const about=mode==="about";
+  $("assistant-content").hidden=about;
+  $("production-content").hidden=!about;
+  $("assistant-tab").classList.toggle("active",!about);
+  $("production-tab").classList.toggle("active",about);
 }
 $("assistant-tab").addEventListener("click",()=>showMode("assistant"));
-$("production-tab").addEventListener("click",()=>showMode("production"));
-async function connectBackend(){
-  if(location.protocol==="file:"){$("backend-status").textContent="Standalone file mode: browser chat works locally, but the Python worker and project queue require the Jarvis local app.";return}
-  try{
-    const config=await fetch("/app-config",{cache:"no-store"});
-    if(!config.ok)throw new Error("No Jarvis app configuration found at this address.");
-    const value=await config.json();
-    if(typeof value.token!=="string"||value.token.length<32)throw new Error("The local app token is invalid.");
-    backend.token=value.token;await backendApi("/v1/health");backend.connected=true;
-    ["backend-task-submit","backend-one-studio","backend-all-studios"].forEach(id=>$(id).disabled=false);
-    $("backend-status").textContent="Connected to the real Jarvis local queue and worker.";await refreshBackend();
-  }catch(error){backend.connected=false;$("backend-status").textContent="Backend not connected: "+error.message+" Open http://127.0.0.1:8765/Jarvis.html while Jarvis Desktop is running."}
-}
-function renderBackendTasks(items){
-  const host=$("backend-task-list");
-  if(!items.length){host.textContent="No tasks have been queued yet.";return}
-  host.replaceChildren();
-  items.slice().reverse().slice(0,12).forEach(item=>{
-    const row=document.createElement("div");row.className="studio-card";
-    const title=document.createElement("b");title.textContent=item.title;
-    const state=document.createElement("small");state.textContent=" · "+item.status+" · "+item.task_id;
-    row.append(title,state);
-    if(item.result&&item.result.summary){const summary=document.createElement("p");summary.textContent=item.result.summary;row.append(summary)}
-    if(item.result&&Array.isArray(item.result.artifact_paths)){const files=document.createElement("p");files.textContent="Artifacts: "+item.result.artifact_paths.join(", ");row.append(files)}
-    if(item.error){const error=document.createElement("p");error.textContent="Error: "+item.error;row.append(error)}
-    host.append(row);
+$("production-tab").addEventListener("click",()=>showMode("about"));
+document.querySelectorAll("[data-prompt]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    $("prompt").value=button.dataset.prompt;
+    $("prompt").focus();
+    if(ready) send();
   });
-}
-async function refreshBackend(){
-  if(!backend.connected)return;
-  try{
-    const [workforce,tasks]=await Promise.all([backendApi("/v1/workforce"),backendApi("/v1/tasks?limit=100")]);
-    const grid=$("backend-studio-grid");grid.replaceChildren();
-    workforce.studios.forEach(studio=>{
-      const card=document.createElement("article");card.className="studio-card";
-      const header=document.createElement("header");const name=document.createElement("b");name.textContent=studio.studio;
-      const status=document.createElement("small");status.textContent=studio.status;header.append(name,status);card.append(header);
-      if(studio.result?.summary){const summary=document.createElement("p");summary.textContent=studio.result.summary;card.append(summary)}
-      if(studio.result?.artifact_paths?.length){const files=document.createElement("small");files.textContent="Files: "+studio.result.artifact_paths.join(", ");card.append(files)}
-      if(studio.error){const error=document.createElement("p");error.textContent=studio.error;card.append(error)}
-      grid.append(card);
-    });
-    renderBackendTasks(tasks.tasks||[]);
-  }catch(error){$("backend-status").textContent="Connection lost: "+error.message;backend.connected=false}
-}
-$("backend-task-form").addEventListener("submit",async event=>{
-  event.preventDefault();const input=$("backend-task-title"),button=$("backend-task-submit");
-  if(!input.value.trim()||backend.busy)return;backend.busy=true;button.disabled=true;
-  try{await backendApi("/v1/tasks",{method:"POST",body:JSON.stringify({title:input.value.trim()})});input.value="";$("backend-task-status").textContent="Task queued successfully.";await refreshBackend()}
-  catch(error){$("backend-task-status").textContent=error.message}
-  finally{backend.busy=false;button.disabled=false}
 });
-$("backend-studio-form").addEventListener("submit",async event=>{event.preventDefault();await queueStudios($("backend-studio").value)});
-$("backend-all-studios").addEventListener("click",()=>queueStudios(null));
-async function queueStudios(studio){
-  const buttons=[$("backend-one-studio"),$("backend-all-studios")];buttons.forEach(button=>button.disabled=true);
-  $("backend-studio-status").textContent=studio?"Queueing "+studio+"…":"Queueing all ten studios…";
-  try{const result=await backendApi("/v1/workforce/seed",{method:"POST",body:JSON.stringify(studio?{studio}:{})});$("backend-studio-status").textContent="Queued "+result.scheduled_studio_tasks+" studio assignment(s). The local worker will process them in order.";await refreshBackend()}
-  catch(error){$("backend-studio-status").textContent=error.message}
-  finally{buttons.forEach(button=>button.disabled=false)}
-}
-
-connectBackend();
 initialize();
 setInterval(refreshBackend,5000);
 </script>

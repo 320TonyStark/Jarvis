@@ -13,6 +13,9 @@ assert.ok(html.includes('name="viewport"'), "responsive viewport is configured")
 assert.ok(html.includes('rel="manifest"'), "PWA manifest is linked");
 assert.ok(html.includes("beforeinstallprompt"), "Chrome install prompt is wired");
 assert.ok(html.includes("navigator.gpu"), "WebGPU capability is checked");
+assert.ok(html.includes("About Jarvis"), "product overview tab is present");
+assert.ok(html.includes("data-prompt"), "guided demo prompts are present");
+assert.ok(!html.includes("refreshBackend") && !html.includes("connectBackend"), "browser-only beta has no dead backend polling");
 assert.equal(manifest.display, "standalone", "app launches in standalone mode");
 assert.ok(manifest.start_url && manifest.scope, "manifest has start URL and scope");
 for (const icon of manifest.icons ?? []) {

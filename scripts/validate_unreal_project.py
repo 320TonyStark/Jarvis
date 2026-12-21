@@ -19,6 +19,8 @@ REQUIRED = (
     "Source/EpicGame/Private/EpicGameCharacter.cpp",
     "Source/EpicGame/Public/EpicGameMode.h",
     "Source/EpicGame/Private/EpicGameMode.cpp",
+    "Source/EpicGame/Public/PrototypeInteractableActor.h",
+    "Source/EpicGame/Private/PrototypeInteractableActor.cpp",
 )
 
 def validate():
@@ -32,7 +34,7 @@ def validate():
 
     input_config = (PROJECT / "Config/DefaultInput.ini").read_text(encoding="utf-8")
     for required_binding in ('Key=W', 'Key=A', 'Key=S', 'Key=D', 'Key=MouseX',
-                             'Key=MouseY', 'Key=SpaceBar'):
+                             'Key=MouseY', 'Key=SpaceBar', 'Key=E'):
         assert required_binding in input_config, f"Missing input binding: {required_binding}"
 
     character = (PROJECT / "Source/EpicGame/Private/EpicGameCharacter.cpp").read_text(encoding="utf-8")
@@ -42,6 +44,11 @@ def validate():
     game_mode = (PROJECT / "Source/EpicGame/Private/EpicGameMode.cpp").read_text(encoding="utf-8")
     assert "DefaultPawnClass = AEpicGameCharacter::StaticClass()" in game_mode
     assert "SpawnActor<AStaticMeshActor>" in game_mode
+    assert "SpawnActor<APrototypeInteractableActor>" in game_mode
+
+    interactable = (PROJECT / "Source/EpicGame/Private/PrototypeInteractableActor.cpp").read_text(encoding="utf-8")
+    assert "Objective complete" in interactable
+    assert "LineTraceSingleByChannel" in character
     return True
 
 if __name__ == "__main__":

@@ -1,31 +1,33 @@
-JARVIS — LIVE STATUS
-====================
+JARVIS — CURRENT PROJECT STATUS
+================================
 
-LAST UPDATED: 2026-12-21 02:01:09 UTC
-CURRENT ACTIVITY: This attempt needs attention
-STUDIO: Gameplay
-ROUND 1 PROGRESS: [##########----------] 5/10 studios validated
+CURRENT PRIORITY
+Finish Jarvis itself. Game creation and game-contender automation are paused.
 
-Jarvis could not finish this step. The workflow record will show the technical details; this status explains the situation in plain English.
+IMPLEMENTED AND MERGED
+- SQLite task queue with atomic claims, leases, lease renewal, bounded retries, deduplication, and task results.
+- Local Ollama-backed worker with structured-output validation and bounded artifact persistence.
+- Ten-studio role registry containing 500 registered role definitions (not 500 active processes).
+- Specialist task scheduling, studio-lead synthesis, peer-review scheduling, and activity snapshots.
+- GitHub Actions validation and Python test workflows.
+- Queue reliability fix: expired workers can no longer settle tasks after their leases expire.
+- Jarvis-only structural validator.
 
-ESTIMATED TIME FOR THIS ACTIVITY: paused; no finish estimate until the problem is resolved
-Estimate note: these are broad planning ranges, not measured averages or a countdown. Model downloads, inference speed, runner availability, and repairs can change them.
+CURRENT AUTOMATION
+The former game-generation workflow is now manual-only and no longer starts automatically from repository pushes. The replacement workflow validates Jarvis infrastructure only.
 
-PRIORITY TIMELINE
-1. NOW — Resolve the recorded failure without hiding its diagnostic.
-2. NEXT — Retry the affected stage within its attempt limit.
-3. AFTER THAT — Build a production vertical slice and run deeper game-specific tests.
-4. RELEASE GATE — Human playtesting and target-hardware performance certification.
-Note: future stages are priorities, not claims that they are already running.
+IMPORTANT GAPS — JARVIS IS NOT FINISHED
+1. Integrate and verify the MCP bridge. The bridge file is not present on the repository's default branch at this revision, and MCP tools are not connected to this ChatGPT session.
+2. Prove task submission, worker execution, status retrieval, and result retrieval end to end through MCP.
+3. Provide durable task state across worker/coordinator restarts and across cloud workflow runs.
+4. Decide and verify a $0 deployment model. GitHub-hosted runners are temporary and have finite free quotas; they are not an always-on worker service.
+5. Enforce runtime permissions and approval gates, rather than only documenting them in configuration.
+6. Add cancellation, structured audit history, dead-letter handling, and operational monitoring.
+7. Add integration tests against the actual deployed MCP/worker setup and verify recovery after interruption.
+8. Verify the complete setup guide from a clean environment.
 
-LATEST UPDATE: This attempt stopped before completion. Open the workflow steps to see what needs fixing.
+COST POLICY
+No paid API, subscription, or paid hosting has been intentionally configured. This does not prove unlimited free cloud compute. Do not provision paid services or enable billing.
 
-WHAT THIS MEANS: Jarvis is working through one studio at a time. This report updates at important steps; GitHub Actions shows the live step currently running.
-
-WHAT HAS NOT BEEN PROVEN: The browser smoke test only checks that the page opens, is not blank, accepts basic input, and reports no browser errors. Peer reviews inspect submitted files but do not prove the game is fun, complete, bug-free, fully simulated, or human-playtested.
-
-COST: The workflow is designed for $0 operation using free GitHub-hosted runners and local model inference. No paid AI API is configured.
-
-TEAM NOTE: Each studio cycle activates four specialist identities and one lead as separate model tasks. The other registered identities are not all running simultaneously; this is a bounded, sequential workforce, not 500 parallel agents.
-
-NEXT: A failed contender check triggers a diagnose-and-repair attempt. After a successful studio run, GitHub Actions immediately starts the next studio. Repeated failures are recorded rather than hidden.
+COMPLETION RULE
+Jarvis must not be called finished until the core workflows above have passed repeatable integration tests and the $0 deployment limitations are documented and accepted. No overall completion percentage is currently justified.

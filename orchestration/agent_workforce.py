@@ -15,10 +15,10 @@ from typing import Any
 
 try:
     from .local_queue import LocalTaskQueue
-    from .workspace_safety import read_workspace_text
+    from .workspace_safety import read_workspace_text, write_workspace_text
 except ImportError:
     from local_queue import LocalTaskQueue
-    from workspace_safety import read_workspace_text
+    from workspace_safety import read_workspace_text, write_workspace_text
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REGISTRY = ROOT / "agents" / "registry" / "agents.json"
@@ -197,13 +197,21 @@ def activity_snapshot(queue: LocalTaskQueue) -> dict[str, Any]:
     }
 
 
-def write_activity_snapshot(queue: LocalTaskQueue, path: str | Path,
-                            active_agent: str | None = None) -> dict[str, Any]:
+def write_activity_snapshot(
+    queue: LocalTaskQueue,
+    path: str | Path,
+    active_agent: str | None = None,
+    workspace_root: str | Path | None = None,
+) -> dict[str, Any]:
     snapshot = activity_snapshot(queue)
     snapshot["currently_processing_agent"] = active_agent
     snapshot["updated_at_utc"] = __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc).isoformat()
     target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(snapshot, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    root = Path(workspace_root).resolve() if workspace_root is not None else target.parent.resolve()
+    try:
+        relative = target.relative_to(root).as_posix() if workspace_root is not None else target.name
+    except ValueError as exc:
+        raise ValueError("Workforce status path must remain inside its workspace") from exc
+    write_workspace_text(root, relative, json.dumps(snapshot, indent=2, sort_keys=True) + "\n")
     return snapshot

@@ -1,8 +1,12 @@
 name: Deploy Jarvis V1.2 browser beta
 on:
-  push:
+  pull_request:
     branches:
-      - beta/jarvis-v1.2-human-test
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
     paths:
       - "site/**"
       - ".github/workflows/pages-beta.yml"

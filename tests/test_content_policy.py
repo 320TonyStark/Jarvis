@@ -19,6 +19,11 @@ class ContentPolicyTests(unittest.TestCase):
         self.assertTrue(result["descriptors"]["violence_gore"])
         self.assertTrue(result["descriptors"]["substance_use"])
 
+    def test_adult_signal_gets_adult_recommendation(self):
+        result = classify_content("A fictional adult game with sexual content")
+        self.assertEqual(result["recommended_rating"], "Adult")
+        self.assertTrue(result["descriptors"]["sexual_content_nudity"])
+
     def test_hard_block_categories_are_detected(self):
         samples = [
             ("sexual content involving a minor character", "sexual_content_involving_minors"),
@@ -31,7 +36,7 @@ class ContentPolicyTests(unittest.TestCase):
                 self.assertEqual(hard_block_reason(text), expected)
 
     def test_teen_profile_rejects_graphic_violence_and_sexual_content(self):
-        for text in ("A game with combat", "A game with sexual content"):
+        for text in ("A game with combat", "A game with sexual content", "A game with alcohol use"):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 enforce_runtime_profile(text)
 
@@ -59,6 +64,7 @@ class ContentPolicyTests(unittest.TestCase):
             rating = json.loads(rating_path.read_text(encoding="utf-8"))
             self.assertEqual(rating["recommended_rating"], "Teen")
             self.assertIn("horror_psychological", rating["descriptors"])
+
     def test_worker_rejects_content_outside_active_profile(self):
         raw = json.dumps({"summary": "A racing game",
                           "files": [{"path": "game.txt", "content": "The game includes combat"}]})

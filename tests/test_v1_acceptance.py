@@ -1,10 +1,12 @@
+import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from orchestration.local_queue import LocalTaskQueue
-from scripts.v1_acceptance import run_acceptance
+from scripts.v1_acceptance import mcp_tool, run_acceptance
 
 
 class V1AcceptanceTests(unittest.TestCase):
@@ -57,6 +59,34 @@ class V1AcceptanceTests(unittest.TestCase):
         self.assertEqual(report["mcp_transport"], "stdio")
         self.assertEqual(report["worker_backend"], "OllamaBackend")
         self.assertEqual(report["artifact"], "qa/V1_SMOKE_TEST.md")
+
+
+    @patch("scripts.v1_acceptance.subprocess.run")
+    def test_mcp_tool_accepts_initialize_list_and_call_responses(self, mocked_run):
+        payload = {"task_id": "test-task", "status": "queued"}
+        responses = [
+            {"jsonrpc": "2.0", "id": 1, "result": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {"tools": {"listChanged": False}},
+            }},
+            {"jsonrpc": "2.0", "id": 2, "result": {"tools": [
+                {"name": "submit_task"},
+            ]}},
+            {"jsonrpc": "2.0", "id": 3, "result": {"content": [{
+                "type": "text", "text": json.dumps(payload),
+            }]}},
+        ]
+        mocked_run.return_value = subprocess.CompletedProcess(
+            args=["python", "-m", "orchestration.mcp_server"],
+            returncode=0,
+            stdout="".join(json.dumps(item) + "\\n" for item in responses),
+            stderr="",
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            result = mcp_tool(Path(temporary) / "queue.sqlite3", "submit_task", {
+                "title": "Test task",
+            })
+        self.assertEqual(result, payload)
 
 
 if __name__ == "__main__":

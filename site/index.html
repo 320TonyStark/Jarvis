@@ -89,6 +89,11 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}.welcome{text-align:
     <article class="studio-card"><b>WebGPU engine</b><p>Uses Chrome's graphics compute support to run a compact language model locally.</p></article>
     <article class="studio-card"><b>No paid AI API</b><p>The first launch downloads the model and engine. The assistant does not send your prompts to a hosted inference API.</p></article>
   </div>
+  <div class="production" id="diagnostic-panel" hidden>
+    <h2>Help Jarvis diagnose a problem</h2>
+    <p id="diagnostic-status">If Jarvis encounters a browser error, you can choose to send a limited diagnostic report to your local Jarvis agents. Nothing is sent automatically.</p>
+    <button id="send-diagnostic" type="button" disabled>Send diagnostic to local agents</button>
+  </div>
   <div class="production">
     <h2>What comes next</h2>
     <p>The full Jarvis desktop backend is a separate part of the project. Its persistent task queue, MCP bridge, background worker, and game-production studios are not included in this browser beta yet. They are not presented here as working features.</p>
@@ -109,6 +114,53 @@ window.addEventListener('appinstalled',()=>{installPrompt=null;installButton.hid
 installButton.addEventListener('click',async()=>{if(!installPrompt)return;installButton.disabled=true;try{await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true;}finally{installButton.disabled=false;}});
 const history=[];
 let engine=null,busy=false,ready=false;
+let latestDiagnostic=null,diagnosticToken=null;
+const loopbackHosts=new Set(["localhost","127.0.0.1","[::1]","::1"]);
+function rememberDiagnostic(error,source){
+  const message=String(error?.message||error||"Unknown browser error").slice(0,1200);
+  const stack=String(error?.stack||"").slice(0,5000);
+  latestDiagnostic={source,message,stack,model:MODEL_ID,user_agent:navigator.userAgent.slice(0,1200),url:location.origin+location.pathname,timestamp:new Date().toISOString()};
+  const panel=$("diagnostic-panel");
+  if(panel) panel.hidden=false;
+  const status=$("diagnostic-status");
+  if(status) status.textContent="A diagnostic is ready. Review and choose whether to send it. It includes the error message, shortened stack, model, browser identifier, and page path — not chat contents.";
+  const button=$("send-diagnostic");
+  if(button) button.disabled=!diagnosticToken;
+}
+async function prepareDiagnosticIntake(){
+  if(!loopbackHosts.has(location.hostname)) return;
+  try{
+    const response=await fetch("/app-config",{cache:"no-store",credentials:"same-origin"});
+    if(!response.ok) return;
+    const config=await response.json();
+    if(typeof config.token!=="string"||config.token.length<24) return;
+    diagnosticToken=config.token;
+    $("diagnostic-panel").hidden=false;
+    $("diagnostic-status").textContent="Local Jarvis Desktop detected. Browser errors stay on this device unless you press Send.";
+    $("send-diagnostic").disabled=!latestDiagnostic;
+  }catch{}
+}
+$("send-diagnostic").addEventListener("click",async()=>{
+  if(!latestDiagnostic||!diagnosticToken) return;
+  const button=$("send-diagnostic"),status=$("diagnostic-status");
+  button.disabled=true;status.textContent="Sending the selected diagnostic to your local Jarvis queue…";
+  try{
+    const response=await fetch("/v1/diagnostics",{
+      method:"POST",credentials:"same-origin",
+      headers:{"Authorization":"Bearer "+diagnosticToken,"Content-Type":"application/json"},
+      body:JSON.stringify(latestDiagnostic)
+    });
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.error||"Local diagnostic request failed");
+    status.textContent="Queued for engineering diagnosis and QA test planning. The local worker must be running before agents can process it.";
+  }catch(error){
+    status.textContent="Could not send diagnostic: "+(error?.message||String(error));
+    button.disabled=false;
+  }
+});
+window.addEventListener("error",event=>rememberDiagnostic(event.error||event.message,"browser_error"));
+window.addEventListener("unhandledrejection",event=>rememberDiagnostic(event.reason,"unhandled_rejection"));
+
 function setStatus(text,ok=false){$('status').textContent=text;$('dot').classList.toggle('ok',ok)}
 function setProgress(text,percent){$('progress-label').textContent=text;$('progress').style.width=Math.max(0,Math.min(100,percent||0))+'%'}
 function addMessage(role,text){$('welcome').hidden=true;const el=document.createElement('div');el.className='msg '+role;const who=document.createElement('div');who.className='who';who.textContent=role==='user'?'YOU':'JARVIS';const body=document.createElement('div');body.textContent=text;el.append(who,body);$('messages').append(el);$('messages').scrollTop=$('messages').scrollHeight;return body}
@@ -153,7 +205,7 @@ async function send(){
     const answer=response.choices?.[0]?.message?.content?.trim()||'I could not produce a response. Please try again.';
     bubble.textContent=answer;history.push({role:'assistant',content:answer});
     setStatus('Jarvis is ready',true);
-  }catch(error){bubble.textContent='The local model ran into a problem: '+(error?.message||String(error));setStatus('Model error')}
+  }catch(error){rememberDiagnostic(error,"webllm_generation");bubble.textContent='The local model ran into a problem: '+(error?.message||String(error));setStatus('Model error')}
   finally{busy=false;$('send').disabled=false;$('prompt').disabled=false;$('prompt').focus()}
 }
 $('send').addEventListener('click',send);
@@ -176,6 +228,7 @@ document.querySelectorAll("[data-prompt]").forEach(button=>{
     if(ready) send();
   });
 });
+prepareDiagnosticIntake();
 initialize();
 </script>
 <script>

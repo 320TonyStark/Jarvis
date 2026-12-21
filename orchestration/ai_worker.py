@@ -57,7 +57,7 @@ def make_task_input(task: dict[str, Any]) -> str:
         data["previous_attempt_error"] = task["error"]
     feedback = payload.get("repair_feedback")
     if isinstance(feedback, str) and feedback.strip():
-        data["previous_attempt_error"] = (str(data.get("previous_attempt_error", "")) + "\\n" + feedback.strip())[-12000:]
+        data["previous_attempt_error"] = (str(data.get("previous_attempt_error", "")) + "\n" + feedback.strip())[-12000:]
         data["repair_instruction"] = (
             "This is a repair attempt, not a fresh design. Identify the likely cause of each reported failure "
             "and correct it in the returned complete files. Preserve working features. Do not claim a fix passed "

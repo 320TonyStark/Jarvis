@@ -17,6 +17,14 @@ assert.ok(html.includes("@mlc-ai/web-llm@0.2.82"), "WebLLM is pinned to the know
 assert.ok(!html.includes("engine.resetChat()"), "generation does not depend on unnecessary resetChat calls");
 assert.ok(html.includes("About Jarvis"), "product overview tab is present");
 assert.ok(html.includes("data-prompt"), "guided demo prompts are present");
+assert.ok(html.includes('id="diagnostic-panel"'), "local diagnostic consent panel exists");
+assert.ok(html.includes('id="send-diagnostic"'), "diagnostic submission is user-triggered");
+assert.ok(html.includes('location.hostname'), "diagnostic intake is restricted to loopback-hosted desktop");
+assert.ok(html.includes('Authorization:"Bearer "+diagnosticToken'), "diagnostic submission uses bearer authentication");
+assert.ok(html.includes('credentials:"same-origin"'), "diagnostic submission is same-origin only");
+assert.ok(html.includes("unhandledrejection"), "unhandled browser rejections are captured");
+assert.ok(html.includes("webllm_generation"), "caught model-generation failures are captured");
+assert.ok(html.includes("Nothing is sent automatically"), "diagnostics are not silently transmitted");
 assert.ok(!html.includes("refreshBackend") && !html.includes("connectBackend"), "browser-only beta has no dead backend polling");
 assert.equal(manifest.display, "standalone", "app launches in standalone mode");
 assert.ok(manifest.start_url && manifest.scope, "manifest has start URL and scope");

@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Dependency-free MCP stdio server for the Jarvis SQLite task queue.
+
+Run with:
+    python -m orchestration.mcp_server --db orchestration/local_tasks.sqlite3
+
+The server implements the newline-delimited JSON-RPC transport used by MCP stdio.
+It exposes queue operations only; it cannot execute commands, edit files, or access
+GitHub. Keep this process and its database on a trusted local machine.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from typing import Any
+
+from orchestration.local_queue import LocalTaskQueue, QueueError
+
+PROTOCOL_VERSION = "2024-11-05"
+SERVER_INFO = {"name": "jarvis-task-queue", "version": "1.0.0"}
+MAX_LINE_BYTES = 1_000_000
+MAX_PAYLOAD_BYTES = 40_000
+MAX_LIST_ITEMS = 100
+
+
+class MCPProtocolError(ValueError):
+    """Invalid JSON-RPC or MCP request."""
+
+
+def _json_text(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
+class JarvisMCPServer:
+    """Handle MCP JSON-RPC messages against an existing LocalTaskQueue."""
+
+    def __init__(self, queue: LocalTaskQueue):
+        self.queue = queue
+        self.initialized = False
+
+    @staticmethod
+    def _response(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
+        return {"jsonrpc": "2.0", "id": request_id, "result": result}
+
+    @staticmethod
+    def _error(request_id: Any, code: int, message: str) -> dict[str, Any]:
+        return {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "error": {"code": code, "message": message},
+        }
+
+    def handle(self, message: Any) -> dict[str, Any] | None:
+        if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
+            return self._error(None, -32600, "Invalid JSON-RPC request")
+        method = message.get("method")
+        if not isinstance(method, str):
+            return self._error(message.get("id"), -32600, "Missing method")
+        request_id = message.get("id")
+        is_notification = "id" not in message
+
+        if method == "notifications/initialized":
+            self.initialized = True
+            return None
+        if method == "notifications/cancelled":
+            return None
+        if method == "ping":
+            return self._response(request_id, {}) if not is_notification else None
+        if method == "initialize":
+            params = message.get("params") or {}
+            requested = params.get("protocolVersion", PROTOCOL_VERSION)
+            version = requested if requested == PROTOCOL_VERSION else PROTOCOL_VERSION
+            return self._response(request_id, {
+                "protocolVersion": version,
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": SERVER_INFO,
+                "instructions": (
+                    "Jarvis queue bridge only. Tasks are queued for a separately "
+                    "running worker; submitting does not execute them."
+                ),
+            })
+        if method == "tools/list":
+            return self._response(request_id, {"tools": self._tool_definitions()})
+        if method == "tools/call":
+            if is_notification:
+                return None
+            params = message.get("params") or {}
+            name = params.get("name")
+            arguments = params.get("arguments") or {}
+            try:
+                result = self._call_tool(name, arguments)
+                return self._response(request_id, result)
+            except (QueueError, ValueError, TypeError) as exc:
+                return self._response(request_id, {
+                    "content": [{"type": "text", "text": str(exc)}],
+                    "isError": True,
+                })
+        if method.startswith("notifications/"):
+            return None
+        if is_notification:
+            return None
+        return self._error(request_id, -32601, f"Method not found: {method}")
+
+    @staticmethod
+    def _tool_definitions() -> list[dict[str, Any]]:
+        return [
+            {
+                "name": "submit_task",
+                "description": (
+                    "Add a task to the shared Jarvis SQLite queue. This only queues "
+                    "work; a separately running worker must process it."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string", "minLength": 1, "maxLength": 200},
+                        "payload": {"type": "object", "default": {}},
+                        "dedupe_key": {"type": "string", "maxLength": 200},
+                    },
+                    "required": ["title"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "list_tasks",
+                "description": "List the latest Jarvis queue tasks (up to 100).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "get_task",
+                "description": "Get one task by ID, including status, result, and error.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"task_id": {"type": "string", "minLength": 1, "maxLength": 80}},
+                    "required": ["task_id"],
+                    "additionalProperties": False,
+                },
+            },
+        ]
+
+    def _call_tool(self, name: Any, arguments: Any) -> dict[str, Any]:
+        if not isinstance(arguments, dict):
+            raise ValueError("Tool arguments must be a JSON object")
+        if name == "submit_task":
+            allowed = {"title", "payload", "dedupe_key"}
+            if set(arguments) - allowed:
+                raise ValueError("Unexpected submit_task argument")
+            title = arguments.get("title")
+            payload = arguments.get("payload", {})
+            dedupe_key = arguments.get("dedupe_key")
+            if not isinstance(title, str) or not title.strip() or len(title) > 200:
+                raise ValueError("title must contain 1–200 characters")
+            if not isinstance(payload, dict):
+                raise ValueError("payload must be a JSON object")
+            if len(_json_text(payload).encode("utf-8")) > MAX_PAYLOAD_BYTES:
+                raise ValueError("payload exceeds 40 KB")
+            if dedupe_key is not None and not isinstance(dedupe_key, str):
+                raise ValueError("dedupe_key must be text")
+            task_id = self.queue.enqueue(title, payload, dedupe_key=dedupe_key)
+            return {"content": [{"type": "text", "text": _json_text({
+                "task_id": task_id, "status": "queued"
+            })}]}
+
+        if name == "list_tasks":
+            if arguments:
+                raise ValueError("list_tasks takes no arguments")
+            tasks = self.queue.list_tasks()
+            # Newest tasks are most useful to callers; keep responses bounded.
+            tasks = list(reversed(tasks[-MAX_LIST_ITEMS:]))
+            return {"content": [{"type": "text", "text": _json_text(tasks)}]}
+
+        if name == "get_task":
+            if set(arguments) != {"task_id"}:
+                raise ValueError("get_task requires only task_id")
+            task_id = arguments.get("task_id")
+            if not isinstance(task_id, str) or not task_id.strip() or len(task_id) > 80:
+                raise ValueError("task_id must contain 1–80 characters")
+            task = self.queue.get_task(task_id)
+            if task is None:
+                raise ValueError("Task not found")
+            return {"content": [{"type": "text", "text": _json_text(task)}]}
+
+        raise ValueError(f"Unknown tool: {name}")
+
+
+def serve(server: JarvisMCPServer, stdin: Any = sys.stdin, stdout: Any = sys.stdout) -> int:
+    """Read one JSON-RPC message per line and write one response per request."""
+    while True:
+        raw = stdin.buffer.readline(MAX_LINE_BYTES + 1) if hasattr(stdin, "buffer") else stdin.readline(MAX_LINE_BYTES + 1)
+        if not raw:
+            return 0
+        if len(raw) > MAX_LINE_BYTES:
+            # A line is consumed only up to the limit; stop rather than risk
+            # interpreting its remainder as a second JSON-RPC message.
+            print(_json_text(server._error(None, -32700, "Message exceeds 1 MB")), file=stdout)
+            return 2
+        try:
+            if isinstance(raw, bytes):
+                raw = raw.decode("utf-8")
+            message = json.loads(raw)
+            response = server.handle(message)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            response = server._error(None, -32700, "Parse error")
+        if response is not None:
+            print(_json_text(response), file=stdout, flush=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", default="orchestration/local_tasks.sqlite3",
+                        help="SQLite database shared with orchestration/ai_worker.py")
+    args = parser.parse_args(argv)
+    try:
+        queue = LocalTaskQueue(args.db)
+    except Exception as exc:
+        print(f"MCP server startup failed: {type(exc).__name__}: {str(exc)[:300]}",
+              file=sys.stderr)
+        return 2
+    return serve(JarvisMCPServer(queue))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

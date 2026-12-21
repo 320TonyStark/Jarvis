@@ -22,8 +22,12 @@ from urllib.request import Request, urlopen
 
 try:
     from .local_queue import LocalTaskQueue, QueueError
+    from intelligence.router import build_router
 except ImportError:
+    # Direct script execution sets sys.path to orchestration/, not the repository root.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from local_queue import LocalTaskQueue, QueueError
+    from intelligence.router import build_router
 
 WORKER_ROLE = """You are one specialist worker in the Jarvis creative development workshop.
 Return ONLY one valid JSON object with this exact shape:
@@ -489,6 +493,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:1.5b"),
                         help="name of a model already installed in local Ollama")
     parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_URL", "http://localhost:11434"))
+    parser.add_argument("--provider", choices=("auto", "local"),
+                        default=os.environ.get("JARVIS_PROVIDER", "auto"),
+                        help="free-only local Ollama inference; auto and local are equivalent")
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--poll-seconds", type=int, default=5)
@@ -502,13 +509,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.max_tasks < 0 or (args.max_tasks == 0 and not args.watch):
         parser.error("--max-tasks must be positive unless --watch is enabled")
     try:
-        backend = OllamaBackend(args.ollama_url, args.model, args.timeout)
+        backend = build_router(args.model, args.ollama_url, args.timeout, args.provider)
         queue = LocalTaskQueue(args.db)
     except Exception as exc:
         print(f"Worker startup failed: {type(exc).__name__}: {str(exc)[:300]}",
               file=sys.stderr)
         return 2
-    print(f"Worker {args.worker_id} ready; backend=local Ollama; model={args.model}; watch={args.watch}")
+    print(f"Worker {args.worker_id} ready; provider={args.provider}; model={args.model}; watch={args.watch}")
     processed = 0
     try:
         while args.max_tasks == 0 or processed < args.max_tasks:

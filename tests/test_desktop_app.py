@@ -36,7 +36,7 @@ class DesktopAppTests(unittest.TestCase):
         with urlopen(self.base + "/") as response:
             body = response.read().decode()
             self.assertEqual(response.status, 200)
-            self.assertIn("Jarvis Desktop", body)
+            self.assertIn("Jarvis — Local AI Workshop", body)
             self.assertIn("manifest.webmanifest", body)
 
     def test_serves_manifest_and_service_worker(self):

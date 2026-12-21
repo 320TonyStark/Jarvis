@@ -120,7 +120,7 @@ async function initialize(){
     const adapter=await navigator.gpu.requestAdapter();
     if(!adapter)throw new Error('No compatible graphics adapter was found. This device/browser may not support local AI acceleration.');
     setStatus('Loading AI engine…');setProgress('Preparing the in-browser AI engine…',8);
-    const webllm=await import('https://esm.run/@mlc-ai/web-llm');
+    const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
     engine=await webllm.CreateMLCEngine(MODEL_ID,{
       initProgressCallback:report=>{
         const p=typeof report.progress==='number'?report.progress:0;

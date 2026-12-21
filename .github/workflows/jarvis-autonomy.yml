@@ -279,6 +279,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python scripts/live_status.py --stage peer_review --note "Ten studio leads are conducting independent cross-studio file reviews."
           git add STATUS.txt
           git commit -m "Status: starting independent cross-studio reviews"
@@ -297,6 +299,8 @@ jobs:
       - name: Report completed first round without claiming project completion
         if: steps.select.outputs.studio == 'complete'
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python scripts/live_status.py --stage all_done --note "All ten studios have submitted packages that passed the current file checks. The next development stage is deeper gameplay simulation, evidence-based revisions, and final judging."
           git add STATUS.txt
           git commit -m "Status: all first-round studio packages submitted" || true

@@ -295,7 +295,7 @@ jobs:
       - name: Report completed first round without claiming project completion
         if: steps.select.outputs.studio == 'complete'
         run: |
-          python scripts/live_status.py --stage all_done --note "All ten studios have submitted packages that passed the current file checks. The next development stage is real browser playtesting, independent reviews, revisions, and judging."
+          python scripts/live_status.py --stage all_done --note "All ten studios have submitted packages that passed the current file checks. The next development stage is deeper gameplay simulation, evidence-based revisions, and final judging."
           git add STATUS.txt
           git commit -m "Status: all first-round studio packages submitted" || true
           git push origin "HEAD:$GITHUB_REF_NAME"

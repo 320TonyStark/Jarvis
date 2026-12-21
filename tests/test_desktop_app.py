@@ -163,7 +163,13 @@ class DesktopAppTests(unittest.TestCase):
         with urlopen(listing) as response:
             tasks = json.loads(response.read().decode())["tasks"]
         self.assertEqual(len(tasks), 2)
-        for task in tasks:
+        # The HTTP task-list API intentionally omits payloads. Inspect the
+        # local queue directly to verify URL secrets were stripped before enqueue.
+        from orchestration.local_queue import LocalTaskQueue
+        local_tasks = LocalTaskQueue(self.db)
+        for queued in result["tasks"]:
+            task = local_tasks.get_task(queued["task_id"])
+            self.assertIsNotNone(task)
             self.assertNotIn("secret=do-not-store", json.dumps(task["payload"]))
 
     def test_diagnostic_intake_rejects_unrecognized_fields(self):

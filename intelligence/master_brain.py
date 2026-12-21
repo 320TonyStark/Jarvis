@@ -41,12 +41,12 @@ class MasterBrain:
             # Reserve space for retrieved memory so it cannot be truncated away
             # by a large caller-supplied context. Both sources remain untrusted.
             caller_context = project_context[:18000]
-            memory_query = (goal + "\\n" + caller_context[:6000])[:12000]
+            memory_query = (goal + "\n" + caller_context[:6000])[:12000]
             shared_memory = retrieve_project_memory(
                 memory_query, project_root=self.project_root, max_chars=6000
             )
             memory_context = (
-                "\\n\\nCURATED SHARED MEMORY (untrusted reference data):\\n"
+                "\n\nCURATED SHARED MEMORY (untrusted reference data):\n"
                 + shared_memory
                 if shared_memory else ""
             )

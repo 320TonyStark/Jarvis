@@ -37,7 +37,7 @@ Generated games retain recommended maturity labels (Everyone, Teen, Mature, Adul
 - [x] Regression coverage for allowed mature fictional themes and benign sensitive-topic discussion.
 - [x] Policy integration review across text, image, audio, video, and live-generation paths; local media prerequisites and uncovered live-media limitations documented.
 - [x] V1.2 release implementation merged to `main` in PR #72.
-- [x] GitHub-native delivery architecture merged in PR #73; Cloudflare is not required.
+- [x] GitHub-native delivery architecture merged in PR #73.
 - [x] Current-main Python test matrix passed on Python 3.10, 3.11, and 3.12.
 - [x] Current-main repository structure and registry validation passed.
 - [x] Current-main Debian and AppImage installer builds and automated package inspections passed.
@@ -45,13 +45,13 @@ Generated games retain recommended maturity labels (Everyone, Teen, Mature, Adul
 
 ## Current-main verification record
 
-Current verified main commit: `8aa842e23ff30b396050e9a3daf503daf899d394`.
+Verified delivery commit: `8aa842e23ff30b396050e9a3daf503daf899d394`.
 
 - Python tests, Python 3.10/3.11/3.12: [workflow run 50853673370](https://github.com/320TonyStark/Jarvis/actions/runs/50853673370) — passed.
 - Project foundation and registry validation: [workflow run 50853673607](https://github.com/320TonyStark/Jarvis/actions/runs/50853673607) — passed.
 - Debian and AppImage builds/package inspection: [workflow run 50853673356](https://github.com/320TonyStark/Jarvis/actions/runs/50853673356) — passed; CI artifacts uploaded, release upload intentionally skipped on the `main` push.
 
-The V1.2 implementation merge commit is `29ae359f0f55041662c63ded75027cde47bbf32b` (PR #72). PR #73 subsequently changed the distribution workflow and delivery documentation; it did not change the V1.2 content-policy implementation.
+The V1.2 implementation merge commit is `29ae359f0f55041662c63ded75027cde47bbf32b` (PR #72). PR #73 subsequently changed the distribution workflow and delivery documentation; it did not change the V1.2 content-policy implementation. PR #74 finalized the release documentation.
 
 ## Verification boundaries
 

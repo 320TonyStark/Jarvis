@@ -8,7 +8,9 @@ IMPLEMENTED AND MERGED
 - SQLite task queue with atomic claims, expiring leases, lease renewal, bounded retries, deduplication, and task results.
 - Append-only task lifecycle audit history for enqueue, claim, renewal, expiry, retry, failure, and completion.
 - Explicit cancellation for queued and leased tasks, including revocation of active worker ownership.
+- Cancellation/lease check after model inference so cancelled output is discarded before artifact persistence. An in-flight model request may still run until it returns or times out.
 - Automatic migration of existing SQLite task databases to support cancellation.
+- Direct task lookup by ID for current status, result, and error retrieval.
 - Local Ollama-backed worker with structured-output validation and bounded artifact persistence.
 - Ten-studio role registry containing 500 registered role definitions (not 500 active processes).
 - Specialist task scheduling, studio-lead synthesis, peer-review scheduling, and activity snapshots.
@@ -19,7 +21,7 @@ CURRENT AUTOMATION
 The former game-generation workflow is now manual-only and no longer starts automatically from repository pushes. The replacement workflow validates Jarvis infrastructure only.
 
 MCP BRIDGE STATUS
-A local stdio MCP bridge has been implemented in the user's local Jarvis work. It exposes submit_task, list_tasks, and get_task over the shared SQLite queue. However, orchestration/mcp_server.py, LocalTaskQueue.get_task(), and its MCP tests are not yet present on the GitHub default branch, so this repository revision cannot verify that integration. The local stdio bridge is not automatically connected to this ChatGPT session.
+A local stdio MCP bridge has been implemented in the user's local Jarvis work. It exposes submit_task, list_tasks, and get_task over the shared SQLite queue. The queue now includes the direct get_task API needed for result retrieval. However, orchestration/mcp_server.py and its MCP protocol tests are not yet present on the GitHub default branch, so that integration cannot yet be verified from this repository. The local stdio bridge is not automatically connected to this ChatGPT session.
 
 IMPORTANT GAPS — JARVIS IS NOT FINISHED
 1. Bring the local MCP bridge changes into the GitHub repository and verify submit_task, list_tasks, and get_task end to end.

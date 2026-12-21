@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Jarvis — Private On-Device AI",
+  "short_name": "Jarvis",
+  "description": "A browser-native AI assistant that runs locally on your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#0b0f16",
+  "theme_color": "#10141d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

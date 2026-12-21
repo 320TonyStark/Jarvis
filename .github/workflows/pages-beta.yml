@@ -1,0 +1,73 @@
+name: Deploy Jarvis V1.2 browser beta
+on:
+  push:
+    branches:
+      - beta/jarvis-v1.2-human-test
+  pull_request:
+    branches:
+      - main
+      - beta/jarvis-v1.2-human-test
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths:
+      - "site/**"
+      - ".github/workflows/pages-beta.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages-beta-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate browser beta files
+        run: |
+          test -s site/index.html
+          test -s site/sw.js
+          test -s site/icon.svg
+          node -e "JSON.parse(require('fs').readFileSync('site/manifest.webmanifest','utf8'))"
+          node site/smoke-test.mjs
+  build:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate browser beta files
+        run: |
+          test -s site/index.html
+          test -s site/sw.js
+          test -s site/icon.svg
+          node -e "JSON.parse(require('fs').readFileSync('site/manifest.webmanifest','utf8'))"
+          node site/smoke-test.mjs
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload browser app
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: jarvis-beta-preview
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy browser app
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,59 +1,27 @@
-# Download and install Jarvis Desktop
+# Download and install Jarvis
 
-Jarvis Desktop provides a Debian package for installation into the ChromeOS Linux environment and a portable AppImage for compatible Linux desktops.
+Jarvis has two delivery paths. The Chromebook beta uses a browser-installed app so it does not depend on ChromeOS Linux package installation. The traditional Linux desktop package remains available for Linux distributions that support Debian packages.
 
-## Chromebook / ChromeOS: install once, then launch from the app launcher
+## Chromebook: install the browser beta without Terminal
 
-ChromeOS exposes Linux applications through its app launcher when their Debian package installs a valid desktop entry in the Linux environment. Jarvis includes that desktop entry, so after the package is installed, look for **Jarvis** in the Chromebook launcher under the Linux apps group.
+1. Open https://320tonystark.github.io/Jarvis/ in Chrome.
+2. Wait for the initial on-device model download to complete.
+3. Choose the install icon in Chrome's address bar, or open Chrome menu → **Install Jarvis** / **Save and share → Install page as app**.
+4. Confirm. Jarvis opens in its own window and appears in the Chromebook launcher.
 
-1. Enable the Chromebook's Linux development environment if it is not already enabled.
-2. Download **jarvis-desktop_VERSION_amd64.deb** from the [Jarvis GitHub Releases](https://github.com/320TonyStark/Jarvis/releases) page. Do not download the source-code ZIP or TAR.GZ files.
-3. Open the ChromeOS **Terminal** app and install the downloaded package from the Downloads folder after making it available to Linux files:
+This browser route does not require the Linux development environment, Python, Ollama, a Debian package, Terminal, or manual file copying. It uses WebGPU for local inference. Internet is required for the first model download; the app shell is cached by the browser.
 
-   ```bash
-   sudo apt install ./jarvis-desktop_1.0.0_amd64.deb
-   ```
+The browser beta currently provides the local assistant experience only. It does not include the persistent SQLite queue, MCP server, background worker, or ten-studio production backend.
 
-4. Open the Chromebook app launcher and search for **Jarvis** in the Linux apps group.
-5. Click Jarvis. It starts the local worker and service, then opens the Jarvis interface in your browser.
+## Traditional Linux desktop package
 
-The terminal is needed for the initial package installation because current ChromeOS versions do not consistently provide a graphical .deb installer. It is not needed for normal launches after installation. ChromeOS may take a short moment to refresh its Linux app list; if Jarvis does not appear immediately, close and reopen the launcher or restart the Linux environment.
+For supported Debian-based Linux desktops, download the Debian package from the Jarvis GitHub Releases page and install it using that distribution's package manager.
 
-## First launch requirements
-
-Jarvis uses the Linux environment's Python 3.10+ runtime and a local Ollama installation. These are separate prerequisites; the package does not bundle Ollama or model weights.
-
-- Python 3.10 or newer must be available in the Linux environment.
-- Ollama must be installed and running locally.
-- Pull the default model once:
-
-  ```bash
-  ollama pull qwen2.5-coder:1.5b
-  ```
-
-When launched, Jarvis starts its local worker and web service, then opens **http://127.0.0.1:8765** in your browser. The service binds only to loopback; do not expose it to a network.
-
-## Stop Jarvis
-
-Use the **Stop Jarvis Desktop** entry in the Linux apps group, or run:
-
-```bash
-jarvis-stop
-```
-
-Task data and generated workspace files are stored under `~/.local/share/jarvis/`; logs and the process ID are stored under `~/.local/state/jarvis/`.
-
-## Portable AppImage (other Linux desktops)
-
-1. Download **Jarvis-Desktop_VERSION-x86_64.AppImage** from GitHub Releases.
-2. Enable **Allow executing file as a program** in the file's Properties if needed.
-3. Double-click the file to launch it.
-
-AppImage requires FUSE support and executable-file permission. ChromeOS does not guarantee AppImage double-click support, so the Debian package is the recommended Chromebook route.
+**ChromeOS caveat:** recent ChromeOS versions have deprecated the Files-app graphical Debian installation flow. The traditional Linux package may therefore require Terminal installation on ChromeOS and is not the supported no-Terminal beta path.
 
 ## Requirements and scope
 
-- Current release packages target x86_64 / amd64 Linux. ARM Chromebooks and Windows/macOS are not supported by these Linux builds.
-- Python 3.10+ and Ollama are separate prerequisites; neither is bundled.
-- No paid API or cloud service is used.
-- Writable queue and workspace data remain in the user's home directory across upgrades.
+- Browser beta: current Chrome with WebGPU support; internet for the initial model download; enough available memory for the selected model.
+- Linux desktop package: x86_64 / amd64 Debian-based Linux, Python 3.10+, and local Ollama.
+- No paid AI API is used for browser inference.
+- The browser beta and Linux desktop backend are distinct builds with different capabilities.

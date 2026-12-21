@@ -125,6 +125,67 @@ class DesktopAppTests(unittest.TestCase):
             urlopen(request)
         self.assertEqual(caught.exception.code, 400)
 
+    def test_diagnostic_intake_requires_authentication(self):
+        request = Request(
+            self.base + "/v1/diagnostics",
+            data=json.dumps({"message": "disposed object"}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(request)
+        self.assertEqual(caught.exception.code, 401)
+
+    def test_diagnostic_intake_queues_two_specialist_tasks(self):
+        request = Request(
+            self.base + "/v1/diagnostics",
+            data=json.dumps({
+                "source": "webllm",
+                "message": "Object has already been disposed",
+                "stack": "Error: disposed",
+                "url": "https://example.test/?secret=do-not-store",
+            }).encode(),
+            headers={
+                "Authorization": "Bearer " + self.token,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urlopen(request) as response:
+            self.assertEqual(response.status, 202)
+            result = json.loads(response.read().decode())
+        self.assertEqual(result["status"], "queued")
+        self.assertEqual({task["studio"] for task in result["tasks"]}, {"engineering", "qa"})
+        listing = Request(
+            self.base + "/v1/tasks?limit=100",
+            headers={"Authorization": "Bearer " + self.token},
+        )
+        with urlopen(listing) as response:
+            tasks = json.loads(response.read().decode())["tasks"]
+        self.assertEqual(len(tasks), 2)
+        # The HTTP task-list API intentionally omits payloads. Inspect the
+        # local queue directly to verify URL secrets were stripped before enqueue.
+        from orchestration.local_queue import LocalTaskQueue
+        local_tasks = LocalTaskQueue(self.db)
+        for queued in result["tasks"]:
+            task = local_tasks.get_task(queued["task_id"])
+            self.assertIsNotNone(task)
+            self.assertNotIn("secret=do-not-store", json.dumps(task["payload"]))
+
+    def test_diagnostic_intake_rejects_unrecognized_fields(self):
+        request = Request(
+            self.base + "/v1/diagnostics",
+            data=json.dumps({"message": "oops", "password": "never"}).encode(),
+            headers={
+                "Authorization": "Bearer " + self.token,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(request)
+        self.assertEqual(caught.exception.code, 400)
+
     def test_chat_requires_bearer_token(self):
         request = Request(
             self.base + "/v1/chat",

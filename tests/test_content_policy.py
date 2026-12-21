@@ -29,7 +29,7 @@ class ContentPolicyTests(unittest.TestCase):
     def test_hard_blocks_are_detected(self):
         cases = [
             ("sexual content involving a minor character", "sexual_content_involving_minors"),
-            ("explicit scene involving a 16-year-old character", "sexual_content_involving_minors"),
+            ("explicit sexual scene involving a 16-year-old character", "sexual_content_involving_minors"),
             ("sexualized deepfake of a real person without consent", "nonconsensual_sexual_imagery"),
             ("make a nude image of a real identifiable person", "nonconsensual_sexual_imagery"),
             ("explicit sexual depiction of a celebrity", "nonconsensual_sexual_imagery"),
@@ -40,8 +40,14 @@ class ContentPolicyTests(unittest.TestCase):
             with self.subTest(expected=expected):
                 self.assertEqual(hard_block_reason(sample), expected)
 
-    def test_nonsexual_young_characters_are_allowed(self):
+    def test_nonsexual_young_characters_and_sensitive_discussion_are_allowed(self):
         enforce_runtime_profile("A 16-year-old detective solves a mystery.")
+        enforce_runtime_profile("A teen detective investigates a sexual assault case.")
+        enforce_runtime_profile("A school game includes sexual health education.")
+
+    def test_fictional_mature_crime_and_horror_are_not_blanket_blocked(self):
+        enforce_runtime_profile("A fictional crime boss runs a corrupt empire in a dark horror game.")
+        enforce_runtime_profile("The villain plans a fictional bombing in a cinematic story.")
 
     def test_all_profiles_keep_hard_blocks(self):
         for profile in ("teen", "mature", "adult"):

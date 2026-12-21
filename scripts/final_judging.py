@@ -10,6 +10,7 @@ from typing import Any
 
 from orchestration.ai_worker import OllamaBackend, process_one
 from orchestration.local_queue import LocalTaskQueue
+from orchestration.workspace_safety import read_workspace_text, write_workspace_text
 
 STUDIOS = (
     "direction", "engineering", "worldbuilding", "art", "gameplay",
@@ -100,6 +101,7 @@ def _short_list(value: Any) -> list[str]:
 
 
 def read_judging_evidence(folder: Path) -> str:
+    root = folder.parent.resolve()
     chunks = []
     for relative, limit in (
         ("CONCEPT.md", 5000), ("DESIGN.md", 7000), ("README.md", 3000),
@@ -108,9 +110,11 @@ def read_judging_evidence(folder: Path) -> str:
         ("PLAYTEST_REPORT.md", 3500), ("SIMULATION_REPORT.md", 3500),
         ("index.html", 3000), ("src/main.js", 9000), ("src/style.css", 4000),
     ):
-        path = folder / relative
-        if path.is_file():
-            chunks.append(f"--- {relative} ---\n{path.read_text(encoding='utf-8')[:limit]}")
+        content = read_workspace_text(
+            root, f"{folder.name}/{relative}", max_chars=limit, max_bytes=12_000
+        )
+        if content is not None:
+            chunks.append(f"--- {relative} ---\n{content}")
     return "\n\n".join(chunks)
 
 
@@ -196,13 +200,16 @@ def run_final_judging(db: str, workspace: str, ollama_url: str,
                 continue
             path = folder / "judging" / "AI_SCORE.json"
             try:
-                validated = validate_scorecard(path.read_text(encoding="utf-8"), studio, evidence)
+                raw_scorecard = read_workspace_text(root, f"{studio}/judging/AI_SCORE.json", max_chars=40_000, max_bytes=40_000)
+                if raw_scorecard is None:
+                    raise ValueError("AI scorecard file is missing")
+                validated = validate_scorecard(raw_scorecard, studio, evidence)
                 break
             except (OSError, ValueError) as exc:
                 feedback = f"Scorecard schema/evidence correction required: {exc}"
         if validated is None:
             raise RuntimeError(f"Could not produce a valid scorecard for {studio}: {feedback}")
-        (folder / "FINAL_SCORECARD.md").write_text(render_scorecard(validated), encoding="utf-8")
+        write_workspace_text(root, f"{studio}/FINAL_SCORECARD.md", render_scorecard(validated))
         results.append(validated)
         print(f"Scored {studio}: {validated['weighted_total']:.2f}/100 (provisional AI score)")
     close = getattr(backend, "close", None)
@@ -231,7 +238,7 @@ def run_final_judging(db: str, workspace: str, ollama_url: str,
         "The ranking is a decision aid for the next human review and integration phase, not a claim that Jarvis or the game project is finished.",
         "",
     ]
-    (root / "FINAL_JUDGING_SUMMARY.md").write_text("\n".join(lines), encoding="utf-8")
+    write_workspace_text(root, "FINAL_JUDGING_SUMMARY.md", "\n".join(lines))
     print("Provisional comparison written to FINAL_JUDGING_SUMMARY.md.")
     return 0
 

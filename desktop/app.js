@@ -1,5 +1,29 @@
 const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
 const state={base:sessionStorage.getItem("jarvisBase")||"http://127.0.0.1:8765",token:sessionStorage.getItem("jarvisToken")||"",tasks:[],health:null};
+let installPrompt=null;
+const installButton=$("#install-app");
+window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();
+  installPrompt=event;
+  installButton.hidden=false;
+});
+window.addEventListener("appinstalled",()=>{
+  installPrompt=null;
+  installButton.hidden=true;
+});
+installButton.addEventListener("click",async()=>{
+  if(!installPrompt)return;
+  installButton.disabled=true;
+  try{
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt=null;
+    installButton.hidden=true;
+  }finally{
+    installButton.disabled=false;
+  }
+});
+const $unusedInstallGuard=()=>{};
 function setNotice(id,message,error=false){const el=$(id);el.textContent=message;el.style.color=error?"#f49a9a":"#79d8ae"}
 function api(path,options={}){if(!state.token)throw new Error("Add your local control token in Settings first.");return fetch(state.base.replace(/\/$/,"")+path,{...options,headers:{"Authorization":"Bearer "+state.token,"Content-Type":"application/json",...(options.headers||{})}}).then(async r=>{const data=await r.json().catch(()=>({error:"Invalid server response"}));if(!r.ok)throw new Error(data.error||"Request failed ("+r.status+")");return data})}
 function go(view){$$(".page").forEach(p=>p.classList.toggle("hidden",p.id!=="view-"+view));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("#page-crumb").textContent=view.toUpperCase();if(view==="tasks")renderTasks("#all-tasks");if(view==="activity")renderTasks("#activity-list")}

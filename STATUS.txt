@@ -1,15 +1,15 @@
 JARVIS — LIVE STATUS
 ====================
 
-LAST UPDATED: 2026-12-21 01:57:49 UTC
-CURRENT ACTIVITY: Creating the game
+LAST UPDATED: 2026-12-21 02:01:04 UTC
+CURRENT ACTIVITY: Trying the game in a browser
 STUDIO: Gameplay
-ROUND 1 PROGRESS: [########------------] 4/10 studios validated
+ROUND 1 PROGRESS: [##########----------] 5/10 studios validated
 ATTEMPT: 1 of 5
 
-The studio is asking its AI model to create the game idea, instructions, and playable files.
+Jarvis is opening the game in Chromium, checking that it loads, looking for browser errors, and sending basic input.
 
-ESTIMATED TIME FOR THIS ACTIVITY: about 10–45 minutes
+ESTIMATED TIME FOR THIS ACTIVITY: about 1–5 minutes
 Estimate note: these are broad planning ranges, not measured averages or a countdown. Model downloads, inference speed, runner availability, and repairs can change them.
 
 PRIORITY TIMELINE

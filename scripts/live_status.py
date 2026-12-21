@@ -7,6 +7,11 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:
+    from scripts.autonomous_cycle import completed_studios
+except ImportError:
+    from autonomous_cycle import completed_studios
+
 STAGES = {
     "preparing": ("Getting ready", "Jarvis is preparing the next studio's work."),
     "installing_ai": ("Setting up the free AI model", "Jarvis is preparing the locally run AI model. No paid AI service is being used."),
@@ -28,6 +33,57 @@ STAGES = {
     "all_done": ("First-round submissions and peer reviews are ready", "All ten studios passed the current package checks and the independent lead-to-lead peer-review cycle completed. This does not mean the games have been fully simulated, revised, or finally judged."),
 }
 
+STAGE_ESTIMATES = {
+    "preparing": "about 1–3 minutes",
+    "installing_ai": "about 5–25 minutes; model downloads vary",
+    "generating": "about 10–45 minutes",
+    "collaborating": "about 15–45 minutes",
+    "peer_review": "about 20–60 minutes",
+    "revising": "about 30–120 minutes for all ten contenders",
+    "judging": "about 15–45 minutes for all ten scorecards",
+    "revisions_complete": "finished for this stage",
+    "final_review_complete": "provisional AI judging finished; human checks remain",
+    "retrying": "about 5–30 minutes",
+    "repairing": "about 5–30 minutes",
+    "checking_files": "about 1–3 minutes",
+    "browser_testing": "about 1–5 minutes",
+    "testing_factory": "about 1–3 minutes",
+    "saving": "about 1–3 minutes",
+    "complete": "finished for this studio",
+    "failed": "paused; no finish estimate until the problem is resolved",
+    "all_done": "first-round validation finished; later phases remain",
+}
+
+
+def priority_timeline(stage: str) -> str:
+    if stage == "failed":
+        now = "Resolve the recorded failure without hiding its diagnostic."
+        next_step = "Retry the affected stage within its attempt limit."
+    elif stage in {"revising", "revisions_complete"}:
+        now = "Apply review feedback and recheck revised contenders."
+        next_step = "Run provisional evidence-labelled judging."
+    elif stage == "judging":
+        now = "Compare revised contenders against the shared weighted rubric."
+        next_step = "Human playtests and target-hardware performance benchmarks."
+    elif stage == "final_review_complete":
+        now = "Review the provisional scorecards and evidence gaps."
+        next_step = "Choose a production direction, then build and test a real vertical slice."
+    elif stage == "all_done":
+        now = "First-round packages and peer reviews are complete."
+        next_step = "Apply review feedback, then judge revised contenders."
+    else:
+        now = "Finish the active studio's generation, repair, and checks."
+        next_step = "Continue to the next studio, then run the review and revision phases."
+    return "\n".join([
+        "PRIORITY TIMELINE",
+        "1. NOW — " + now,
+        "2. NEXT — " + next_step,
+        "3. AFTER THAT — Build a production vertical slice and run deeper game-specific tests.",
+        "4. RELEASE GATE — Human playtesting and target-hardware performance certification.",
+        "Note: future stages are priorities, not claims that they are already running.",
+    ])
+
+
 STUDIO_NAMES = {
     "direction": "Direction", "engineering": "Engineering",
     "worldbuilding": "Worldbuilding", "art": "Art",
@@ -37,12 +93,17 @@ STUDIO_NAMES = {
 }
 
 
-def render(stage: str, studio: str, attempt: int, note: str) -> str:
+def render(stage: str, studio: str, attempt: int, note: str, completed: int | None = None) -> str:
     if stage not in STAGES:
         raise ValueError("Unknown status stage")
     heading, explanation = STAGES[stage]
     studio_name = STUDIO_NAMES.get(studio, studio or "Not selected")
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    if completed is None:
+        completed = len(completed_studios())
+    completed = max(0, min(10, completed))
+    filled = round(completed * 20 / 10)
+    progress_line = f"ROUND 1 PROGRESS: [" + "#" * filled + "-" * (20 - filled) + f"] {completed}/10 studios validated"
     lines = [
         "JARVIS — LIVE STATUS",
         "====================",
@@ -50,10 +111,19 @@ def render(stage: str, studio: str, attempt: int, note: str) -> str:
         f"LAST UPDATED: {now}",
         f"CURRENT ACTIVITY: {heading}",
         f"STUDIO: {studio_name}",
+        progress_line,
     ]
     if attempt:
         lines.append(f"ATTEMPT: {attempt} of 5")
-    lines += ["", explanation]
+    lines += [
+        "",
+        explanation,
+        "",
+        "ESTIMATED TIME FOR THIS ACTIVITY: " + STAGE_ESTIMATES[stage],
+        "Estimate note: these are broad planning ranges, not measured averages or a countdown. Model downloads, inference speed, runner availability, and repairs can change them.",
+        "",
+        priority_timeline(stage),
+    ]
     if note:
         lines += ["", "LATEST UPDATE: " + note]
     lines += [
@@ -78,15 +148,21 @@ def main() -> int:
     parser.add_argument("--studio", default="")
     parser.add_argument("--attempt", type=int, default=0)
     parser.add_argument("--note", default="")
+    parser.add_argument("--completed", type=int, default=None,
+                        help="Validated first-round studios; auto-detected when omitted.")
     parser.add_argument("--status-file", default="STATUS.txt")
     args = parser.parse_args()
-    report = render(args.stage, args.studio, args.attempt, args.note)
+    report = render(args.stage, args.studio, args.attempt, args.note, args.completed)
     Path(args.status_file).write_text(report, encoding="utf-8")
+    completed_count = max(0, min(10, args.completed if args.completed is not None else len(completed_studios())))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as stream:
             stream.write("## " + STAGES[args.stage][0] + "\n\n")
             stream.write(STAGES[args.stage][1] + "\n\n")
+            stream.write(f"**Round 1 progress:** {completed_count}/10 studios validated.\n\n")
+            stream.write("**Estimated time:** " + STAGE_ESTIMATES[args.stage] + "\n\n")
+            stream.write("**Priority timeline**\n\n" + priority_timeline(args.stage) + "\n\n")
             if args.studio:
                 stream.write("**Studio:** " + STUDIO_NAMES.get(args.studio, args.studio) + "\n\n")
             if args.attempt:

@@ -83,3 +83,8 @@ The workflow remains bounded by GitHub Actions runner time and free-plan usage. 
 - [ ] Performance baseline measured on declared hardware.
 
 See [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [orchestration/README.md](orchestration/README.md).
+
+
+## Performance and speed
+
+See [PERFORMANCE.md](PERFORMANCE.md) for the free-first runtime improvements. The Actions workflow caches Python packages and Chromium downloads between compatible runs, and Ollama keeps its model loaded between nearby specialist tasks. These reduce repeated setup and model reload work; actual speed depends on the GitHub runner and model workload, and no fixed runtime or FPS is guaranteed.

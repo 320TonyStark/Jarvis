@@ -80,9 +80,15 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                 return
             if path.startswith("/v1/"):
                 return super().do_GET()
-            relative = "index.html" if path == "/" else path.lstrip("/")
-            candidate = (STATIC_ROOT / relative).resolve()
-            if STATIC_ROOT.resolve() not in candidate.parents or not candidate.is_file():
+            if path.lower() == "/jarvis.html":
+                candidate = (ROOT / "Jarvis.html").resolve()
+                if candidate != ROOT / "Jarvis.html" or not candidate.is_file():
+                    self.send_error(404)
+                    return
+            else:
+                relative = "index.html" if path == "/" else path.lstrip("/")
+                candidate = (STATIC_ROOT / relative).resolve()
+            if candidate != ROOT / "Jarvis.html" and (STATIC_ROOT.resolve() not in candidate.parents or not candidate.is_file()):
                 self.send_error(404)
                 return
             content = candidate.read_bytes()

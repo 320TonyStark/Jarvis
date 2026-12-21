@@ -1,58 +1,63 @@
-# Local Queue Vertical Slice
+# Durable Task Queue — Current Implementation
 
 ## Purpose
 
-This is the first executable infrastructure component for the hybrid factory. It
-provides a persistent SQLite queue with atomic task claims, expiring leases,
-worker ownership checks, retry limits, and JSON results.
-
-**It is not an AI agent runtime.** It does not call a model, generate code, run a
-game engine, or simulate a contender. It is a foundation that a future isolated
-worker can consume.
+Jarvis uses a dependency-free SQLite queue for task submission, atomic worker claims,
+leases, heartbeats, retries, idempotent enqueue keys, and JSON results. The
+`orchestration/ai_worker.py` process consumes queued tasks and calls a local Ollama
+model through its HTTP API. This is an implemented local execution path, not a
+distributed cloud queue.
 
 ## Requirements
 
 - Python 3.10+
-- No third-party packages
+- SQLite (included with Python)
+- Ollama only when running model-backed tasks
 
 ## Run tests
-
-From the repository root:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Try the queue
+## Queue commands
 
 ```bash
-python orchestration/local_queue.py add "Check the pilot workspace" --payload '{"team":"pilot"}'
-python orchestration/local_queue.py claim local-worker-1
+python orchestration/local_queue.py add "Example task" --payload '{"team_id":"art"}'
+python orchestration/local_queue.py claim worker-1
 python orchestration/local_queue.py list
 ```
 
-The claim command prints the task ID. Complete it by passing that ID:
+A worker should use the Python API to renew its lease and settle the task. The
+AI worker already maintains a heartbeat while inference is running.
 
-```bash
-python orchestration/local_queue.py finish TASK_ID local-worker-1 --result '{"verified":true}'
-```
+## Reliability behavior
 
-The default database is `orchestration/local_tasks.sqlite3`. It is runtime
-state and should not be committed. Use `--db /path/to/test.sqlite3` for
-isolated runs.
+- SQLite transactions use `BEGIN IMMEDIATE` for task claims and settlement.
+- A unique optional deduplication key makes enqueue idempotent.
+- Claims are leased to one worker at a time.
+- A heartbeat can renew a live lease; an expired lease cannot be renewed.
+- Expired leases are returned to the queue on the next claim.
+- A worker whose lease has expired cannot complete or fail the task.
+- Retry attempts are bounded by the caller's maximum-attempt setting.
+- Queue state survives process restarts when the same database file is reused.
 
-## Current limits
+## Important deployment boundary
 
-- Single-machine SQLite queue; not a distributed cloud queue.
-- No heartbeat/lease renewal yet.
-- No model provider, worker sandbox, GitHub write integration, or secrets manager.
-- The CLI is intended for smoke tests and manual operation.
-- A worker must only mark tasks complete after producing real evidence.
+The default database is `orchestration/local_tasks.sqlite3`. A database on a
+GitHub-hosted runner is ephemeral unless explicitly persisted. The current
+GitHub Actions workflows do not provide a continuously running coordinator,
+shared multi-run database, or permanent worker service. This queue must not be
+described as a cloud-durable distributed service.
 
-## Next acceptance work
+No paid database, hosted model API, or paid service is required for local use.
+GitHub-hosted runner minutes and free model inference capacity remain finite.
 
-1. Add lease renewal and cancellation.
-2. Add structured audit events and task schema validation.
-3. Add a worker adapter interface with a no-op/test worker.
-4. Add integration tests for simultaneous claims and coordinator restart.
-5. Only then connect a model provider behind budget and permission gates.
+## Remaining production work
+
+1. Choose and verify a $0-compatible persistence and worker-hosting design, or
+   explicitly accept bounded GitHub Actions runs and their finite quotas.
+2. Add cross-process integration tests for restart, lease expiry, and contention.
+3. Add authenticated task submission and result retrieval at the MCP boundary.
+4. Add task cancellation, audit events, and structured task schema validation.
+5. Add operational monitoring for queue age, retries, worker health, and dead letters.

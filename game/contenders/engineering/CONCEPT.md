@@ -1,0 +1,3 @@
+# Epic Quest Game Concept
+
+Epic Quest is a turn-based adventure game where players explore a procedurally generated world, gather resources, and build a shelter. The game's emergent systems create surprising player stories by adapting to player decisions and environmental challenges. The core loop involves moving between locations, gathering resources, and making decisions that affect the game's outcome.

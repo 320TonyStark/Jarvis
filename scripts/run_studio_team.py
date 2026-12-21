@@ -27,7 +27,7 @@ def run_studio(studio: str, db: str, workspace: str, ollama_url: str,
         task = next(t for t in queue.list_tasks() if t["id"] == task_id)
         agent_id = task["payload"]["agent_id"]
         write_activity_snapshot(queue, status_path, agent_id)
-        if not process_one(queue, backend, worker_name, workspace=root, timeout=timeout):
+        if not process_one(queue, backend, worker_name, workspace=root, lease_seconds=1200):
             raise RuntimeError(f"No specialist task was available for {agent_id}")
         finished = next(t for t in queue.list_tasks() if t["id"] == task_id)
         if finished["status"] != "completed":

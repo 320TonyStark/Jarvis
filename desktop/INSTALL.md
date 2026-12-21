@@ -1,29 +1,28 @@
 # Install Jarvis Desktop from GitHub Releases
 
-Jarvis Desktop is distributed as a Debian installer for x86_64 Linux environments, including the Chromebook Linux development environment on x86_64 devices.
+Jarvis Desktop is distributed as a Debian package for x86_64 Linux environments. It can be used in the Linux development environment on compatible x86_64 Chromebooks.
 
-## Graphical installation (no terminal command needed)
+## Chromebook installation
 
-1. Open the [Jarvis GitHub Releases](https://github.com/320TonyStark/Jarvis/releases) page.
-2. Under the latest release, download **jarvis-desktop_VERSION_amd64.deb**. Do not download the source-code ZIP or TAR.GZ files.
-3. Open your system's file manager and locate the downloaded `.deb` file.
-4. On ChromeOS, move or copy the file into **Linux files** if it is in the shared Downloads folder. Right-click it and choose **Install with Linux** (wording may vary by ChromeOS version), then approve the installation prompt.
-5. On other Debian-based Linux desktops, double-click the `.deb` file and approve the package install in the graphical software installer. If that desktop has no graphical package installer, use the terminal fallback below.
-6. After installation, find **Jarvis Desktop** in your applications launcher and open it.
+**Important:** Recent ChromeOS versions have deprecated installing and uninstalling Linux `.deb` apps through the Files app. The old **Install with Linux** menu item and double-click installer may be unavailable. This is a ChromeOS change, not a fault with the Jarvis package. See [Google's ChromeOS Linux feature deprecations](https://developers.google.com/chromeos/app-development/develop/news#feature-deprecations).
 
-The operating system must ask you to approve installation. A browser download cannot silently install an application, and the package does not bypass the operating system's security prompt.
-
-### Terminal fallback
-
-From the folder containing the downloaded package, run:
+1. Open the [Jarvis GitHub Releases](https://github.com/320TonyStark/Jarvis/releases).
+2. Download **jarvis-desktop_VERSION_amd64.deb** from the release assets. Do not download the source-code ZIP or TAR.GZ files.
+3. In the ChromeOS Files app, move the downloaded `.deb` file into **Linux files**.
+4. Open the **Terminal** app.
+5. Run the following command, replacing `VERSION` with the version in the downloaded filename. For the V1.0.0 release, copy and paste this exact command:
 
 ```bash
-sudo apt install ./jarvis-desktop_VERSION_amd64.deb
+sudo apt install ./jarvis-desktop_1.0.0_amd64.deb
 ```
+
+6. Read the package changes shown by APT and confirm when prompted. After installation, open **Jarvis Desktop** from the ChromeOS app launcher under **Linux apps**.
+
+ChromeOS currently requires package installation through the Linux package manager; downloading a file cannot silently install an app. The package remains a normal Debian package and can also be installed on compatible Debian-based Linux desktops.
 
 ## First launch requirements
 
-Ollama is a separate local prerequisite; it is not bundled in the installer. If Ollama is not installed, install it using its official instructions. Then download Jarvis's default model:
+Ollama is a separate local prerequisite; it is not bundled in the installer. Install Ollama using its official instructions, then download Jarvis's default model:
 
 ```bash
 ollama pull qwen2.5-coder:1.5b
@@ -37,7 +36,7 @@ Launch **Stop Jarvis Desktop** from the applications launcher. The task database
 
 ## Requirements and scope
 
-- x86_64 / amd64 Linux environment. This first package is not for ARM Chromebooks or Windows/macOS.
+- x86_64 / amd64 Linux environment. This package is not for ARM Chromebooks or Windows/macOS.
 - Python 3.10+ and `xdg-utils` are installed by the Debian package dependencies.
 - Ollama and the model are separate prerequisites. No paid API or cloud service is used.
 - The package installs the desktop launcher and application files; it does not bundle the Ollama model.

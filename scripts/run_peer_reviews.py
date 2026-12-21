@@ -23,12 +23,17 @@ def run_reviews(db: str, workspace: str, ollama_url: str, model: str, timeout: i
         task = next(t for t in queue.list_tasks() if t["id"] == task_id)
         agent_id = task["payload"]["agent_id"]
         write_activity_snapshot(queue, status_path, agent_id)
-        if not process_one(queue, backend, f"jarvis-peer-{agent_id}", workspace=root, timeout=timeout):
+        if not process_one(queue, backend, f"jarvis-peer-{agent_id}", workspace=root, lease_seconds=1200):
             raise RuntimeError(f"No peer review task available for {agent_id}")
         result = next(t for t in queue.list_tasks() if t["id"] == task_id)
         if result["status"] != "completed":
             raise RuntimeError(f"Peer review by {agent_id} failed: {result.get('error')}")
         write_activity_snapshot(queue, status_path)
+    for index, reviewer_studio in enumerate(("direction", "engineering", "worldbuilding", "art", "gameplay", "ai", "audio", "economy", "qa", "performance")):
+        target_studio = ("direction", "engineering", "worldbuilding", "art", "gameplay", "ai", "audio", "economy", "qa", "performance")[(index + 1) % 10]
+        review_path = root / target_studio / "PEER_REVIEW.md"
+        if not review_path.is_file() or "REVIEW STATUS: COMPLETED" not in review_path.read_text(encoding="utf-8"):
+            raise RuntimeError(f"Peer review for {target_studio} is missing its completion marker")
     print(f"Completed {len(task_ids)} independent lead-to-lead peer reviews.")
     return 0
 

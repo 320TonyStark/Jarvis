@@ -7,11 +7,12 @@ from intelligence.router import IntelligenceRouter, build_router
 from intelligence.providers import OllamaProvider
 
 class Fake:
-    def __init__(self, value="local result"):
-        self.value, self.calls = value, 0
+    def __init__(self, *values):
+        self.values, self.calls = list(values) or ["local result"], 0
     def generate(self, prompt):
+        value = self.values[min(self.calls, len(self.values) - 1)]
         self.calls += 1
-        return self.value
+        return value
 
 class IntelligenceTests(unittest.TestCase):
     def test_all_tasks_use_local_provider_even_when_complex(self):
@@ -43,11 +44,50 @@ class IntelligenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_router("test-model", "http://127.0.0.1:11434", 10, "unknown")
 
+    def valid_plan(self):
+        return {"goal": "Build a small feature", "assumptions": [],
+                "steps": [{"id": "design", "objective": "Define a testable design",
+                           "studio": "direction", "acceptance_criteria": ["Scope documented"],
+                           "dependencies": [], "risk": "low"},
+                          {"id": "build", "objective": "Implement the feature",
+                           "studio": "engineering", "acceptance_criteria": ["Unit tests pass"],
+                           "dependencies": ["design"], "risk": "medium"}],
+                "verification": ["Run unit tests"], "open_questions": []}
+
+    def test_master_brain_runs_independent_critique_and_revision(self):
+        plan = self.valid_plan()
+        revised = dict(plan)
+        revised["verification"] = ["Run unit tests", "Run regression tests"]
+        model = Fake(json.dumps(plan), json.dumps({"issues": ["Add regression coverage"],
+                                                   "revised_plan": revised}))
+        result = MasterBrain(model).plan("Build a small feature")
+        self.assertEqual(model.calls, 2)
+        self.assertTrue(result["quality_review"]["performed"])
+        self.assertEqual(result["verification"], ["Run unit tests", "Run regression tests"])
+
+    def test_master_brain_keeps_valid_draft_if_review_fails(self):
+        plan = self.valid_plan()
+        result = MasterBrain(Fake(json.dumps(plan), "not-json")).plan("Build a small feature")
+        self.assertFalse(result["quality_review"]["performed"])
+        self.assertEqual(result["goal"], plan["goal"])
+
+    def test_master_brain_rejects_forward_dependency(self):
+        plan = self.valid_plan()
+        plan["steps"][0]["dependencies"] = ["build"]
+        with self.assertRaises(PlanningError):
+            MasterBrain(Fake(json.dumps(plan)), review_pass=False).plan("Build a small feature")
+
+    def test_master_brain_rejects_unknown_studio(self):
+        plan = self.valid_plan()
+        plan["steps"][0]["studio"] = "invented"
+        with self.assertRaises(PlanningError):
+            MasterBrain(Fake(json.dumps(plan)), review_pass=False).plan("Build a small feature")
+
     def test_master_brain_validates_plan_shape(self):
-        plan = {"goal": "build", "steps": [{"id": "1", "objective": "code",
-                "studio": "engineering", "acceptance_criteria": ["tests pass"],
-                "dependencies": [], "risk": "low"}]}
-        self.assertEqual(MasterBrain(Fake(json.dumps(plan))).plan("Build a small feature")["goal"], "build")
+        plan = self.valid_plan()
+        result = MasterBrain(Fake(json.dumps(plan), json.dumps({"issues": [],
+                               "revised_plan": plan}))).plan("Build a small feature")
+        self.assertEqual(result["goal"], "Build a small feature")
 
     def test_master_brain_rejects_incomplete_plan(self):
         with self.assertRaises(PlanningError):

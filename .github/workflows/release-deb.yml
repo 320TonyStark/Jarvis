@@ -64,9 +64,56 @@ jobs:
           dpkg-deb --extract dist/*.deb /tmp/jarvis-package-check
           test -x /tmp/jarvis-package-check/usr/bin/jarvis-desktop
           test -f /tmp/jarvis-package-check/usr/lib/jarvis/desktop/server.py
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/intelligence/content_policy.py
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/intelligence/master_brain.py
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/shared-memory/DECISIONS.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/shared-memory/INTERFACES.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/shared-memory/LESSONS.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/README.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/ENGINE_DECISION.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/GAME_FACTORY_PLAN.md
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/AI_GAME_FACTORY_CONTENT_POLICY.md
           test -f /tmp/jarvis-package-check/usr/share/applications/jarvis.desktop
           test -s dist/Jarvis.html
-          python3 -m compileall -q /tmp/jarvis-package-check/usr/lib/jarvis/desktop /tmp/jarvis-package-check/usr/lib/jarvis/orchestration
+          python3 -m compileall -q /tmp/jarvis-package-check/usr/lib/jarvis/desktop /tmp/jarvis-package-check/usr/lib/jarvis/orchestration /tmp/jarvis-package-check/usr/lib/jarvis/intelligence
+          PYTHONPATH=/tmp/jarvis-package-check/usr/lib/jarvis APP_ROOT=/tmp/jarvis-package-check/usr/lib/jarvis python3 -c 'import os; from pathlib import Path; import desktop.server; import intelligence.master_brain; import orchestration.ai_worker; from orchestration.ai_worker import DEFAULT_PROJECT_CONTEXT_FILES, load_project_context; from intelligence.memory import retrieve_project_memory; root = Path(os.environ["APP_ROOT"]); assert len(load_project_context(list(DEFAULT_PROJECT_CONTEXT_FILES), root)) == len(DEFAULT_PROJECT_CONTEXT_FILES); assert retrieve_project_memory("task lease cancellation artifact publication", root)'
+      - name: Install and launch Debian package
+        shell: bash
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          TEST_HOME="$(mktemp -d)"
+          mkdir -p "$TEST_HOME/bin" "$TEST_HOME/home"
+          printf '#!/bin/sh\nexit 0\n' > "$TEST_HOME/bin/xdg-open"
+          chmod +x "$TEST_HOME/bin/xdg-open"
+          export HOME="$TEST_HOME/home"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          export XDG_STATE_HOME="$HOME/.local/state"
+          export PATH="$TEST_HOME/bin:$PATH"
+          cleanup() {
+            /usr/bin/jarvis-stop >/dev/null 2>&1 || true
+            rm -rf "$TEST_HOME"
+          }
+          trap cleanup EXIT
+          /usr/bin/jarvis-desktop
+          /usr/bin/python3 - <<'PY'
+          import time
+          from urllib.request import urlopen
+
+          for attempt in range(30):
+              try:
+                  with urlopen("http://127.0.0.1:8765/", timeout=2) as response:
+                      page = response.read(4096).decode("utf-8", errors="replace")
+                      if response.status != 200 or "Jarvis" not in page:
+                          raise RuntimeError("Installed Jarvis did not serve its application page")
+                  break
+              except Exception:
+                  if attempt == 29:
+                      raise
+                  time.sleep(0.5)
+          PY
+          test -s "$XDG_DATA_HOME/jarvis/tasks.sqlite3"
+          /usr/bin/jarvis-stop
+          test ! -e "$XDG_STATE_HOME/jarvis/desktop.pid"
       - name: Upload installer and HTML page for inspection
         uses: actions/upload-artifact@v4
         with:
@@ -123,7 +170,42 @@ jobs:
           test -s dist/*.AppImage
           file dist/*.AppImage
           sh -n scripts/build_appimage.sh packaging/AppRun packaging/jarvis-appimage
-          python3 -m compileall -q orchestration desktop
+          python3 -m compileall -q orchestration desktop intelligence
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/*.AppImage --self-test
+          TEST_HOME="$(mktemp -d)"
+          mkdir -p "$TEST_HOME/bin" "$TEST_HOME/home"
+          printf '#!/bin/sh\nexit 0\n' > "$TEST_HOME/bin/xdg-open"
+          chmod +x "$TEST_HOME/bin/xdg-open"
+          export HOME="$TEST_HOME/home"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          export XDG_STATE_HOME="$HOME/.local/state"
+          export PATH="$TEST_HOME/bin:$PATH"
+          APPIMAGE="$(find dist -maxdepth 1 -name '*.AppImage' -print -quit)"
+          cleanup() {
+            APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE" --stop >/dev/null 2>&1 || true
+            rm -rf "$TEST_HOME"
+          }
+          trap cleanup EXIT
+          APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE"
+          python3 - <<'PY'
+          import time
+          from urllib.request import urlopen
+
+          for attempt in range(30):
+              try:
+                  with urlopen("http://127.0.0.1:8765/", timeout=2) as response:
+                      page = response.read(4096).decode("utf-8", errors="replace")
+                      if response.status != 200 or "Jarvis" not in page:
+                          raise RuntimeError("AppImage did not serve the Jarvis application page")
+                  break
+              except Exception:
+                  if attempt == 29:
+                      raise
+                  time.sleep(0.5)
+          PY
+          test -s "$XDG_DATA_HOME/jarvis/tasks.sqlite3"
+          APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE" --stop
+          test ! -e "$XDG_STATE_HOME/jarvis/appimage.pid"
       - name: Upload AppImage for inspection
         uses: actions/upload-artifact@v4
         with:

@@ -298,6 +298,38 @@ jobs:
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull "$MODEL_NAME"
 
+      - name: Backfill any studio teams missed before workforce activation
+        if: steps.select.outputs.studio == 'complete'
+        env:
+          MODEL_NAME: qwen2.5-coder:7b
+          JARVIS_PUBLISH_WORKFORCE_STATUS: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/live_status.py --stage collaborating --note "Checking all ten studios and activating any specialist team that did not run during its first submission."
+          git add STATUS.txt
+          git commit -m "Status: checking all studio specialist teams"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          for studio in direction engineering worldbuilding art gameplay ai audio economy qa performance; do
+            if [ -s "game/contenders/$studio/TEAM_DECISION.md" ]; then
+              echo "Team lead decision already exists for $studio; skipping."
+              continue
+            fi
+            echo "Backfilling four specialists and one studio lead for $studio."
+            python scripts/run_studio_team.py \
+              --studio "$studio" \
+              --db "$RUNNER_TEMP/jarvis-backfill-$studio.sqlite3" \
+              --workspace game/contenders \
+              --ollama-url http://127.0.0.1:11434 \
+              --model "$MODEL_NAME" \
+              --timeout 900
+            git add "game/contenders/$studio/collaboration" \
+                    "game/contenders/$studio/TEAM_DECISION.md" \
+                    "game/contenders/$studio/WORKFORCE_STATUS.json"
+            git commit -m "Jarvis: backfill $studio specialist team"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          done
+
       - name: Run independent cross-studio peer reviews
         if: steps.select.outputs.studio == 'complete'
         env:

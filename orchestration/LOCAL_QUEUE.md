@@ -30,7 +30,10 @@ python orchestration/local_queue.py list
 ```
 
 A worker uses the Python API to renew its lease and settle the task. The AI
-worker maintains a heartbeat while inference is running.
+worker maintains a heartbeat while inference is running and always stops that
+heartbeat during graceful exception/interruption handling. If the process is
+terminated without cleanup, the lease expires and a fresh worker can reclaim
+the task from the same database.
 
 ## MCP integration
 

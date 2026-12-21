@@ -6,7 +6,7 @@ Finish Jarvis itself. Game creation and game-contender automation are paused.
 
 IMPLEMENTED AND MERGED
 - SQLite task queue with atomic claims, expiring leases, lease renewal, bounded retries, deduplication, and task results.
-- Append-only task lifecycle audit history for enqueue, claim, renewal, expiry, retry, failure, and completion.
+- Append-only task lifecycle audit history for enqueue, claim, renewal, expiry, retry, failure, cancellation, and completion.
 - Explicit cancellation for queued and leased tasks, including revocation of active worker ownership.
 - Cancellation/lease check after model inference so cancelled output is discarded before artifact persistence. An in-flight model request may still run until it returns or times out.
 - Automatic migration of existing SQLite task databases to support cancellation.
@@ -14,6 +14,8 @@ IMPLEMENTED AND MERGED
 - Local Ollama-backed worker with structured-output validation and bounded artifact persistence.
 - Ten-studio role registry containing 500 registered role definitions (not 500 active processes).
 - Specialist task scheduling, studio-lead synthesis, peer-review scheduling, and activity snapshots.
+- Dependency-free local MCP stdio bridge exposing submit_task, list_tasks, and get_task against the shared SQLite queue.
+- MCP protocol tests, including a fake-worker end-to-end submission -> processing -> result/artifact retrieval test.
 - GitHub Actions validation and Python test workflows.
 - Jarvis-only structural validator and updated operational documentation.
 
@@ -21,17 +23,17 @@ CURRENT AUTOMATION
 The former game-generation workflow is now manual-only and no longer starts automatically from repository pushes. The replacement workflow validates Jarvis infrastructure only.
 
 MCP BRIDGE STATUS
-A local stdio MCP bridge has been implemented in the user's local Jarvis work. It exposes submit_task, list_tasks, and get_task over the shared SQLite queue. The queue now includes the direct get_task API needed for result retrieval. However, orchestration/mcp_server.py and its MCP protocol tests are not yet present on the GitHub default branch, so that integration cannot yet be verified from this repository. The local stdio bridge is not automatically connected to this ChatGPT session.
+PR #42 was merged to main as commit f94d3aad61ae99e1cb9003859f2b97c0d7335677. The bridge is local stdio only. It requires a separately running worker using the same SQLite database. Its automated test exercises MCP submission, fake-worker processing, and result/artifact retrieval. It is not a remote MCP service and is not automatically connected to this ChatGPT session. The PR's Python 3.10, 3.11, and 3.12 tests plus project validation passed before merge. Post-merge checks were queued at the time of this status update. Cloudflare's PR build check had reported failure with deployment state "Not deployed"; merging may trigger the repository's configured integration, so deployment status must be checked separately.
 
 IMPORTANT GAPS — JARVIS IS NOT FINISHED
-1. Bring the local MCP bridge changes into the GitHub repository and verify submit_task, list_tasks, and get_task end to end.
-2. Prove worker execution and result retrieval using the same shared database.
-3. Provide durable task state across worker/coordinator restarts and across cloud workflow runs.
-4. Decide and verify a $0 deployment model. GitHub-hosted runners are temporary and have finite free quotas; they are not an always-on worker service.
-5. Enforce runtime permissions and approval gates, rather than only documenting them in configuration.
-6. Add dead-letter handling, operational monitoring, and health checks.
-7. Add integration tests against the actual deployed MCP/worker setup and verify recovery after interruption.
-8. Verify the complete setup guide from a clean environment.
+1. Prove the real local Ollama worker execution and result retrieval using the same shared database in a clean setup.
+2. Provide durable task state across worker/coordinator restarts and across cloud workflow runs.
+3. Decide and verify a $0 deployment model. GitHub-hosted runners are temporary and have finite free quotas; they are not an always-on worker service.
+4. Enforce runtime permissions and approval gates, rather than only documenting them in configuration.
+5. Add dead-letter handling, operational monitoring, and health checks.
+6. Add integration tests against the actual deployed MCP/worker setup and verify recovery after interruption.
+7. Verify the complete setup guide from a clean environment.
+8. Design authenticated remote MCP only if a remote deployment is explicitly selected.
 
 COST POLICY
 No paid API, subscription, or paid hosting has been intentionally configured. This does not prove unlimited free cloud compute. Do not provision paid services or enable billing.

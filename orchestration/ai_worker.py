@@ -479,19 +479,24 @@ def process_one(
                 "Worker lost its task lease during inference: " + heartbeat_errors[0]
             )
         package = parse_artifact_package(output, task.get("payload", {}).get("required_deliverables"))
-        # Cancellation or lease expiry during model inference must prevent stale
-        # output from being written into the workspace.
-        queue.assert_lease(task["id"], worker_id)
-        written = persist_artifact_package(task, package, workspace)
-        queue.finish(task["id"], worker_id, {
-            "worker_id": worker_id,
-            "backend": type(backend).__name__,
-            "model": getattr(backend, "model", "unknown"),
-            "summary": package["summary"],
-            "artifact_paths": written,
-            "artifact_count": len(written),
-            "total_bytes": package["total_bytes"],
-        })
+        # Serialize artifact publication and task completion against cancellation.
+        # If cancellation wins the queue lock, this callback is never invoked; if
+        # publication wins, cancellation can only observe the completed task.
+        written: list[str] = []
+
+        def persist_and_build_result() -> dict[str, Any]:
+            written.extend(persist_artifact_package(task, package, workspace))
+            return {
+                "worker_id": worker_id,
+                "backend": type(backend).__name__,
+                "model": getattr(backend, "model", "unknown"),
+                "summary": package["summary"],
+                "artifact_paths": written,
+                "artifact_count": len(written),
+                "total_bytes": package["total_bytes"],
+            }
+
+        queue.finish_with_action(task["id"], worker_id, persist_and_build_result)
         print(json.dumps({
             "task_id": task["id"], "status": "completed",
             "worker_id": worker_id, "artifact_paths": written,

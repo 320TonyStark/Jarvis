@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -147,6 +148,64 @@ class LocalTaskQueueTests(unittest.TestCase):
         self.assertEqual(expiry["details"]["previous_worker"], "worker-1")
         self.assertEqual(events[-1]["event_type"], "leased")
         self.assertEqual(events[-1]["actor"], "worker-2")
+
+
+    def test_cancel_queued_task_prevents_future_claims(self):
+        task_id = self.queue.enqueue("Cancel before work")
+        self.queue.cancel(task_id, "operator", "No longer needed")
+        task = self.queue.list_tasks()[0]
+        self.assertEqual(task["status"], "cancelled")
+        self.assertIsNone(self.queue.claim("worker-1"))
+        event = self.queue.list_events(task_id)[-1]
+        self.assertEqual(event["event_type"], "cancelled")
+        self.assertEqual(event["actor"], "operator")
+
+    def test_cancel_leased_task_revokes_worker_ownership(self):
+        task_id = self.queue.enqueue("Cancel active work")
+        self.queue.claim("worker-1")
+        self.queue.cancel(task_id, "operator", "Stop this task")
+        self.assertEqual(self.queue.list_tasks()[0]["status"], "cancelled")
+        with self.assertRaises(QueueError):
+            self.queue.finish(task_id, "worker-1", {"late": True})
+
+    def test_terminal_task_cannot_be_cancelled(self):
+        task_id = self.queue.enqueue("Already completed")
+        self.queue.claim("worker-1")
+        self.queue.finish(task_id, "worker-1")
+        with self.assertRaisesRegex(QueueError, "Only queued or leased"):
+            self.queue.cancel(task_id, "operator", "Too late")
+
+    def test_legacy_queue_database_migrates_to_support_cancellation(self):
+        legacy_path = Path(self.temp_dir.name) / "legacy.sqlite3"
+        connection = sqlite3.connect(legacy_path)
+        connection.execute("""
+            CREATE TABLE tasks (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                status TEXT NOT NULL CHECK(status IN
+                    ('queued', 'leased', 'completed', 'failed')),
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                lease_owner TEXT,
+                lease_until REAL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                result TEXT,
+                error TEXT
+            )
+        """)
+        connection.execute(
+            "INSERT INTO tasks VALUES (?, ?, ?, 'queued', 1, 1, NULL, NULL, 0, NULL, NULL)",
+            ("legacy-task", "Legacy task", "{}"),
+        )
+        connection.commit()
+        connection.close()
+
+        migrated = LocalTaskQueue(legacy_path)
+        migrated.cancel("legacy-task", "migration-test", "Migration succeeded")
+        task = next(item for item in migrated.list_tasks() if item["id"] == "legacy-task")
+        self.assertEqual(task["status"], "cancelled")
+        self.assertEqual(migrated.list_events("legacy-task")[-1]["event_type"], "cancelled")
 
     def test_rejects_empty_title(self):
         with self.assertRaises(QueueError):

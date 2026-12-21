@@ -55,7 +55,7 @@ class MCPServerTests(unittest.TestCase):
         tools = self.request("tools/list")["result"]["tools"]
         self.assertEqual(
             [tool["name"] for tool in tools],
-            ["submit_task", "list_tasks", "get_task"],
+            ["submit_task", "list_tasks", "get_task", "cancel_task"],
         )
 
     def test_tools_call_rejects_falsey_non_object_arguments(self):
@@ -125,6 +125,39 @@ class MCPServerTests(unittest.TestCase):
             (workspace / "art" / "index.html").read_text(encoding="utf-8"),
             "<h1>Jarvis MCP</h1>",
         )
+
+    def test_cancel_task_revokes_queued_task_through_mcp(self):
+        submitted = self.text_result(self.tool("submit_task", {"title": "Cancel through MCP"}))
+        task_id = submitted["task_id"]
+        cancelled = self.text_result(self.tool("cancel_task", {
+            "task_id": task_id, "reason": "No longer needed",
+        }))
+        self.assertEqual(cancelled, {"task_id": task_id, "status": "cancelled"})
+        task = self.queue.get_task(task_id)
+        self.assertEqual(task["status"], "cancelled")
+        self.assertEqual(self.queue.list_events(task_id)[-1]["event_type"], "cancelled")
+        self.assertIsNone(self.queue.claim("worker-after-cancel"))
+
+    def test_cancel_task_revokes_leased_task_and_rejects_terminal_tasks(self):
+        task_id = self.queue.enqueue("Cancel active task")
+        self.queue.claim("worker-active")
+        result = self.text_result(self.tool("cancel_task", {
+            "task_id": task_id, "reason": "Stop active work",
+        }))
+        self.assertEqual(result["status"], "cancelled")
+        with self.assertRaisesRegex(Exception, "Only queued or leased"):
+            self.queue.cancel(task_id, "operator", "Too late")
+
+    def test_cancel_task_validates_arguments(self):
+        for arguments in (
+            {"task_id": "x"},
+            {"task_id": "x", "reason": " "},
+            {"task_id": "x", "reason": "too long" * 300},
+            {"task_id": "x", "reason": "valid", "extra": True},
+        ):
+            with self.subTest(arguments=arguments):
+                result = self.tool("cancel_task", arguments)
+                self.assertTrue(result["isError"])
 
     def test_get_task_unknown_id_returns_tool_error(self):
         result = self.tool("get_task", {"task_id": "missing"})

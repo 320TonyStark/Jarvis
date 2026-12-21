@@ -1,12 +1,12 @@
 #!/bin/sh
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VERSION="\${1:-0.0.0}"
+VERSION="${1:-0.0.0}"
 case "$VERSION" in
   *[!0-9A-Za-z.+:~_-]*|'') echo "Invalid Debian package version: $VERSION" >&2; exit 2 ;;
 esac
 command -v dpkg-deb >/dev/null 2>&1 || { echo "dpkg-deb is required to build the installer." >&2; exit 2; }
-OUT_DIR="\${2:-$ROOT/dist}"
+OUT_DIR="${2:-$ROOT/dist}"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 PKG="$TMP/jarvis-desktop"
@@ -32,5 +32,5 @@ Description: Jarvis local-first AI desktop application
 Depends: python3 (>= 3.10), xdg-utils
 EOF
 mkdir -p "$OUT_DIR"
-dpkg-deb --root-owner-group --build "$PKG" "$OUT_DIR/jarvis-desktop_\${VERSION}_amd64.deb" >/dev/null
-echo "Built $OUT_DIR/jarvis-desktop_\${VERSION}_amd64.deb"
+dpkg-deb --root-owner-group --build "$PKG" "$OUT_DIR/jarvis-desktop_${VERSION}_amd64.deb" >/dev/null
+echo "Built $OUT_DIR/jarvis-desktop_${VERSION}_amd64.deb"

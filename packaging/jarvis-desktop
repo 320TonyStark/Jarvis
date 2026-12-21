@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 APP_DIR=/usr/lib/jarvis
-DATA_HOME="\${XDG_DATA_HOME:-$HOME/.local/share}/jarvis"
-STATE_HOME="\${XDG_STATE_HOME:-$HOME/.local/state}/jarvis"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/jarvis"
+STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/jarvis"
 URL=http://127.0.0.1:8765
 mkdir -p "$DATA_HOME/workspace" "$STATE_HOME"
 PID_FILE="$STATE_HOME/desktop.pid"

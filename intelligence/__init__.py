@@ -1,4 +1,4 @@
-"""Hybrid intelligence primitives for Jarvis.
+"""Free-only local intelligence primitives for Jarvis.
 
-Cloud providers are optional. The default path remains local-first and dependency-free.
+All model inference is routed to a local Ollama service. No paid or hosted provider is included.
 """

@@ -60,12 +60,19 @@ Example request body:
 }
 ```
 
-This endpoint is available only on the local Desktop service and requires its
-bearer token. It is not wired to the static GitHub Pages PWA: a hosted page
-cannot safely assume a local MCP bridge exists. The local Ollama worker must
-be running to process queued reviews. Agents receive a bounded context allowlist
-and artifact-write-only permissions; they cannot execute code or apply fixes.
-Their reports are proposals until a separate test run verifies them.
+The local Desktop-served PWA now captures browser errors and rejected
+promises, plus errors caught during model initialization/generation. It shows
+a diagnostic consent panel and sends nothing automatically. The send control
+is enabled only when the app is served from a loopback hostname, the same-origin
+/app-config endpoint supplies the in-memory bearer token, and a diagnostic
+is available. The browser sends to the same-origin /v1/diagnostics endpoint;
+it does not make cross-origin requests to localhost from GitHub Pages.
+
+This endpoint requires the local Desktop bearer token. The local Ollama worker
+must be running to process queued reviews. Agents receive a bounded context
+allowlist and artifact-write-only permissions; they cannot execute code or
+apply fixes. Their reports are proposals until a separate test run verifies
+them.
 
 ## Coordinated studio and QA pipeline
 

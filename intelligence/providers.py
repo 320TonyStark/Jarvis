@@ -73,7 +73,7 @@ def _post_json(url: str, body: bytes, timeout: int, extract: Any,
     try:
         data = json.loads(raw.decode("utf-8"))
         content = extract(data) if isinstance(data, dict) else None
-    except (UnicodeDecodeError, json.JSONDecodeError, (IndexError, AttributeError, TypeError)) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, IndexError, AttributeError, TypeError) as exc:
         raise ProviderError(f"{label} returned an invalid response") from exc
     if not isinstance(content, str) or not content.strip():
         raise ProviderError(f"{label} returned no message content")

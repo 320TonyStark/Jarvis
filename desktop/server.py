@@ -253,12 +253,13 @@ def main(argv: list[str] | None = None) -> int:
             ]
             worker = subprocess.Popen(worker_cmd, cwd=ROOT)
         print("Jarvis is running.", flush=True)
-    print(f"Open: http://{args.host}:{args.port}", flush=True)
-    print(f"Control token: {token}", flush=True)
-    print(f"Local AI model: {args.model} via {args.ollama_url}", flush=True)
-    print("Keep this window open while using Jarvis. Press Ctrl+C to stop.", flush=True)
-    def request_shutdown(_signum, _frame):
-        raise KeyboardInterrupt
+        print(f"Open: http://{args.host}:{args.port}", flush=True)
+        print(f"Control token: {token}", flush=True)
+        print(f"Local AI model: {args.model} via {args.ollama_url}", flush=True)
+        print("Keep this window open while using Jarvis. Press Ctrl+C to stop.", flush=True)
+
+        def request_shutdown(_signum, _frame):
+            raise KeyboardInterrupt
 
         signal.signal(signal.SIGTERM, request_shutdown)
         server.serve_forever()

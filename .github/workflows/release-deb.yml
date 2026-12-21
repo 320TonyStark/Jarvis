@@ -8,6 +8,7 @@ on:
       - "packaging/**"
       - "scripts/build_deb.sh"
       - "scripts/build_appimage.sh"
+      - "Jarvis.html"
       - ".github/workflows/release-deb.yml"
   push:
     tags:
@@ -41,6 +42,7 @@ jobs:
             VERSION="0.0.0~ci"
           fi
           ./scripts/build_deb.sh "$VERSION"
+          cp Jarvis.html dist/Jarvis.html
       - name: Inspect installer
         run: |
           dpkg-deb --info dist/*.deb
@@ -50,22 +52,27 @@ jobs:
           test -x /tmp/jarvis-package-check/usr/bin/jarvis-desktop
           test -f /tmp/jarvis-package-check/usr/lib/jarvis/desktop/server.py
           test -f /tmp/jarvis-package-check/usr/share/applications/jarvis.desktop
+          test -s dist/Jarvis.html
           python3 -m compileall -q /tmp/jarvis-package-check/usr/lib/jarvis/desktop /tmp/jarvis-package-check/usr/lib/jarvis/orchestration
-      - name: Upload installer for inspection
+      - name: Upload installer and HTML page for inspection
         uses: actions/upload-artifact@v4
         with:
-          name: jarvis-desktop-deb
-          path: dist/*.deb
+          name: jarvis-downloads
+          path: |
+            dist/*.deb
+            dist/Jarvis.html
           if-no-files-found: error
           retention-days: 14
-      - name: Publish installer to GitHub Release
+      - name: Publish installer and HTML page to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           target_commitish: main
           generate_release_notes: false
-          files: dist/*.deb
+          files: |
+            dist/*.deb
+            dist/Jarvis.html
           fail_on_unmatched_files: true
 
   build-appimage:

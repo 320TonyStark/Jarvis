@@ -20,7 +20,7 @@ assert.ok(html.includes("data-prompt"), "guided demo prompts are present");
 assert.ok(html.includes('id="diagnostic-panel"'), "local diagnostic consent panel exists");
 assert.ok(html.includes('id="send-diagnostic"'), "diagnostic submission is user-triggered");
 assert.ok(html.includes('location.hostname'), "diagnostic intake is restricted to loopback-hosted desktop");
-assert.ok(html.includes('Authorization:"Bearer "+diagnosticToken'), "diagnostic submission uses bearer authentication");
+assert.ok(/["']Authorization["']\s*:\s*["']Bearer ["']\s*\+\s*diagnosticToken/.test(html), "diagnostic submission uses bearer authentication");
 assert.ok(html.includes('credentials:"same-origin"'), "diagnostic submission is same-origin only");
 assert.ok(html.includes("unhandledrejection"), "unhandled browser rejections are captured");
 assert.ok(html.includes("webllm_generation"), "caught model-generation failures are captured");

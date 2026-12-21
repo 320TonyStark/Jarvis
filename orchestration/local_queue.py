@@ -257,6 +257,14 @@ class LocalTaskQueue:
             db.commit()
         return until
 
+    def assert_lease(self, task_id: str, worker: str) -> None:
+        """Raise unless this worker still owns a live lease for the task."""
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT * FROM tasks WHERE id=?", (task_id,)
+            ).fetchone()
+        self._check_lease(row, worker)
+
     def finish(
         self, task_id: str, worker: str, result: dict[str, Any] | None = None
     ) -> None:

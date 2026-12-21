@@ -23,11 +23,13 @@ from urllib.request import Request, urlopen
 try:
     from .local_queue import LocalTaskQueue, QueueError
     from intelligence.router import build_router
+    from intelligence.content_policy import classify_content, enforce_runtime_profile
 except ImportError:
     # Direct script execution sets sys.path to orchestration/, not the repository root.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from local_queue import LocalTaskQueue, QueueError
     from intelligence.router import build_router
+    from intelligence.content_policy import classify_content, enforce_runtime_profile
 
 WORKER_ROLE = """You are one specialist worker in the Jarvis creative development workshop.
 Return ONLY one valid JSON object with this exact shape:
@@ -228,6 +230,7 @@ def parse_artifact_package(raw: str, required_paths: list[str] | None = None) ->
         raise ValueError("Package needs a string summary")
     if not value["summary"].strip() or len(value["summary"]) > 5000:
         raise ValueError("Package summary must contain 1–5,000 characters")
+    enforce_runtime_profile(value["summary"])
     if UNSAFE_CONTENT.search(value["summary"]):
         raise ValueError("Package content failed the age-appropriate content gate")
     files = value.get("files")
@@ -240,6 +243,7 @@ def parse_artifact_package(raw: str, required_paths: list[str] | None = None) ->
         if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not isinstance(item.get("content"), str):
             raise ValueError("Every artifact needs a string path and content")
         path = item["path"]
+        enforce_runtime_profile(item["content"])
         if UNSAFE_CONTENT.search(item["content"]):
             raise ValueError("Artifact content failed the age-appropriate content gate: " + path)
         parts = path.split("/")
@@ -269,7 +273,9 @@ def parse_artifact_package(raw: str, required_paths: list[str] | None = None) ->
                 "Model package is missing required files: " + ", ".join(missing)
                 + "; received: " + received
             )
-    return {"summary": value["summary"].strip(), "files": normalized, "total_bytes": total}
+    combined_text = value["summary"] + "\\n" + "\\n".join(item["content"] for item in normalized)
+    return {"summary": value["summary"].strip(), "files": normalized, "total_bytes": total,
+            "content_classification": classify_content(combined_text)}
 
 
 def persist_artifact_package(

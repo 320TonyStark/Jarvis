@@ -12,7 +12,7 @@ Improve Jarvis reliability and complete V1.2 acceptance. The active work order i
 
 CURRENT MAIN BRANCH
 - Default branch: main.
-- Current baseline at this status update: 655f8bc42759322aaf1920b9c89e1bbfeeaadee6.
+- Current baseline at this status update: 7f292a416b05a9a5b35937900c459f82f928fdd7 (PR #99 merge; post-merge CI is running).
 - The secure single-host control API and coordinated local production pipeline from PR #49 are merged.
 - Worker context defaults and explicit context overrides from PR #80 are merged.
 - Strict JSON parsing for the MCP server and HTTP API from PR #81 is merged.
@@ -21,6 +21,13 @@ CURRENT MAIN BRANCH
 - Workforce evidence intake hardening from PR #88 is merged; symlinked/out-of-workspace evidence is rejected and file reads are bounded.
 - MCP task cancellation from PR #90 is merged; stdio clients can cancel queued or leased work.
 - Bounded shared-memory retrieval from PR #91 is merged; worker tasks can retrieve relevant curated decisions, interface contracts, and lessons.
+- Release status and external-check caveats from PR #92 are documented.
+- Workspace evidence path safety from PR #93 is merged; revision and judging evidence reads and workforce status writes use guarded workspace paths.
+- V1.2 real-model acceptance workflow from PR #95 is merged; it verifies MCP queue/cancel/retrieval, local-model worker output, configured-root shared memory, artifact persistence, and policy metadata when run locally.
+- Reproducible local performance benchmark harness from PR #96 is merged; it measures startup, queue latency, shared-memory retrieval, host RAM, and optional local Ollama cold/warm inference.
+- Ollama response reads are capped at 8 MB by PR #97.
+- Full offline benchmark execution is smoke-tested in CI by PR #98.
+- Shared-memory reads now defend against symlink swap races on platforms with descriptor-relative no-follow opens in PR #99; a guarded portable fallback remains for other platforms.
 - Explicit V1.2 hands-on acceptance gates from PR #89 are merged.
 - The V1.2 creative-first content policy and GitHub-native delivery changes are merged.
 - The browser beta and Linux desktop distribution paths exist, but they are distinct products with different capabilities.
@@ -31,7 +38,7 @@ On the pre-reliability-fix main commit 1210d474cb50ff32a0fd1df6eee39f72fce28534:
 - Project foundation validation passed: https://github.com/320TonyStark/Jarvis/actions/runs/50901950451
 - Debian and AppImage installer build workflow passed: https://github.com/320TonyStark/Jarvis/actions/runs/50901950445
 
-Current main commit 2ba57bc0c4139b0f30199f60f66461b3a9f70c89 passed Python tests, repository validation, Debian build, and AppImage build: [Python tests 50907433102](https://github.com/320TonyStark/Jarvis/actions/runs/50907433102), [validation 50907433137](https://github.com/320TonyStark/Jarvis/actions/runs/50907433137), [installers 50907433026](https://github.com/320TonyStark/Jarvis/actions/runs/50907433026). PR #86, PR #87, and PR #88 also passed the Python 3.10/3.11/3.12 matrix, foundation validation, Debian build, and AppImage build. The separate Cloudflare `Workers Builds: jarvis` check was red on those PR previews; it is not part of the Python/installer workflows and the PRs do not modify Cloudflare Worker source. GitHub-hosted checks do not establish a clean-machine installation, a successful Chromebook install, real-model V1.2 acceptance, or long-session stability.
+Current main commit 2ba57bc0c4139b0f30199f60f66461b3a9f70c89 passed Python tests, repository validation, Debian build, and AppImage build: [Python tests 50907433102](https://github.com/320TonyStark/Jarvis/actions/runs/50907433102), [validation 50907433137](https://github.com/320TonyStark/Jarvis/actions/runs/50907433137), [installers 50907433026](https://github.com/320TonyStark/Jarvis/actions/runs/50907433026). PR #86, PR #87, and PR #88 also passed the Python 3.10/3.11/3.12 matrix, foundation validation, Debian build, and AppImage build. The separate Cloudflare `Workers Builds: jarvis` check continues to fail on PR previews, including PR #97 and PR #99; it is tracked in issue #94. The latest repository tree contains no Wrangler configuration, Worker source, or Cloudflare deploy workflow, and the GitHub connection cannot access the linked Cloudflare dashboard logs. This external check is not part of the Python/installer workflows. GitHub-hosted checks do not establish a clean-machine installation, a successful Chromebook install, real-model V1.2 acceptance, or long-session stability.
 
 EXTERMINATOR BUG HUNT
 Three isolated audit issues are open:
@@ -62,6 +69,7 @@ INTELLIGENCE AND WORKFORCE
 PERFORMANCE
 - Startup/model-reuse optimizations and performance guidance are present.
 - No measured Chromebook RAM/CPU baseline or before/after benchmark is recorded here. Performance optimization remains measurement-led work, not a completed claim.
+- `python -m scripts.benchmark_runtime` runs the offline benchmark suite; add `--include-model --model <installed-ollama-model>` for local model cold/warm timings. The full offline path is exercised by CI. No target-Chromebook measurement has been captured yet.
 - No universal 60 FPS minimum is claimed. A frame-rate claim requires a declared device, scene, settings, duration, and repeatable benchmark evidence.
 
 SECURITY AND COST BOUNDARIES

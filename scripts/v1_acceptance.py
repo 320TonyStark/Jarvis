@@ -28,8 +28,9 @@ def mcp_tool(database: Path, name: str, arguments: dict[str, Any]) -> dict[str, 
             },
         },
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
         {
-            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "jsonrpc": "2.0", "id": 3, "method": "tools/call",
             "params": {"name": name, "arguments": arguments},
         },
     ]
@@ -58,6 +59,14 @@ def mcp_tool(database: Path, name: str, arguments: dict[str, Any]) -> dict[str, 
         raise RuntimeError(
             "MCP request failed: " + json.dumps(responses[-1:] or completed.stderr[-500:])
         )
+    initialize = responses[0].get("result", {})
+    if initialize.get("protocolVersion") != "2024-11-05":
+        raise RuntimeError("MCP initialization did not negotiate the expected protocol")
+    if "tools" not in initialize.get("capabilities", {}):
+        raise RuntimeError("MCP server did not advertise tool capability")
+    listed = responses[1].get("result", {}).get("tools", [])
+    if name not in {item.get("name") for item in listed if isinstance(item, dict)}:
+        raise RuntimeError("MCP tools/list did not advertise " + name)
     result = responses[-1].get("result")
     if not isinstance(result, dict) or result.get("isError"):
         detail = result.get("content", []) if isinstance(result, dict) else result

@@ -32,6 +32,15 @@ class SwarmCoordinatorTests(unittest.TestCase):
             self.assertIn("not 50 running processes", payload["execution_note"])
             self.assertEqual(task["status"], "queued")
 
+    def test_repair_feedback_is_attached_to_requeued_studio_task(self):
+        scheduled = seed_competition(
+            self.queue, DEFAULT_REGISTRY, selected_studio="art",
+            repair_feedback="Validator: missing src/main.js",
+        )
+        self.assertEqual(len(scheduled), 1)
+        task = self.queue.list_tasks()[0]
+        self.assertIn("missing src/main.js", task["payload"]["repair_feedback"])
+
     def test_seeding_is_idempotent(self):
         first = seed_competition(self.queue, DEFAULT_REGISTRY)
         second = seed_competition(self.queue, DEFAULT_REGISTRY)

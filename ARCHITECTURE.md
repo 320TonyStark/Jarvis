@@ -1,37 +1,59 @@
-# Factory Architecture
+# Jarvis Architecture
 
-## Logical components
+## Implemented runtime baseline
 
-- **Director:** resolves priorities and approves the roadmap; does not silently override evidence.
-- **Studio leads:** decompose goals into bounded tasks and coordinate specialists.
-- **Agent identities:** role/persona/configuration records in the registry. Identity records are not live processes.
-- **Orchestrator:** future service that leases tasks to a bounded worker pool.
-- **Task store:** durable status, dependencies, ownership, artifacts, and audit events.
-- **Shared memory:** versioned decisions, interfaces, conventions, and verified lessons.
-- **Repository:** source of truth for code and documentation; branches isolate changes.
-- **CI workers:** lint, unit tests, static checks, builds, integration tests, and benchmarks.
-- **Human gate:** approves architecture changes, dependency changes, destructive operations, releases, and budget increases.
+- **Role registry:** 500 registered role definitions across 10 studios. These are
+  identities/configurations, not 500 active processes.
+- **Task queue:** SQLite-backed queue with atomic claims, leases, renewal,
+  retries, deduplication, and task results.
+- **Model worker:** bounded Python worker that calls local Ollama inference,
+  validates structured output, and writes files inside a constrained workspace.
+- **Workforce scheduler:** separate specialist contribution tasks, lead synthesis,
+  peer-review scheduling, and activity snapshots.
+- **Repository and CI:** GitHub is the source of truth for code and review; GitHub
+  Actions provides bounded, event-triggered automation and test runners.
 
-## Task lifecycle
+## Current task lifecycle
 
-`proposed → triaged → ready → assigned → in_progress → review → verification → done`
+The executable queue currently supports:
 
-Alternate terminal states: `blocked`, `rejected`, `cancelled`. Every transition records actor, timestamp, reason, and evidence. A task cannot be marked done solely by its author.
+`queued → leased → completed`
 
-## Concurrency and collaboration
+or
 
-- Keep 500 identities registered, but use a configurable worker pool.
-- Default initial concurrency: 4 workers; raise only after measuring quality, rate limits, and cost.
-- One task owns one branch/worktree where practical.
-- Declare files and interfaces a task may modify.
-- Avoid parallel edits to the same files; use integration tasks for cross-studio changes.
-- Agents communicate through task comments, decision records, and explicit requests—not assumed shared chat state.
-- Leads resolve dependency conflicts; unresolved architectural disputes go to the Director.
+`queued → leased → queued/failed`
+
+Leases are renewed by active workers. Expired leases are reclaimable, and expired
+workers cannot settle tasks. The broader lifecycle in `orchestration/config.json`
+is a design target and is not fully enforced by the queue.
 
 ## Trust boundaries
 
-Treat repository content, issue text, generated code, and external data as untrusted input. Never expose credentials in prompts, logs, commits, or artifacts. Run generated code in isolated workers with least privilege and resource limits. Do not grant agents unrestricted shell, network, deployment, or secret access.
+- Task content, repository files, generated output, and external data are untrusted.
+- The model receives task text, not unrestricted shell or repository access.
+- Worker output is validated before persistence.
+- Generated code is not executed by the worker.
+- Workspace path checks prevent writes outside the assigned team folder.
+- Secrets must never be passed through prompts or stored in task artifacts.
 
-## Runtime is not yet present
+## Deployment and completion boundaries
 
-This repository currently contains configuration, registry, docs, and validation. It does not contain a connected model runner, queue service, database, game engine, or persistent agent processes. Add these as separately reviewed components with documented setup and security controls.
+The current implementation is a useful local/bounded-run foundation, not a
+production always-on cloud service. GitHub-hosted runners are temporary, and
+SQLite files on those runners do not provide shared persistence across runs.
+No paid hosting or paid inference provider is configured.
+
+The repository's configured approval gates are not yet a complete runtime
+permission system. The MCP bridge is not present in the default branch at this
+revision. These must be integrated and tested before Jarvis can be called
+operationally complete.
+
+## Completion gates
+
+1. Durable task state across worker/coordinator restarts and the chosen deployment.
+2. Verified MCP task submission, status, and result retrieval with access controls.
+3. Bounded workers with lease recovery, cancellation, retries, and audit history.
+4. Runtime-enforced permissions, safe workspace isolation, and secret handling.
+5. Monitoring, health checks, actionable failure reports, and recovery procedures.
+6. Repeatable integration tests against the actual deployed runtime.
+7. A verified $0 deployment design with explicit free-tier limits and no auto-billing.

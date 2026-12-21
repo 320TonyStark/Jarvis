@@ -29,4 +29,8 @@ Fictional violence, horror, strong language, dark humor, fictional crime, villai
 
 ## Verification status
 
-Automated test and repository-validation runs are pending for the V1.2 release branch. No new release tag, installer, real-model acceptance result, media acceptance result, game build, or playtest is claimed here.
+Candidate verification (commit `549184d60647bd86989aa1e83fcecfe9c153a8bf`): Python tests passed on 3.10/3.11/3.12; repository validation passed; Debian and AppImage installers built and passed their automated package inspection steps. Build artifacts were uploaded to GitHub Actions for inspection; release publication steps were skipped.
+
+A Cloudflare preview integration separately reported a failed, non-deployed preview. The repository contains no Cloudflare/Wrangler configuration, and the dashboard build logs were not available from the repository checks; this is not evidence that the local desktop installers or Python checks failed.
+
+No V1.2 release tag or GitHub release has been published. No real-model acceptance, local media acceptance with actual installed analyzers, game build, or playtest is claimed.

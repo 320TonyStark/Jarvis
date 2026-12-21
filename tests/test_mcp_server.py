@@ -1,0 +1,142 @@
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from orchestration.ai_worker import process_one
+from orchestration.local_queue import LocalTaskQueue
+from orchestration.mcp_server import JarvisMCPServer, serve
+
+
+class MCPServerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp_dir.name)
+        self.queue = LocalTaskQueue(self.root / "tasks.sqlite3")
+        self.server = JarvisMCPServer(self.queue)
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def request(self, method, params=None, request_id=1):
+        message = {"jsonrpc": "2.0", "id": request_id, "method": method}
+        if params is not None:
+            message["params"] = params
+        return self.server.handle(message)
+
+    def tool(self, name, arguments=None):
+        response = self.request("tools/call", {"name": name, "arguments": arguments or {}})
+        self.assertNotIn("error", response)
+        return response["result"]
+
+    def text_result(self, result):
+        return json.loads(result["content"][0]["text"])
+
+    def test_initialize_advertises_tools_capability(self):
+        result = self.request("initialize", {
+            "protocolVersion": "2024-11-05",
+            "capabilities": {},
+            "clientInfo": {"name": "test", "version": "1"},
+        })["result"]
+        self.assertEqual(result["protocolVersion"], "2024-11-05")
+        self.assertIn("tools", result["capabilities"])
+        self.assertEqual(result["serverInfo"]["name"], "jarvis-task-queue")
+
+    def test_tools_list_exposes_expected_tools(self):
+        tools = self.request("tools/list")["result"]["tools"]
+        self.assertEqual(
+            [tool["name"] for tool in tools],
+            ["submit_task", "list_tasks", "get_task"],
+        )
+
+    def test_submit_task_queues_into_shared_database(self):
+        result = self.text_result(self.tool("submit_task", {
+            "title": "Build a prototype",
+            "payload": {"studio": "art"},
+            "dedupe_key": "round-1:art",
+        }))
+        task = self.queue.get_task(result["task_id"])
+        self.assertEqual(result["status"], "queued")
+        self.assertEqual(task["payload"], {"studio": "art"})
+        self.assertEqual(task["status"], "queued")
+
+    def test_submit_task_deduplication_uses_queue_contract(self):
+        args = {"title": "First", "dedupe_key": "same-key"}
+        first = self.text_result(self.tool("submit_task", args))
+        second = self.text_result(self.tool("submit_task", {"title": "Second", "dedupe_key": "same-key"}))
+        self.assertEqual(first["task_id"], second["task_id"])
+
+    def test_list_tasks_returns_bounded_latest_tasks(self):
+        ids = [self.queue.enqueue(f"Task {index}") for index in range(3)]
+        tasks = self.text_result(self.tool("list_tasks"))
+        self.assertEqual([task["id"] for task in tasks], list(reversed(ids)))
+
+    def test_mcp_submit_worker_process_get_task_end_to_end(self):
+        submitted = self.text_result(self.tool("submit_task", {
+            "title": "Create a smoke-test artifact",
+            "payload": {"team_id": "art"},
+        }))
+        task_id = submitted["task_id"]
+
+        class FakeBackend:
+            model = "fake-mcp-integration"
+
+            def generate(self, prompt):
+                return json.dumps({
+                    "summary": "Created a verified MCP-to-worker smoke-test artifact.",
+                    "files": [{"path": "index.html", "content": "<h1>Jarvis MCP</h1>"}],
+                })
+
+        workspace = self.root / "workspace"
+        self.assertTrue(process_one(
+            self.queue, FakeBackend(), "mcp-integration-worker",
+            workspace=workspace,
+        ))
+        retrieved = self.text_result(self.tool("get_task", {"task_id": task_id}))
+        self.assertEqual(retrieved["status"], "completed")
+        self.assertEqual(retrieved["result"]["worker_id"], "mcp-integration-worker")
+        self.assertIn("index.html", retrieved["result"]["artifact_paths"])
+        self.assertEqual(
+            (workspace / "art" / "index.html").read_text(encoding="utf-8"),
+            "<h1>Jarvis MCP</h1>",
+        )
+
+    def test_get_task_unknown_id_returns_tool_error(self):
+        result = self.tool("get_task", {"task_id": "missing"})
+        self.assertTrue(result["isError"])
+        self.assertIn("Task not found", result["content"][0]["text"])
+
+    def test_invalid_payload_is_rejected(self):
+        result = self.tool("submit_task", {"title": "Bad payload", "payload": []})
+        self.assertTrue(result["isError"])
+
+    def test_oversized_payload_is_rejected(self):
+        result = self.tool("submit_task", {"title": "Too large", "payload": {"data": "x" * 41000}})
+        self.assertTrue(result["isError"])
+
+    def test_notifications_have_no_response(self):
+        self.assertIsNone(self.server.handle({
+            "jsonrpc": "2.0", "method": "notifications/initialized"
+        }))
+        self.assertTrue(self.server.initialized)
+
+    def test_stdio_transport_reads_and_writes_json_lines(self):
+        incoming = "\n".join([
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                        "params": {"protocolVersion": "2024-11-05"}}),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                        "params": {"name": "submit_task", "arguments": {"title": "stdio"}}}),
+            "",
+        ])
+        output = io.StringIO()
+        self.assertEqual(serve(JarvisMCPServer(self.queue), io.StringIO(incoming), output), 0)
+        lines = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual(len(lines), 2)
+        task_id = json.loads(lines[1]["result"]["content"][0]["text"])["task_id"]
+        self.assertEqual(self.queue.get_task(task_id)["status"], "queued")
+
+
+if __name__ == "__main__":
+    unittest.main()

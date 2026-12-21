@@ -9,7 +9,8 @@ REQUIRED_FILES = [
     "agents/registry/agents.json", "orchestration/config.json",
     "orchestration/README.md", "shared-memory/README.md",
     "testing/quality-gates.md", "benchmarks/performance-budget.md",
-    "game/README.md",
+    "game/README.md", "game/Unreal/EpicGame.uproject",
+    "game/Unreal/README.md", "scripts/validate_unreal_project.py",
 ]
 
 def main():

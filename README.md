@@ -2,7 +2,7 @@
 
 A shared home for a high-quality game-development factory: 500 registered specialist agent roles, ten studios, explicit coordination, testable deliverables, and continuous quality improvement.
 
-> **Honest status:** The repository foundation and agent registry are being established. The 500 entries are registered role identities, not 500 active AI processes. No agent execution, game build, simulation, or performance result is claimed until a real runner and game project are connected and evidence is recorded.
+> **Honest status:** The repository foundation and agent registry are being established. The 500 entries are registered role identities, not 500 active AI processes. A UE 5.9 C++ starter project now exists under `game/Unreal/`; no Unreal Editor compile, playable build, gameplay test, simulation, or performance result is claimed until evidence is recorded.
 
 ## Mission
 
@@ -40,7 +40,8 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `agents/` — registry and role definitions.
 - `orchestration/` — coordination protocol, persistent local queue, and first local model-backed worker (`orchestration/AI_WORKER.md`).
 - `shared-memory/` — durable decisions, facts, and lessons.
-- `game/` — game project integration point.
+- `game/Unreal/` — UE 5.9 C++ production project starter.
+- `game/contenders/` — separate browser-based studio prototypes and review artifacts.
 - `testing/` — quality gates and verification policy.
 - `benchmarks/` — performance targets and measurement policy.
 - `scripts/validate_project.py` — offline structural validation.
@@ -80,7 +81,8 @@ The workflow remains bounded by GitHub Actions runner time and free-plan usage. 
 - [x] Evidence-labelled provisional AI scorecards and weighted comparisons are generated without treating missing human or hardware evidence as verified.
 - [x] Per-agent activity snapshots are recorded during worker execution.
 - [x] Evidence-driven game factory competition plan documented.
-- [ ] Game engine/project source integrated.
+- [x] Unreal Engine 5.9 selected and C++ project scaffold added.
+- [ ] UE 5.9 Editor project generation, C++ compilation, and launch verified.
 - [ ] Playable vertical slice built and tested.
 - [ ] Human playtests, deeper game-specific simulation, and final human comparative judging completed.
 - [ ] Performance baseline measured on declared hardware.

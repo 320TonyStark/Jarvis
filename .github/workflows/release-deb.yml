@@ -64,9 +64,12 @@ jobs:
           dpkg-deb --extract dist/*.deb /tmp/jarvis-package-check
           test -x /tmp/jarvis-package-check/usr/bin/jarvis-desktop
           test -f /tmp/jarvis-package-check/usr/lib/jarvis/desktop/server.py
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/intelligence/content_policy.py
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/intelligence/master_brain.py
           test -f /tmp/jarvis-package-check/usr/share/applications/jarvis.desktop
           test -s dist/Jarvis.html
-          python3 -m compileall -q /tmp/jarvis-package-check/usr/lib/jarvis/desktop /tmp/jarvis-package-check/usr/lib/jarvis/orchestration
+          python3 -m compileall -q /tmp/jarvis-package-check/usr/lib/jarvis/desktop /tmp/jarvis-package-check/usr/lib/jarvis/orchestration /tmp/jarvis-package-check/usr/lib/jarvis/intelligence
+          PYTHONPATH=/tmp/jarvis-package-check/usr/lib/jarvis python3 -c 'import desktop.server; import intelligence.master_brain; import orchestration.ai_worker'
       - name: Upload installer and HTML page for inspection
         uses: actions/upload-artifact@v4
         with:

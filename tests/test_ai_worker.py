@@ -211,7 +211,7 @@ class WorkerTests(unittest.TestCase):
             "summary": "A peaceful exploration prototype.",
             "files": [{
                 "path": "src/main.js",
-                "content": "// Documentation note about casino history; not game content.\\nconst score = 1;"
+                "content": "// Documentation note about casino history; not game content.\nconst score = 1;"
             }]
         })
         parsed = parse_artifact_package(package)
@@ -222,7 +222,7 @@ class WorkerTests(unittest.TestCase):
             "summary": "A peaceful prototype.",
             "files": [{
                 "path": "src/main.js",
-                "content": "const title = 'Welcome';\\nconst theme = 'casino';"
+                "content": "const title = 'Welcome';\nconst theme = 'casino';"
             }]
         })
         with self.assertRaisesRegex(ValueError, r"src/main.js: gambling content at line 2"):

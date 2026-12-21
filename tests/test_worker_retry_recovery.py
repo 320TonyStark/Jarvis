@@ -70,7 +70,7 @@ class WorkerRetryRecoveryTests(unittest.TestCase):
         ))
         next_task = self.queue.enqueue(
             "Second task after an inference timeout",
-            {"team_id": "performance", "required_deliverables": ["RECOVERY.md"]},
+            {"team_id": "performance", "required_deliverables": ["RESULT.md"]},
         )
 
         class SuccessfulBackend:
@@ -79,7 +79,7 @@ class WorkerRetryRecoveryTests(unittest.TestCase):
             def generate(self, prompt: str) -> str:
                 return (
                     '{"summary":"Recovered successfully","files":'
-                    '[{"path":"RECOVERY.md","content":"worker recovered"}]}'
+                    '[{"path":"RESULT.md","content":"worker recovered"}]}'
                 )
 
         self.assertTrue(process_one(
@@ -87,7 +87,7 @@ class WorkerRetryRecoveryTests(unittest.TestCase):
             workspace=self.workspace,
         ))
         self.assertEqual(self.queue.get_task(next_task)["status"], "completed")
-        self.assertTrue((self.workspace / "performance" / "RECOVERY.md").is_file())
+        self.assertTrue((self.workspace / "performance" / "RESULT.md").is_file())
 
 
 if __name__ == "__main__":

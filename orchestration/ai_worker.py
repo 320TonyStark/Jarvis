@@ -49,7 +49,7 @@ CONTEXT_TEXT_SUFFIXES = {".py", ".md", ".json", ".toml", ".yaml", ".yml", ".txt"
 SENSITIVE_CONTEXT_NAMES = {".env", ".env.local", ".env.production", "id_rsa",
                            "id_ed25519", "credentials.json", "secrets.json"}
 PLACEHOLDER_CONTENT = re.compile(
-    r"(?:this is a placeholder|lorem ipsum|\\bTODO\\b|\\bFIXME\\b|"
+    r"(?:this is a placeholder|lorem ipsum|\bTODO\b|\bFIXME\b|"
     r"insert .{0,40} here|replace this with|to be completed)",
     re.IGNORECASE,
 )
@@ -79,7 +79,7 @@ def load_project_context(
         if not isinstance(raw_path, str) or not raw_path or len(raw_path) > 240:
             raise ValueError("Every context file must be a non-empty relative path")
         relative = Path(raw_path)
-        if relative.is_absolute() or any(part in ("", ".", "..") for part in raw_path.split("/")):
+        if relative.is_absolute() or "\\" in raw_path or any(part in ("", ".", "..") for part in raw_path.split("/")):
             raise ValueError("Unsafe project context path: " + raw_path[:100])
         if any(part.lower() in {".git", ".venv", "node_modules", "__pycache__"} for part in relative.parts):
             raise ValueError("Project context path is excluded: " + raw_path[:100])
@@ -92,6 +92,9 @@ def load_project_context(
             raise ValueError("Duplicate project context path: " + normalized)
         seen.add(normalized)
         target = root / relative
+        if any((root / Path(*relative.parts[:i])).is_symlink()
+               for i in range(1, len(relative.parts) + 1)):
+            raise ValueError("Project context cannot traverse symbolic links: " + normalized)
         if target.is_symlink() or not target.is_file():
             raise ValueError("Project context file is missing or is a symbolic link: " + normalized)
         resolved = target.resolve()

@@ -54,7 +54,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 
 ## Jarvis Desktop application
 
-An installable desktop package for x86_64 Linux / Chromebook Linux is published as a Debian installer asset on the [GitHub Releases page](https://github.com/320TonyStark/Jarvis/releases) when a version tag is built. See [desktop/INSTALL.md](desktop/INSTALL.md) for download, installation, and Ollama setup.
+A portable x86_64 Linux AppImage and a Debian package are published on the [GitHub Releases page](https://github.com/320TonyStark/Jarvis/releases). The AppImage is a single downloadable file, but still uses the host's Python runtime and local Ollama installation; ChromeOS may require extra steps for executable permissions and FUSE. See [desktop/INSTALL.md](desktop/INSTALL.md) for accurate platform-specific instructions.
 
 ## Getting started — Jarvis V1
 

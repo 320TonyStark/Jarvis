@@ -8,50 +8,55 @@
 - Local Ollama worker with structured response validation and bounded artifact persistence.
 - 10 studios and 500 registered role definitions.
 - Specialist scheduling, studio-lead synthesis, peer-review scheduling, revision scripts, and workforce snapshots.
-- Local stdio MCP bridge.
-- Default-deny worker capability policy.
-- Queue health checks and worker timeout/restart recovery tests.
-- GitHub Actions validation and Python tests.
+- Local stdio MCP bridge, default-deny worker policy, health checks, and timeout/restart recovery tests.
+- GitHub Actions validation and Python test matrix.
 
-## Current development branch
+## Current development: PR #49
 
-Branch `build-secure-cloud-control-plane` adds an optional authenticated HTTP control API:
+[Add authenticated single-host remote control API](https://github.com/320TonyStark/Jarvis/pull/49)
 
-- Bearer-token authentication (minimum 32 characters).
-- Task submission with idempotency keys.
-- Bounded task listing and status/result retrieval.
-- Task cancellation and payload-free health snapshots.
-- 40 KiB request cap, 100-task list cap, loopback-only default bind.
-- Tests for authentication, privacy, bounds, idempotency, and cancellation.
+This branch now contains:
 
-Documentation: [REMOTE_CONTROL_API.md](orchestration/REMOTE_CONTROL_API.md).
+- A bearer-authenticated HTTP API for task submission, idempotency, bounded listing, status/result retrieval, cancellation, and health snapshots.
+- Loopback-only default binding, 32+ character token requirement, 40 KiB request cap, and payload-free task status responses.
+- A unified production runner connecting all ten studio workforces, cross-studio reviews, evidence-based revision, QA gates, and provisional judging.
+- An incremental JSON report recording stage order, durations, pass/fail outcomes, and honest evidence limits.
+- Tests for API security/behavior and pipeline stage ordering/failure stops.
 
-This is a single-host API, not a deployed cloud control plane. It does not create
-distributed persistence, a remote worker, or always-on inference. For remote
-access it must sit behind TLS termination and a firewall; do not expose its
-plain-HTTP server directly to the public internet.
+## How to run the production pipeline
 
-## Remaining milestones
+After all ten contender packages pass static validation and Ollama, Node, and Chromium dependencies are ready:
 
-1. Merge the authenticated API only after all CI checks pass and review is complete.
-2. Build a unified production runner that coordinates studio work, lead synthesis,
-   cross-studio review, evidence-based revisions, and QA acceptance gates.
-3. Add repeatable end-to-end orchestration tests with deterministic fake models.
-4. Run a real local Ollama trial and record measured outcomes, failures, retries,
-   artifacts, and QA results. Fake-backend CI is not a substitute.
-5. Decide whether the single-host $0 model is acceptable or whether a separately
-   approved provider and deployment design are needed.
+```bash
+python -m scripts.run_production_pipeline \
+  --db artifacts/production-run-001.sqlite3 \
+  --workspace game/contenders \
+  --model qwen2.5-coder:7b
+```
 
-## Cost and hosting boundary
+Use a new, empty database for each run. Full instructions: [PRODUCTION_PIPELINE.md](PRODUCTION_PIPELINE.md).
 
-No paid API, paid hosting, cloud database, or always-on deployment is configured.
-GitHub-hosted runners are temporary and have finite quotas. The current HTTP API
-is code only and has not been deployed. No cloud operation or billing change is
-authorized.
+## Remaining work
+
+1. Review PR #49 and confirm all latest GitHub Actions checks pass before merging.
+2. Run the pipeline end to end with the real local Ollama model and available browser test environment.
+3. Record actual task counts, model failures/retries, stage durations, artifact validation, browser results, simulation results, and any blocked studios.
+4. Decide whether the single-host $0 model is acceptable or whether a separately approved cloud provider is required.
+
+## Important boundaries
+
+The API is a single-host control interface, not distributed cloud persistence.
+Its built-in HTTP server must not be exposed directly to the public internet;
+remote access requires TLS termination and a firewall. No cloud provider has
+been provisioned, no deployment has occurred, and no paid service or billing
+change is authorized.
+
+The production pipeline uses local Ollama and runs sequentially. AI peer review
+is not human playtesting. Automated browser/input tests do not certify target
+hardware performance or prove long-session stability.
 
 ## Completion standard
 
-Jarvis is not complete until its control interface, studio coordination,
-quality gates, persistence, security controls, recovery, and actual end-to-end
-runtime have been tested and their limits accepted. No overall completion
-percentage is claimed.
+Jarvis is not complete until the control interface, coordinated studio
+production, QA/revision gates, recovery behavior, and real-model end-to-end
+trial have passed and the $0 hosting limitations are accepted.

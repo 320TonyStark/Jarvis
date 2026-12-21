@@ -125,6 +125,51 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(task["status"], "cancelled")
         self.assertFalse(workspace.exists())
 
+    def test_runtime_policy_allows_only_bounded_artifact_work(self):
+        from orchestration.ai_worker import validate_task_policy
+
+        validate_task_policy({"payload": {
+            "requested_operations": ["generate_artifacts", "review"],
+            "worker_permissions": ["artifact_write"],
+        }})
+
+    def test_runtime_policy_rejects_protected_operations_even_if_task_claims_approval(self):
+        from orchestration.ai_worker import TaskPolicyError, validate_task_policy
+
+        with self.assertRaisesRegex(TaskPolicyError, "cannot perform"):
+            validate_task_policy({"payload": {
+                "requested_operations": ["deployment"],
+                "approved_operations": ["deployment"],
+            }})
+
+    def test_runtime_policy_rejects_shell_and_network_permissions(self):
+        from orchestration.ai_worker import TaskPolicyError, validate_task_policy
+
+        for permission in ("shell", "network", "github_write", "secret_read"):
+            with self.subTest(permission=permission):
+                with self.assertRaises(TaskPolicyError):
+                    validate_task_policy({"payload": {
+                        "worker_permissions": [permission],
+                    }})
+
+    def test_policy_denial_fails_task_without_calling_model_or_writing_files(self):
+        class NeverCalled:
+            def generate(self, prompt):
+                raise AssertionError("policy-denied task must not reach the model")
+
+        task_id = self.queue.enqueue("Attempt a protected operation", {
+            "team_id": "qa",
+            "requested_operations": ["deployment"],
+        })
+        workspace = Path(self.temp_dir.name) / "contenders"
+        self.assertTrue(process_one(
+            self.queue, NeverCalled(), "worker-policy", workspace=workspace
+        ))
+        task = self.queue.get_task(task_id)
+        self.assertEqual(task["status"], "failed")
+        self.assertIn("Human approval", task["error"])
+        self.assertFalse(workspace.exists())
+
     def test_worker_interruption_stops_heartbeat_and_expired_lease_recovers_after_restart(self):
         database = Path(self.queue.database)
         task_id = self.queue.enqueue("Recover after worker interruption", {"team_id": "qa"})

@@ -19,6 +19,17 @@ class RuntimeBenchmarkTests(unittest.TestCase):
         self.assertEqual(result["samples"], 3)
         self.assertGreaterEqual(result["max_seconds"], result["min_seconds"])
 
+    def test_full_offline_benchmark_smoke(self):
+        from scripts.benchmark_runtime import run_benchmarks
+
+        report = run_benchmarks(samples=1, queue_tasks=2)
+        self.assertEqual(report["schema_version"], 1)
+        self.assertIn("python_import_startup", report["measurements"])
+        self.assertIn("sqlite_queue_roundtrip", report["measurements"])
+        self.assertIn("shared_memory_retrieval", report["measurements"])
+        self.assertNotIn("ollama_model", report["measurements"])
+        self.assertEqual(report["measurements"]["sqlite_queue_roundtrip"]["samples"], 2)
+
     def test_model_benchmark_only_accepts_loopback_urls(self):
         validate_local_ollama_url("http://127.0.0.1:11434")
         validate_local_ollama_url("http://localhost:11434")

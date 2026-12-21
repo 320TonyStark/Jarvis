@@ -206,6 +206,28 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "age-appropriate"):
             parse_artifact_package(package)
 
+    def test_content_gate_ignores_comment_only_mentions(self):
+        package = json.dumps({
+            "summary": "A peaceful exploration prototype.",
+            "files": [{
+                "path": "src/main.js",
+                "content": "// Documentation note about casino history; not game content.\\nconst score = 1;"
+            }]
+        })
+        parsed = parse_artifact_package(package)
+        self.assertEqual(parsed["files"][0]["path"], "src/main.js")
+
+    def test_content_gate_reports_category_and_line_without_echoing_match(self):
+        package = json.dumps({
+            "summary": "A peaceful prototype.",
+            "files": [{
+                "path": "src/main.js",
+                "content": "const title = 'Welcome';\\nconst theme = 'casino';"
+            }]
+        })
+        with self.assertRaisesRegex(ValueError, r"src/main.js: gambling content at line 2"):
+            parse_artifact_package(package)
+
     def test_repair_prompt_requires_safe_redesign_after_content_gate_failure(self):
         prompt = make_task_input({
             "id": "safe-repair",

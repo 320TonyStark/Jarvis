@@ -44,6 +44,30 @@ class WorkerTests(unittest.TestCase):
         self.assertIn("project_context", prompt)
         self.assertNotIn("context_files", prompt)
 
+    def test_default_project_context_is_loaded_without_task_configuration(self):
+        root = Path(self.temp_dir.name)
+        (root / "README.md").write_text("Jarvis project overview.", encoding="utf-8")
+        with patch("orchestration.ai_worker.DEFAULT_PROJECT_CONTEXT_FILES", ("README.md",)):
+            prompt = make_task_input({
+                "id": "automatic-context",
+                "title": "Explain the project",
+                "payload": {"team_id": "direction"},
+            }, project_root=root)
+        self.assertIn("Jarvis project overview.", prompt)
+        self.assertIn("project_context", prompt)
+
+    def test_explicit_empty_context_list_disables_default_context(self):
+        root = Path(self.temp_dir.name)
+        (root / "README.md").write_text("Do not include this excerpt.", encoding="utf-8")
+        with patch("orchestration.ai_worker.DEFAULT_PROJECT_CONTEXT_FILES", ("README.md",)):
+            prompt = make_task_input({
+                "id": "no-context",
+                "title": "Minimal task",
+                "payload": {"context_files": []},
+            }, project_root=root)
+        self.assertNotIn("Do not include this excerpt.", prompt)
+        self.assertNotIn('"project_context"', prompt)
+
     def test_project_context_rejects_sensitive_and_outside_paths(self):
         root = Path(self.temp_dir.name)
         (root / ".env").write_text("API_KEY=not-for-model", encoding="utf-8")

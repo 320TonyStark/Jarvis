@@ -40,6 +40,33 @@ cancellation, and health snapshots. It binds to loopback by default and must
 sit behind TLS and a firewall for remote use. Both interfaces and the worker
 must share the same database file.
 
+## Runtime diagnostic intake
+
+The authenticated Jarvis Desktop API exposes `POST /v1/diagnostics`. It
+accepts a small allowlisted browser/runtime report and queues two independent
+reviews: an engineering runtime diagnosis and a QA regression-test plan.
+Identical reports are deduplicated. URL query strings/fragments are stripped,
+unknown fields are rejected, and report sizes are bounded.
+
+Example request body:
+
+```json
+{
+  "source": "webllm",
+  "message": "Object has already been disposed",
+  "stack": "Error: disposed",
+  "model": "Qwen2.5-0.5B-Instruct-q4f16_1-MLC",
+  "url": "https://jarvis.example/"
+}
+```
+
+This endpoint is available only on the local Desktop service and requires its
+bearer token. It is not wired to the static GitHub Pages PWA: a hosted page
+cannot safely assume a local MCP bridge exists. The local Ollama worker must
+be running to process queued reviews. Agents receive a bounded context allowlist
+and artifact-write-only permissions; they cannot execute code or apply fixes.
+Their reports are proposals until a separate test run verifies them.
+
 ## Coordinated studio and QA pipeline
 
 Run `python -m scripts.run_production_pipeline --db <fresh-db.sqlite3>`

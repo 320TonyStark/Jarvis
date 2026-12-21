@@ -15,7 +15,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 DEFAULT_DB = Path(__file__).with_name("local_tasks.sqlite3")
 
@@ -269,6 +269,45 @@ class LocalTaskQueue:
         self, task_id: str, worker: str, result: dict[str, Any] | None = None
     ) -> None:
         self._settle(task_id, worker, "completed", result=result or {})
+
+    def finish_with_action(
+        self, task_id: str, worker: str, action: Callable[[], dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Run a bounded local action and complete the task under one write lock.
+
+        The SQLite write transaction arbitrates completion against cancellation
+        and lease reclamation. If cancellation wins first, the action is never
+        called. If this method wins, cancellation waits until the action and
+        completion commit together, then observes a terminal task.
+        The action must be local, bounded, and must not call back into this queue.
+        """
+        if not callable(action):
+            raise QueueError("Completion action must be callable")
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                row = db.execute(
+                    "SELECT * FROM tasks WHERE id=?", (task_id,)
+                ).fetchone()
+                self._check_lease(row, worker)
+                result = action()
+                if not isinstance(result, dict):
+                    raise QueueError("Completion action must return a result object")
+                encoded = json.dumps(result, sort_keys=True)
+                db.execute(
+                    """UPDATE tasks SET status='completed', result=?, lease_owner=NULL,
+                       lease_until=NULL, updated_at=? WHERE id=?""",
+                    (encoded, time.time(), task_id),
+                )
+                self._record_event(
+                    db, task_id, "completed", worker,
+                    {"result_keys": sorted(result)},
+                )
+                db.commit()
+                return result
+            except BaseException:
+                db.rollback()
+                raise
 
     def cancel(self, task_id: str, actor: str, reason: str) -> None:
         """Cancel queued or leased work and revoke any active worker lease."""

@@ -2,11 +2,12 @@ import json
 import tempfile
 import unittest
 import time
+import threading
 from pathlib import Path
 from unittest.mock import patch
 
 from orchestration.ai_worker import (OllamaBackend, load_project_context, make_task_input, process_one, parse_artifact_package)
-from orchestration.local_queue import LocalTaskQueue
+from orchestration.local_queue import LocalTaskQueue, QueueError
 
 
 class FakeResponse:
@@ -157,6 +158,67 @@ class WorkerTests(unittest.TestCase):
         self.assertIn("NOT RUN", (workspace / "engineering" / "PLAYTEST_REPORT.md").read_text())
         self.assertIn("PENDING", (workspace / "engineering" / "PEER_REVIEW.md").read_text())
 
+
+    def test_cancel_during_artifact_persistence_is_serialized_with_completion(self):
+        task_id = self.queue.enqueue("Cancel during artifact publication", {"team_id": "art"})
+        workspace = Path(self.temp_dir.name) / "contenders"
+        cancel_attempted = threading.Event()
+        cancel_finished = threading.Event()
+        cancel_errors = []
+        cancel_threads = []
+
+        original_persist = __import__(
+            "orchestration.ai_worker", fromlist=["persist_artifact_package"]
+        ).persist_artifact_package
+
+        def request_cancel():
+            cancel_attempted.set()
+            try:
+                self.queue.cancel(task_id, "operator", "Cancel during persistence")
+            except QueueError as exc:
+                cancel_errors.append(str(exc))
+            finally:
+                cancel_finished.set()
+
+        def persistence_with_concurrent_cancel(task, package, target):
+            canceller = threading.Thread(target=request_cancel)
+            cancel_threads.append(canceller)
+            canceller.start()
+            self.assertTrue(cancel_attempted.wait(timeout=2))
+            return original_persist(task, package, target)
+
+        class FakeBackend:
+            model = "fake-local"
+            def generate(self, prompt):
+                return json.dumps({
+                    "summary": "Published a package while cancellation competed for the queue lock.",
+                    "files": [{"path": "index.html", "content": "<h1>Atomic publication</h1>"}],
+                })
+
+        with patch(
+            "orchestration.ai_worker.persist_artifact_package",
+            side_effect=persistence_with_concurrent_cancel,
+        ):
+            self.assertTrue(process_one(
+                self.queue, FakeBackend(), "worker-atomic", workspace=workspace
+            ))
+
+        for canceller in cancel_threads:
+            canceller.join(timeout=3)
+            self.assertFalse(canceller.is_alive(), "cancellation should unblock after completion commits")
+        task = self.queue.get_task(task_id)
+        self.assertEqual(task["status"], "completed")
+        self.assertTrue(cancel_finished.is_set())
+        self.assertEqual(len(cancel_errors), 1)
+        self.assertIn("Only queued or leased", cancel_errors[0])
+        self.assertEqual(
+            (workspace / "art" / "index.html").read_text(encoding="utf-8"),
+            "<h1>Atomic publication</h1>",
+        )
+        self.assertEqual(
+            [event["event_type"] for event in self.queue.list_events(task_id)],
+            ["queued", "leased", "completed"],
+        )
 
     def test_cancelled_task_does_not_persist_model_output(self):
         task_id = self.queue.enqueue("Cancel during inference", {"team_id": "art"})

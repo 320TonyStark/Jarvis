@@ -180,3 +180,8 @@ The workflow remains bounded by GitHub Actions runner time and free-plan usage. 
 - [ ] Performance baseline measured on declared hardware.
 
 See [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [orchestration/README.md](orchestration/README.md).
+
+
+## V1 verification evidence
+
+The first real local-model and MCP stdio acceptance run passed. The recorded model, task ID, elapsed time, CI runs, and limitations are in [V1_ACCEPTANCE_EVIDENCE.md](V1_ACCEPTANCE_EVIDENCE.md). This verifies Jarvis's local task-workshop workflow only; it does not verify a playable game, game performance, or the experimental multi-studio pipeline.

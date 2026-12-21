@@ -62,6 +62,7 @@ CI uses fake model responses for repeatability. Passing CI does not prove that O
 - Each worker process handles one task at a time.
 - Queue leases and bounded retries protect against abandoned tasks and transient failures.
 - Explicit project context is limited, path-checked, and treated as untrusted reference material.
+- When default project context is used, the worker retrieves relevant excerpts from curated shared memory with bounded local BM25 lexical search. Explicit `context_files` overrides disable retrieval by default; set `include_shared_memory: true` to opt in. Retrieved memory is read-only, capped at 6 KB of prompt context, and treated as untrusted reference material.
 - Output files are validated before writing; generated code is not executed.
 - 500 specialist registry entries are role definitions, not 500 simultaneous model processes.
 - Local inference avoids hosted per-token fees but still consumes hardware resources, storage, and electricity.

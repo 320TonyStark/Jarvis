@@ -40,11 +40,40 @@ MAX_FILES = 12
 MAX_FILE_BYTES = 40000
 MAX_TOTAL_BYTES = 120000
 SAFE_PATH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
-UNSAFE_CONTENT = re.compile(
-    r"\b(?:weapons?|firearms?|guns?|knives?|self[- ]harm|suicide|drugs?|"
-    r"gambling|betting|casino|pornography|sexual content)\b",
-    re.IGNORECASE,
+CONTENT_RULES = (
+    ("weapon-related content", re.compile(r"\\b(?:weapons?|firearms?|guns?|knives?)\\b", re.IGNORECASE)),
+    ("self-harm content", re.compile(r"\\b(?:self[- ]harm|suicide)\\b", re.IGNORECASE)),
+    ("substance-related content", re.compile(r"\\b(?:drugs?)\\b", re.IGNORECASE)),
+    ("gambling content", re.compile(r"\\b(?:gambling|betting|casino)\\b", re.IGNORECASE)),
+    ("sexual content", re.compile(r"\\b(?:pornography|sexual content)\\b", re.IGNORECASE)),
 )
+
+
+def content_gate_findings(text: str) -> list[dict[str, Any]]:
+    """Return category and line locations without echoing potentially unsafe text."""
+    findings = []
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        stripped = line.strip()
+        # Comments are documentation, not playable content. Keep checking code and strings.
+        if stripped.startswith(("//", "#", "/*", "*", "<!--")):
+            continue
+        for category, pattern in CONTENT_RULES:
+            if pattern.search(line):
+                findings.append({"category": category, "line": line_number})
+    return findings
+
+
+def content_gate_error(label: str, text: str) -> str | None:
+    findings = content_gate_findings(text)
+    if not findings:
+        return None
+    details = "; ".join(
+        f"{item['category']} at line {item['line']}" for item in findings[:8]
+    )
+    extra = f"; and {len(findings) - 8} more finding(s)" if len(findings) > 8 else ""
+    return f"Age-appropriate content check rejected {label}: {details}{extra}"
+
+
 STUDIO_IDS = {"direction", "engineering", "worldbuilding", "art", "gameplay",
               "ai", "audio", "economy", "qa", "performance"}
 
@@ -140,8 +169,9 @@ def parse_artifact_package(raw: str, required_paths: list[str] | None = None) ->
         raise ValueError("Package needs a string summary")
     if not value["summary"].strip() or len(value["summary"]) > 5000:
         raise ValueError("Package summary must contain 1–5,000 characters")
-    if UNSAFE_CONTENT.search(value["summary"]):
-        raise ValueError("Package content failed the age-appropriate content gate")
+    summary_error = content_gate_error("package summary", value["summary"])
+    if summary_error:
+        raise ValueError(summary_error)
     files = value.get("files")
     if not isinstance(files, list) or not 1 <= len(files) <= MAX_FILES:
         raise ValueError("Package must contain 1–12 files")
@@ -152,8 +182,9 @@ def parse_artifact_package(raw: str, required_paths: list[str] | None = None) ->
         if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not isinstance(item.get("content"), str):
             raise ValueError("Every artifact needs a string path and content")
         path = item["path"]
-        if UNSAFE_CONTENT.search(item["content"]):
-            raise ValueError("Artifact content failed the age-appropriate content gate: " + path)
+        content_error = content_gate_error("artifact " + path, item["content"])
+        if content_error:
+            raise ValueError(content_error)
         parts = path.split("/")
         if (not path or len(path) > 120 or not SAFE_PATH.fullmatch(path)
                 or path.startswith("/") or "\\" in path

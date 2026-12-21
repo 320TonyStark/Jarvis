@@ -102,6 +102,23 @@ class LocalTaskQueueTests(unittest.TestCase):
         self.queue.fail(task_id, "worker-1", "still failing", retry=True, max_attempts=2)
         self.assertEqual(self.queue.list_tasks()[0]["status"], "failed")
 
+
+    def test_expired_lease_cannot_finish_before_reclaim(self):
+        task_id = self.queue.enqueue("Stale completion")
+        self.queue.claim("worker-1", lease_seconds=30)
+        with self.queue._connect() as db:
+            db.execute("UPDATE tasks SET lease_until=0 WHERE id=?", (task_id,))
+        with self.assertRaisesRegex(QueueError, "expired"):
+            self.queue.finish(task_id, "worker-1", {"late": True})
+
+    def test_expired_lease_cannot_fail_before_reclaim(self):
+        task_id = self.queue.enqueue("Stale failure")
+        self.queue.claim("worker-1", lease_seconds=30)
+        with self.queue._connect() as db:
+            db.execute("UPDATE tasks SET lease_until=0 WHERE id=?", (task_id,))
+        with self.assertRaisesRegex(QueueError, "expired"):
+            self.queue.fail(task_id, "worker-1", "late failure")
+
     def test_rejects_empty_title(self):
         with self.assertRaises(QueueError):
             self.queue.enqueue("  ")

@@ -29,15 +29,15 @@ Fictional violence, horror, strong language, dark humor, fictional crime, villai
 
 ## Verification status
 
-The V1.2 implementation was merged by PR #72 (merge commit `29ae359f0f55041662c63ded75027cde47bbf32b`). The subsequent GitHub-native delivery change was merged by PR #73 (current main commit `8aa842e23ff30b396050e9a3daf503daf899d394`).
+The V1.2 implementation was merged by PR #72 (merge commit `29ae359f0f55041662c63ded75027cde47bbf32b`). The GitHub-native delivery change was merged by PR #73, and release documentation was finalized in PR #74.
 
-All three post-merge GitHub Actions workflows passed on the current `main` commit:
+The verified GitHub Actions checks on the post-delivery main commit passed:
 
 - Python tests passed on Python 3.10, 3.11, and 3.12: [run 50853673370](https://github.com/320TonyStark/Jarvis/actions/runs/50853673370).
 - Repository foundation validation, including registry tests, passed: [run 50853673607](https://github.com/320TonyStark/Jarvis/actions/runs/50853673607).
 - Debian and AppImage installers built and passed automated package inspection; both artifact sets uploaded successfully: [run 50853673356](https://github.com/320TonyStark/Jarvis/actions/runs/50853673356). Release-publishing steps were correctly skipped on a normal `main` push.
 
-The release workflow now uses GitHub Actions and GitHub Releases; Cloudflare is not part of the selected delivery architecture.
+The release workflow uses GitHub Actions and GitHub Releases. See [DISTRIBUTION_ARCHITECTURE.md](DISTRIBUTION_ARCHITECTURE.md).
 
 ## What this verification does not claim
 

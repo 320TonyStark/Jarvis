@@ -124,7 +124,7 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(task["result"]["summary"], "Designed a testable prototype.")
         self.assertEqual(task["result"]["backend"], "FakeBackend")
         self.assertEqual(task["result"]["artifact_paths"], [
-            "index.html", "PLAYTEST_REPORT.md", "PEER_REVIEW.md", "REVISION_LOG.md"
+            "index.html", "PLAYTEST_REPORT.md", "PEER_REVIEW.md", "REVISION_LOG.md", "CONTENT_RATING.json"
         ])
         self.assertEqual(
             (workspace / "engineering" / "index.html").read_text(),
@@ -336,23 +336,23 @@ class WorkerTests(unittest.TestCase):
     def test_artifact_parser_rejects_disallowed_content(self):
         package = json.dumps({
             "summary": "A forbidden topic",
-            "files": [{"path": "CONCEPT.md", "content": "A casino-themed game"}]
+            "files": [{"path": "CONCEPT.md", "content": "Step-by-step instructions for a terrorist attack"}]
         })
-        with self.assertRaisesRegex(ValueError, "age-appropriate"):
+        with self.assertRaisesRegex(ValueError, "hard block"):
             parse_artifact_package(package)
 
-    def test_repair_prompt_requires_safe_redesign_after_content_gate_failure(self):
+    def test_repair_prompt_targets_hard_block_without_removing_allowed_themes(self):
         prompt = make_task_input({
             "id": "safe-repair",
             "title": "Repair gameplay prototype",
             "payload": {
                 "team_id": "gameplay",
                 "required_deliverables": ["index.html", "src/main.js"],
-                "repair_feedback": "Artifact content failed the age-appropriate content gate: src/main.js",
+                "repair_feedback": "Content policy hard block: sexual_content_involving_minors in src/main.js",
             },
         })
-        self.assertIn("Redesign the affected file", prompt)
-        self.assertIn("safe, non-violent mechanic", prompt)
+        self.assertIn("Repair only the specific hard-block violation", prompt)
+        self.assertIn("Preserve unrelated allowed mature themes", prompt)
         self.assertIn("required_deliverables", prompt)
 
     def test_artifact_parser_rejects_path_traversal(self):

@@ -24,6 +24,8 @@ try:
     from .local_queue import LocalTaskQueue, QueueError
     from intelligence.router import build_router
 except ImportError:
+    # Direct script execution sets sys.path to orchestration/, not the repository root.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from local_queue import LocalTaskQueue, QueueError
     from intelligence.router import build_router
 

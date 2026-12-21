@@ -53,6 +53,8 @@ queues work but does not execute it.
 - Queued or leased tasks can be cancelled; cancellation revokes the active lease.
 - A worker checks its lease after inference and before writing output, discarding
   output if the task was cancelled or its lease expired.
+- Runtime task policy rejects protected operations and unsupported worker
+  permissions before model inference; policy-denied tasks are terminal failures.
 - Existing queue databases are migrated to support the cancelled terminal state.
 - Retry attempts are bounded by the caller's maximum-attempt setting.
 - Queue state survives process restarts when the same database file is reused.
@@ -60,6 +62,14 @@ queues work but does not execute it.
   cancellation, and completion transitions.
 - Event history is available through `LocalTaskQueue.list_events()`.
 - Task status, result, and error are available through `LocalTaskQueue.get_task()`.
+
+## Worker permission boundary
+
+The worker is intentionally limited to validated artifact writing. Task payloads
+cannot grant it shell, network, GitHub-write, or secret-reading permissions.
+Protected operations are denied by the worker even if a task includes a
+self-declared approval field. This does not provide identity-backed approvals;
+local MCP access must remain restricted to trusted users.
 
 ## Important deployment boundary
 

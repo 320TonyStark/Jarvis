@@ -3,9 +3,6 @@ on:
   push:
     branches:
       - beta/jarvis-v1.2-human-test
-    paths:
-      - "site/**"
-      - ".github/workflows/pages-beta.yml"
   pull_request:
     branches:
       - main

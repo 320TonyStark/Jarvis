@@ -45,6 +45,21 @@ class WorkerTests(unittest.TestCase):
         self.assertNotIn("registered_team_identity_ids", prompt)
         self.assertNotIn("agent-49", prompt)
 
+    def test_repair_feedback_is_passed_to_worker_as_specific_diagnostic(self):
+        prompt = make_task_input({
+            "id": "abc",
+            "title": "Repair contender",
+            "payload": {
+                "team_id": "art",
+                "required_deliverables": ["index.html"],
+                "repair_feedback": "Validator failed: missing src/main.js",
+            },
+        })
+        self.assertIn("previous_attempt_error", prompt)
+        self.assertIn("missing src/main.js", prompt)
+        self.assertIn("repair_instruction", prompt)
+        self.assertIn("correct it", prompt)
+
     @patch("orchestration.ai_worker.urlopen")
     def test_ollama_backend_posts_chat_request(self, mocked_urlopen):
         mocked_urlopen.return_value = FakeResponse({"message":{"content":"Concrete deliverable"}})

@@ -95,10 +95,10 @@ def retrieve_project_memory(
     """
     if not isinstance(query, str) or not query.strip():
         return ""
-    if not 1 <= max_chars <= MAX_MEMORY_CONTEXT_CHARS:
-        raise ValueError(f"max_chars must be between 1 and {MAX_MEMORY_CONTEXT_CHARS}")
-    if not 1 <= max_chunks <= MAX_MEMORY_CHUNKS:
-        raise ValueError(f"max_chunks must be between 1 and {MAX_MEMORY_CHUNKS}")
+    if isinstance(max_chars, bool) or not isinstance(max_chars, int) or not 1 <= max_chars <= MAX_MEMORY_CONTEXT_CHARS:
+        raise ValueError(f"max_chars must be an integer between 1 and {MAX_MEMORY_CONTEXT_CHARS}")
+    if isinstance(max_chunks, bool) or not isinstance(max_chunks, int) or not 1 <= max_chunks <= MAX_MEMORY_CHUNKS:
+        raise ValueError(f"max_chunks must be an integer between 1 and {MAX_MEMORY_CHUNKS}")
     query_terms = set(_tokens(query[:12_000]))
     if not query_terms:
         return ""

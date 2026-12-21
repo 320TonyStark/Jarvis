@@ -82,6 +82,19 @@ class RemoteApiTests(unittest.TestCase):
         status, _ = self.request("POST", "/v1/tasks", raw=b"x" * (MAX_BODY_BYTES + 1))
         self.assertEqual(status, 413)
 
+
+    def test_rejects_non_finite_json_numbers(self):
+        for raw in (
+            b'{"title":"NaN","payload":{"value":NaN}}',
+            b'{"title":"Infinity","payload":{"value":Infinity}}',
+            b'{"title":"Overflow","payload":{"value":1e999}}',
+        ):
+            with self.subTest(raw=raw):
+                status, body = self.request("POST", "/v1/tasks", raw=raw)
+                self.assertEqual(status, 400)
+                self.assertEqual(body["error"], "invalid_json")
+        self.assertEqual(self.queue.list_tasks(), [])
+
     def test_cancel_endpoint_revokes_queued_work(self):
         task_id = self.queue.enqueue("cancel me", {})
         status, result = self.request(

@@ -169,6 +169,8 @@ def activity_snapshot(queue: LocalTaskQueue) -> dict[str, Any]:
         agents.append({
             "agent_id": agent_id,
             "studio": payload.get("team_id"),
+            "reviewing_studio": payload.get("reviewer_studio"),
+            "target_studio": payload.get("target_studio"),
             "role": payload.get("agent_role", "specialist"),
             "phase": payload.get("workforce_phase", "unknown"),
             "state": {"queued": "waiting", "leased": "working",

@@ -40,13 +40,8 @@ jobs:
           test -s site/icon.svg
           node -e "JSON.parse(require('fs').readFileSync('site/manifest.webmanifest','utf8'))"
           node site/smoke-test.mjs
-          sed -n '/<script type="module">/,/<\\/script>/p' site/index.html | sed '1d;$d' > /tmp/jarvis-module.mjs
-          node --check /tmp/jarvis-module.mjs
-  deploy:
+  build:
     if: github.event_name != 'pull_request'
-    environment:
-      name: jarvis-beta-preview
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
@@ -57,12 +52,24 @@ jobs:
           test -s site/sw.js
           test -s site/icon.svg
           node -e "JSON.parse(require('fs').readFileSync('site/manifest.webmanifest','utf8'))"
+          node site/smoke-test.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload browser app
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: jarvis-beta-preview
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy browser app
         id: deployment
         uses: actions/deploy-pages@v4

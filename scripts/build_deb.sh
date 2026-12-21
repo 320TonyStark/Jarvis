@@ -13,7 +13,7 @@ PKG="$TMP/jarvis-desktop"
 mkdir -p "$PKG/DEBIAN" "$PKG/usr/lib/jarvis" "$PKG/usr/bin" \
   "$PKG/usr/share/applications" "$PKG/usr/share/icons/hicolor/scalable/apps"
 tar -C "$ROOT" --exclude='*.sqlite3' --exclude='*.sqlite3-*' \
-  --exclude='__pycache__' --exclude='*.pyc' -cf - orchestration desktop intelligence | \
+  --exclude='__pycache__' --exclude='*.pyc' -cf - orchestration desktop intelligence shared-memory README.md ENGINE_DECISION.md GAME_FACTORY_PLAN.md AI_GAME_FACTORY_CONTENT_POLICY.md | \
   tar -C "$PKG/usr/lib/jarvis" -xf -
 install -m 0755 "$ROOT/packaging/jarvis-desktop" "$PKG/usr/bin/jarvis-desktop"
 install -m 0755 "$ROOT/packaging/jarvis-stop" "$PKG/usr/bin/jarvis-stop"

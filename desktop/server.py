@@ -200,6 +200,9 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("Jarvis Desktop only supports loopback binding")
     if not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")
+    ollama_host = urlsplit(args.ollama_url).hostname
+    if urlsplit(args.ollama_url).scheme != "http" or ollama_host not in {"127.0.0.1", "localhost", "::1"}:
+        parser.error("--ollama-url must point to local Ollama (127.0.0.1, localhost, or ::1); remote inference is disabled")
 
     token = secrets.token_urlsafe(36)
     worker = None

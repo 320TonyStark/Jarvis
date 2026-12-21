@@ -140,6 +140,8 @@ class AgentWorkforceTests(unittest.TestCase):
             self.assertIn("REVIEW STATUS: COMPLETED", review)
         activity = json.loads((workspace / "workforce" / "PEER_REVIEW_ACTIVITY.json").read_text())
         self.assertEqual(activity["finished_count"], 10)
+        self.assertTrue(all(item["reviewing_studio"] for item in activity["agents"]))
+        self.assertTrue(all(item["target_studio"] for item in activity["agents"]))
 
     def test_activity_snapshot_is_written_as_machine_readable_file(self):
         self.queue.enqueue("Specialist work", {"agent_id": "agent-002"})

@@ -119,6 +119,35 @@ class LocalTaskQueueTests(unittest.TestCase):
         with self.assertRaisesRegex(QueueError, "expired"):
             self.queue.fail(task_id, "worker-1", "late failure")
 
+
+    def test_task_lifecycle_events_are_append_only_and_ordered(self):
+        task_id = self.queue.enqueue("Audited task")
+        self.queue.claim("worker-1")
+        self.queue.renew(task_id, "worker-1", lease_seconds=30)
+        self.queue.finish(task_id, "worker-1", {"verified": True})
+
+        events = self.queue.list_events(task_id)
+        self.assertEqual(
+            [event["event_type"] for event in events],
+            ["queued", "leased", "lease_renewed", "completed"],
+        )
+        self.assertEqual(events[1]["actor"], "worker-1")
+        self.assertEqual(events[-1]["details"], {"result_keys": ["verified"]})
+
+    def test_expired_lease_recovery_is_recorded_in_audit_history(self):
+        task_id = self.queue.enqueue("Audited recovery")
+        self.queue.claim("worker-1", lease_seconds=30)
+        with self.queue._connect() as db:
+            db.execute("UPDATE tasks SET lease_until=0 WHERE id=?", (task_id,))
+
+        self.queue.claim("worker-2", lease_seconds=30)
+        events = self.queue.list_events(task_id)
+        expiry = next(event for event in events if event["event_type"] == "lease_expired")
+        self.assertEqual(expiry["actor"], "system")
+        self.assertEqual(expiry["details"]["previous_worker"], "worker-1")
+        self.assertEqual(events[-1]["event_type"], "leased")
+        self.assertEqual(events[-1]["actor"], "worker-2")
+
     def test_rejects_empty_title(self):
         with self.assertRaises(QueueError):
             self.queue.enqueue("  ")

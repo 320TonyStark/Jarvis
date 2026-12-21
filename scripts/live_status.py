@@ -74,7 +74,7 @@ def priority_timeline(stage: str) -> str:
     else:
         now = "Finish the active studio's generation, repair, and checks."
         next_step = "Continue to the next studio, then run the review and revision phases."
-    return "\\n".join([
+    return "\n".join([
         "PRIORITY TIMELINE",
         "1. NOW — " + now,
         "2. NEXT — " + next_step,
@@ -154,11 +154,15 @@ def main() -> int:
     args = parser.parse_args()
     report = render(args.stage, args.studio, args.attempt, args.note, args.completed)
     Path(args.status_file).write_text(report, encoding="utf-8")
+    completed_count = max(0, min(10, args.completed if args.completed is not None else len(completed_studios())))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as stream:
             stream.write("## " + STAGES[args.stage][0] + "\n\n")
             stream.write(STAGES[args.stage][1] + "\n\n")
+            stream.write(f"**Round 1 progress:** {completed_count}/10 studios validated.\n\n")
+            stream.write("**Estimated time:** " + STAGE_ESTIMATES[args.stage] + "\n\n")
+            stream.write("**Priority timeline**\n\n" + priority_timeline(args.stage) + "\n\n")
             if args.studio:
                 stream.write("**Studio:** " + STUDIO_NAMES.get(args.studio, args.studio) + "\n\n")
             if args.attempt:

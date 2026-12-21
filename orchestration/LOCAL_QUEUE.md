@@ -37,9 +37,14 @@ the task from the same database.
 
 ## Supplying project context to a worker
 
-Workers do not have general-purpose repository browsing or shell access. A task
-can explicitly provide a small list of project-relative source files for the
-worker to read before generating its artifacts:
+Workers do not have general-purpose repository browsing or shell access. By
+default, every task receives a bounded read-only project briefing from
+`README.md`, `ENGINE_DECISION.md`, `GAME_FACTORY_PLAN.md`, and
+`orchestration/agent_workforce.py`. This works for CLI and MCP submissions
+without requiring the caller to configure context files.
+
+A task can override the defaults with a small list of project-relative source
+files, or use an explicit empty list for no project excerpts:
 
 ```bash
 python orchestration/local_queue.py add "Document the worker accurately" --payload '{"context_files":["orchestration/ai_worker.py","orchestration/LOCAL_QUEUE.md"]}'

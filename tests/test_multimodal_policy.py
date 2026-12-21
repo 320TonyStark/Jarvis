@@ -66,13 +66,13 @@ class MultimodalPolicyTests(unittest.TestCase):
 
     def test_embedded_image_data_uri_fails_closed_without_local_vision(self):
         import base64
-        encoded = base64.b64encode(b"\\x89PNG\\r\\n\\x1a\\nfake").decode("ascii")
+        encoded = base64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode("ascii")
         with self.assertRaises(ModerationUnavailable):
             inspect_embedded_media("data:image/png;base64," + encoded)
 
     def test_embedded_media_uses_configured_pipeline(self):
         import base64
-        encoded = base64.b64encode(b"\\x89PNG\\r\\n\\x1a\\nfake").decode("ascii")
+        encoded = base64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode("ascii")
         reports = inspect_embedded_media(
             "data:image/png;base64," + encoded,
             MediaModerationPipeline(vision=FakeVision()))

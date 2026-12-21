@@ -111,16 +111,31 @@ class OllamaBackend:
         )
         try:
             with urlopen(request, timeout=self.timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+                raw_response = response.read()
         except HTTPError as exc:
             detail = exc.read(500).decode("utf-8", errors="replace")
             raise RuntimeError(f"Ollama HTTP {exc.code}: {detail}") from exc
+        except TimeoutError as exc:
+            raise RuntimeError(
+                f"Ollama request timed out after {self.timeout} seconds"
+            ) from exc
         except URLError as exc:
             raise RuntimeError(
                 f"Cannot reach Ollama at {self.base_url}. Start Ollama and verify its local URL."
             ) from exc
-        message = payload.get("message") or {}
-        output = message.get("content", "").strip()
+        try:
+            payload = json.loads(raw_response.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise RuntimeError("Ollama returned invalid JSON") from exc
+        if not isinstance(payload, dict):
+            raise RuntimeError("Ollama response must be a JSON object")
+        message = payload.get("message")
+        if not isinstance(message, dict):
+            raise RuntimeError("Ollama response is missing a valid message object")
+        content = message.get("content")
+        if not isinstance(content, str):
+            raise RuntimeError("Ollama response message is missing text content")
+        output = content.strip()
         if not output:
             raise RuntimeError("Ollama returned an empty response")
         return output

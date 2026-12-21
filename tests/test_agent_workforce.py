@@ -86,7 +86,7 @@ class AgentWorkforceTests(unittest.TestCase):
         class FakeBackend:
             model = "fake-local"
             def generate(self, prompt):
-                task_data = json.loads(prompt.split("TASK DATA (JSON):\\n", 1)[1])
+                task_data = json.loads(prompt.split("TASK DATA (JSON):", 1)[1])
                 paths = task_data["payload"]["required_deliverables"]
                 files = []
                 for path in paths:
@@ -114,7 +114,7 @@ class AgentWorkforceTests(unittest.TestCase):
         class FakeBackend:
             model = "fake-local"
             def generate(self, prompt):
-                task_data = json.loads(prompt.split("TASK DATA (JSON):\\n", 1)[1])
+                task_data = json.loads(prompt.split("TASK DATA (JSON):", 1)[1])
                 paths = task_data["payload"]["required_deliverables"]
                 return json.dumps({
                     "summary": "Completed independent file review.",

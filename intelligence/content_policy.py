@@ -30,7 +30,9 @@ def classify_content(text: str) -> dict[str, Any]:
     if not isinstance(text, str):
         raise TypeError("Content to classify must be text")
     descriptors = {name: bool(pattern.search(text)) for name, pattern in DESCRIPTOR_PATTERNS.items()}
-    if descriptors["sexual_content_nudity"] or descriptors["violence_gore"] or descriptors["substance_use"]:
+    if descriptors["sexual_content_nudity"]:
+        rating = "Adult"
+    elif descriptors["violence_gore"] or descriptors["substance_use"]:
         rating = "Mature"
     elif descriptors["horror_psychological"] or descriptors["language"] or descriptors["moral_choices"]:
         rating = "Teen"
@@ -58,5 +60,6 @@ def enforce_runtime_profile(text: str, profile: str = "teen") -> None:
     # Mature labels are metadata only. The current worker does not generate
     # graphic violence or sexual content, even when profile=mature is requested.
     descriptors = classify_content(text)["descriptors"]
-    if descriptors["sexual_content_nudity"] or descriptors["violence_gore"]:
+    if (descriptors["sexual_content_nudity"] or descriptors["violence_gore"]
+            or descriptors["substance_use"]):
         raise ValueError("Content is outside the active generation profile")

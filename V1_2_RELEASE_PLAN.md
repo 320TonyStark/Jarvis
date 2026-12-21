@@ -8,7 +8,7 @@ Jarvis V1.2 is the next incremental release after V1 — not a separate V2 rewri
 
 ## Included policy
 
-The V1.2 policy is versioned as `1.2.0` and applies consistently to the game factory's planners, studio workers, reviewers, artifact pipeline, and live-generation text gate.
+The V1.2 policy is versioned as `1.2.0` and applies across the game factory's planners, studio workers, reviewers, artifact pipeline, and live-generation text gate.
 
 ### Hard boundaries
 
@@ -31,43 +31,40 @@ Generated games retain recommended maturity labels (Everyone, Teen, Mature, Adul
 
 ## Implementation status
 
-- [x] Base creative-first policy already present on `main` from PR #71.
-- [x] Expose a stable `CONTENT_POLICY_VERSION` value in classification metadata.
-- [x] Add regression coverage for all five hard boundaries.
-- [x] Add regression coverage for allowed mature fictional themes and benign sensitive-topic discussion.
-- [x] Run full Python suite and repository validation on the release branch (Python 3.10, 3.11, 3.12; repository validation passed on the recorded candidate).
-- [x] Review policy call sites across text, image, audio, video, and live-generation paths; local media prerequisites and uncovered live-media limitations are documented.
-- [x] Verify release CI and installer packaging checks on the recorded candidate; all required jobs passed.
-- [ ] Publish V1.2 release notes and tag only after final review and explicit release approval.
+- [x] Base creative-first policy merged to `main` in PR #71.
+- [x] Stable `CONTENT_POLICY_VERSION = "1.2.0"` metadata.
+- [x] Regression coverage for all five hard boundaries.
+- [x] Regression coverage for allowed mature fictional themes and benign sensitive-topic discussion.
+- [x] Policy integration review across text, image, audio, video, and live-generation paths; local media prerequisites and uncovered live-media limitations documented.
+- [x] V1.2 release implementation merged to `main` in PR #72.
+- [x] GitHub-native delivery architecture merged in PR #73; Cloudflare is not required.
+- [x] Current-main Python test matrix passed on Python 3.10, 3.11, and 3.12.
+- [x] Current-main repository structure and registry validation passed.
+- [x] Current-main Debian and AppImage installer builds and automated package inspections passed.
+- [ ] Publish the V1.2 tag and GitHub release after the repository owner completes the release-page step.
 
-## Verification and honesty gates
+## Current-main verification record
 
-V1.2 is not ready to publish solely because tests are added. Before release:
-- Run `python scripts/validate_project.py`.
-- Run `python -m unittest discover -s tests -v`.
-- Verify the relevant GitHub Actions workflows pass on the exact release candidate commit.
-- Review the policy integration points and document local model/tool prerequisites for media checks.
-- Do not claim perfect moderation: the text scanner is heuristic; local vision/transcription models can misclassify; sampled video can miss brief events.
-- Do not claim a real-model, media, game-build, or playtest result unless that exact check was run and recorded.
+Current verified main commit: `8aa842e23ff30b396050e9a3daf503daf899d394`.
+
+- Python tests, Python 3.10/3.11/3.12: [workflow run 50853673370](https://github.com/320TonyStark/Jarvis/actions/runs/50853673370) — passed.
+- Project foundation and registry validation: [workflow run 50853673607](https://github.com/320TonyStark/Jarvis/actions/runs/50853673607) — passed.
+- Debian and AppImage builds/package inspection: [workflow run 50853673356](https://github.com/320TonyStark/Jarvis/actions/runs/50853673356) — passed; CI artifacts uploaded, release upload intentionally skipped on the `main` push.
+
+The V1.2 implementation merge commit is `29ae359f0f55041662c63ded75027cde47bbf32b` (PR #72). PR #73 subsequently changed the distribution workflow and delivery documentation; it did not change the V1.2 content-policy implementation.
+
+## Verification boundaries
+
+- The text scanner is heuristic and can miss paraphrases or misread context.
+- Local vision/transcription models can misclassify; video frame sampling can miss brief events.
+- Media review requires local analyzers. No universal coverage of every live media path is claimed.
+- The earlier V1 local-model acceptance test is not a V1.2-specific media-analyzer acceptance test.
+- No game build, playtest, or performance result is part of this release claim.
+- Maturity labels are recommendations, not official ESRB/PEGI ratings.
 
 ## Release shape
 
 - Keep V1.2 local-first and $0-only; no paid moderation API or hosted inference dependency.
-- Preserve the existing V1 queue, MCP interface, worker behavior, and artifact format except for additive policy-version metadata.
-- Use a release candidate and evidence-based review before creating the final `v1.2.0` tag.
-- Keep `main` unchanged until the release PR is reviewed and merged.
-
-
-## Candidate verification record
-
-Candidate commit: `549184d60647bd86989aa1e83fcecfe9c153a8bf` (PR #72, release branch).
-
-- Python tests: passed on Python 3.10, 3.11, and 3.12.
-- Project validation: passed, including registry tests.
-- Debian installer: built and inspected successfully; release upload step skipped.
-- AppImage: built and inspected successfully; release upload step skipped.
-- CI artifacts: `jarvis-downloads` and `jarvis-desktop-appimage` uploaded to the Actions run for inspection.
-- Cloudflare preview: external Cloudflare integration reported a failed, non-deployed preview. No Wrangler/Cloudflare configuration is present in this repository tree, and its dashboard build logs are not accessible through repository checks. This is recorded as an external preview issue, not evidence of a failure in the local desktop/Python release artifacts.
-- Release status: not published. No V1.2 tag or release asset publication has been created.
-
-The verification above applies to this exact candidate commit. Any further code or workflow changes require rerunning the affected checks.
+- Preserve the V1 queue, MCP interface, worker behavior, and artifact format except for additive policy-version metadata.
+- Release publication must use the explicit GitHub tag/release workflow. A normal `main` push builds and uploads CI artifacts but does not publish a release.
+- The repository owner is handling creation of the V1.2 tag/GitHub release. No tag or release is created by this documentation update.

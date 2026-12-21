@@ -57,6 +57,40 @@ class WorkerTests(unittest.TestCase):
         self.assertIn("Jarvis project overview.", prompt)
         self.assertIn("project_context", prompt)
 
+    def test_default_task_context_retrieves_relevant_shared_memory(self):
+        root = Path(self.temp_dir.name)
+        (root / "shared-memory").mkdir()
+        (root / "shared-memory" / "DECISIONS.md").write_text(
+            "# Decision Log\\n\\n## Queue cancellation\\n"
+            "Task cancellation and artifact publication are serialized with a SQLite write transaction.",
+            encoding="utf-8",
+        )
+        with patch("orchestration.ai_worker.DEFAULT_PROJECT_CONTEXT_FILES", ()):
+            prompt = make_task_input({
+                "id": "memory-retrieval",
+                "title": "Fix task cancellation during artifact publication",
+                "payload": {"team_id": "engineering"},
+            }, project_root=root)
+        self.assertIn("shared_memory", prompt)
+        self.assertIn("Queue cancellation", prompt)
+        self.assertIn("shared-memory/DECISIONS.md", prompt)
+
+    def test_explicit_context_override_disables_memory_unless_enabled(self):
+        root = Path(self.temp_dir.name)
+        (root / "shared-memory").mkdir()
+        (root / "shared-memory" / "DECISIONS.md").write_text(
+            "# Private context\\n\\nExplicit memory override test.",
+            encoding="utf-8",
+        )
+        task = {
+            "id": "memory-disabled",
+            "title": "Minimal task",
+            "payload": {"context_files": []},
+        }
+        self.assertNotIn("shared_memory", make_task_input(task, project_root=root))
+        task["payload"]["include_shared_memory"] = True
+        self.assertIn("shared_memory", make_task_input(task, project_root=root))
+
     def test_explicit_empty_context_list_disables_default_context(self):
         root = Path(self.temp_dir.name)
         (root / "README.md").write_text("Do not include this excerpt.", encoding="utf-8")

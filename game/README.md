@@ -1,15 +1,12 @@
 # Game Project Integration
 
-This directory is the future home of the actual game source.
+The production engine is **Unreal Engine 5.9**. The first C++ project scaffold lives in [Unreal](Unreal/README.md).
 
-No engine or game source has been selected or imported yet. Do not invent engine files or claim that a playable build exists.
+The `contenders/` directory contains independent HTML/JavaScript prototypes created by the studio competition. They are reference material, not UE projects and not automatically production-ready.
 
-Before implementation, record:
-- Engine and exact version.
-- Target platforms and reference hardware.
-- Input/control requirements.
-- Visual direction and performance budget.
-- Core gameplay loop and vertical-slice acceptance criteria.
-- Asset licensing and content pipeline.
+The UE5 scaffold currently includes a first-person character, mouse-look, keyboard movement, jump, and a simple runtime test floor. It has only received offline structural checks so far. Unreal Editor compilation, launching, packaged builds, and performance testing remain pending.
 
-Keep engine-specific code, assets, scenes, and tests under this directory or a clearly documented subdirectory.
+See:
+- [UE5 project instructions](Unreal/README.md)
+- [Engine decision and acceptance gates](../ENGINE_DECISION.md)
+- [Factory production plan](../GAME_FACTORY_PLAN.md)

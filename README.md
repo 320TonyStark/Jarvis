@@ -59,15 +59,13 @@ These checks validate repository structure and registry consistency. They do not
 
 ## Agent execution model
 
-The registry defines 500 identities. A future runner should schedule a configurable number of concurrent workers, enforce per-agent permissions, and record every run. Do not launch 500 simultaneous model calls by default. Start with a small worker pool, measure reliability and cost, then scale.
+The registry defines 500 specialist identities across ten studios. Jarvis now activates a bounded five-person team for each studio cycle: four specialists receive separate model-backed queue tasks, then the studio lead synthesizes their contributions after all four outputs exist. The same free local Ollama model executes these tasks sequentially on the GitHub runner; these are separate specialist work assignments, not 500 simultaneous model processes.
 
-Required runtime integrations before autonomous development:
-1. Model provider credentials and policy controls.
-2. Persistent task queue and database.
-3. Shared repository worktrees/branches and conflict handling.
-4. Sandboxed build and test workers.
-5. Artifact storage, logs, metrics, and audit trail.
-6. Human approval for risky, destructive, expensive, or release actions.
+After all ten contender packages pass the current checks, each studio lead reviews the next studio in a ring. Ten independent peer-review artifacts are written into the target contender folders. These reviews inspect submitted files; they do not claim human playtesting or game execution.
+
+See [AGENT_WORKFORCE.md](AGENT_WORKFORCE.md) for task flow, artifacts, activity states, and honest limitations. Per-agent activity is recorded in each studio's `WORKFORCE_STATUS.json`; cross-studio review activity is recorded in `game/contenders/workforce/PEER_REVIEW_ACTIVITY.json`.
+
+The workflow remains bounded by GitHub Actions runner time and free-plan usage. No paid model API or paid hosting is introduced. Do not scale to 500 simultaneous model calls by default.
 
 ## Current status
 
@@ -75,7 +73,10 @@ Required runtime integrations before autonomous development:
 - [x] Factory architecture and operating rules documented.
 - [x] 500 specialist identities registered.
 - [x] Offline validation and CI checks added.
-- [x] Free-first local Ollama worker committed; requires a local model download and launch.
+- [x] Free-first local Ollama worker committed; runs on a GitHub-hosted runner.
+- [x] Four specialist tasks and one studio-lead synthesis are wired into each studio cycle.
+- [x] Ten independent lead-to-lead peer reviews are wired after the first round.
+- [x] Per-agent activity snapshots are recorded during worker execution.
 - [x] Evidence-driven game factory competition plan documented.
 - [ ] Game engine/project source integrated.
 - [ ] Playable vertical slice built and tested.

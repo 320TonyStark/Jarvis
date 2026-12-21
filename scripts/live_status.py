@@ -11,6 +11,8 @@ STAGES = {
     "preparing": ("Getting ready", "Jarvis is preparing the next studio's work."),
     "installing_ai": ("Setting up the free AI model", "Jarvis is preparing the locally run AI model. No paid AI service is being used."),
     "generating": ("Creating the game", "The studio is asking its AI model to create the game idea, instructions, and playable files."),
+    "collaborating": ("Specialists are collaborating", "Four specialist helpers are making separate contributions. The studio lead will combine their recommendations into a coordinated team decision."),
+    "peer_review": ("Studios are reviewing one another", "Each studio lead is reviewing another studio's contender and writing an evidence-based peer review. This is a review of the supplied files, not a claim of human playtesting."),
     "retrying": ("Improving a failed attempt", "The first version did not pass a check. Jarvis is asking the studio to correct the problem and try again."),
     "repairing": ("Diagnosing and fixing a problem", "Jarvis is examining the last failure, sending the exact diagnostic to its AI worker, and preparing a corrected version to test again."),
     "checking_files": ("Checking the game files", "Jarvis is checking that the game has the files it needs and that its code is written correctly."),
@@ -19,7 +21,7 @@ STAGES = {
     "saving": ("Saving the studio's work", "Jarvis is saving the verified files and updating this status report."),
     "complete": ("Studio attempt finished", "This studio's package passed the checks that were actually run."),
     "failed": ("This attempt needs attention", "Jarvis could not finish this step. The workflow record will show the technical details; this status explains the situation in plain English."),
-    "all_done": ("First-round submissions are ready", "All ten studios have packages that passed the current file checks. This does not mean the games have been browser-tested, reviewed, or judged."),
+    "all_done": ("First-round submissions and peer reviews are ready", "All ten studios passed the current package checks and the independent lead-to-lead peer-review cycle completed. This does not mean the games have been fully simulated, revised, or finally judged."),
 }
 
 STUDIO_NAMES = {
@@ -54,11 +56,11 @@ def render(stage: str, studio: str, attempt: int, note: str) -> str:
         "",
         "WHAT THIS MEANS: Jarvis is working through one studio at a time. This report updates at important steps; GitHub Actions shows the live step currently running.",
         "",
-        "WHAT HAS NOT BEEN PROVEN: The browser smoke test only checks that the page opens, is not blank, accepts basic input, and reports no browser errors. It does not prove the game is fun, complete, bug-free, fully simulated, or independently reviewed.",
+        "WHAT HAS NOT BEEN PROVEN: The browser smoke test only checks that the page opens, is not blank, accepts basic input, and reports no browser errors. Peer reviews inspect submitted files but do not prove the game is fun, complete, bug-free, fully simulated, or human-playtested.",
         "",
         "COST: The workflow is designed for $0 operation using free GitHub-hosted runners and local model inference. No paid AI API is configured.",
         "",
-        "TEAM NOTE: The 500 specialist entries are registered job descriptions, not 500 independently running AI agents.",
+        "TEAM NOTE: Each studio cycle activates four specialist identities and one lead as separate model tasks. The other registered identities are not all running simultaneously; this is a bounded, sequential workforce, not 500 parallel agents.",
         "",
         "NEXT: A failed contender check triggers a diagnose-and-repair attempt. After a successful studio run, GitHub Actions immediately starts the next studio. Repeated failures are recorded rather than hidden.",
         "",

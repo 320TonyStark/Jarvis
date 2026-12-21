@@ -11,6 +11,9 @@ on:
       - "scripts/live_status.py"
       - "scripts/browser_smoke_test.py"
       - "orchestration/ai_worker.py"
+      - "orchestration/agent_workforce.py"
+      - "scripts/run_studio_team.py"
+      - "scripts/run_peer_reviews.py"
 
 permissions:
   contents: write
@@ -24,7 +27,7 @@ jobs:
   one-studio-cycle:
     name: Jarvis is creating and checking one studio game
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - name: Check out the selected branch
         uses: actions/checkout@v4
@@ -175,6 +178,36 @@ jobs:
           printf "%s\n" "$feedback" >&2
           exit 1
 
+      - name: Activate four specialists and their studio lead
+        if: steps.select.outputs.studio != 'complete'
+        env:
+          STUDIO: ${{ steps.select.outputs.studio }}
+          MODEL_NAME: qwen2.5-coder:7b
+          JARVIS_PUBLISH_WORKFORCE_STATUS: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/live_status.py --stage collaborating --studio "$STUDIO" --note "Four specialist identities are contributing separately; the studio lead will synthesize their work."
+          git add STATUS.txt
+          git commit -m "Status: activating $STUDIO specialist team"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "Activating four separate specialist tasks, then the studio lead synthesis." >> "$GITHUB_STEP_SUMMARY"
+          python scripts/run_studio_team.py \
+            --studio "$STUDIO" \
+            --db "$RUNNER_TEMP/jarvis-team-$STUDIO.sqlite3" \
+            --workspace game/contenders \
+            --ollama-url http://127.0.0.1:11434 \
+            --model "$MODEL_NAME" \
+            --timeout 900
+          git add "game/contenders/$STUDIO/collaboration" \
+                  "game/contenders/$STUDIO/TEAM_DECISION.md" \
+                  "game/contenders/$STUDIO/WORKFORCE_STATUS.json"
+          git commit -m "Jarvis: activate $STUDIO specialists and studio lead"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "- Four specialist contributions: completed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Studio lead synthesis: completed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Per-agent activity record: saved" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Save browser screenshot for review
         if: always() && steps.select.outputs.studio != 'complete'
         uses: actions/upload-artifact@v4
@@ -222,15 +255,58 @@ jobs:
             echo "- Extended gameplay simulation, independent peer review, and human playtesting: not performed"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Install local inference runtime for cross-studio reviews
+        if: steps.select.outputs.studio == 'complete'
+        shell: bash
+        env:
+          MODEL_NAME: qwen2.5-coder:7b
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > "$RUNNER_TEMP/ollama-reviews.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull "$MODEL_NAME"
+
+      - name: Run independent cross-studio peer reviews
+        if: steps.select.outputs.studio == 'complete'
+        env:
+          MODEL_NAME: qwen2.5-coder:7b
+          JARVIS_PUBLISH_WORKFORCE_STATUS: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python scripts/live_status.py --stage peer_review --note "Ten studio leads are conducting independent cross-studio file reviews."
+          git add STATUS.txt
+          git commit -m "Status: starting independent cross-studio reviews"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          python scripts/run_peer_reviews.py \
+            --db "$RUNNER_TEMP/jarvis-peer-reviews.sqlite3" \
+            --workspace game/contenders \
+            --ollama-url http://127.0.0.1:11434 \
+            --model "$MODEL_NAME" \
+            --timeout 900
+          git add game/contenders/*/PEER_REVIEW.md game/contenders/workforce/PEER_REVIEW_ACTIVITY.json
+          git commit -m "Jarvis: complete independent cross-studio peer reviews"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "Ten independent lead-to-lead peer reviews were generated and checked for completion markers." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Report completed first round without claiming project completion
         if: steps.select.outputs.studio == 'complete'
         run: |
-          python scripts/live_status.py --stage all_done --note "All ten studios have submitted packages that passed the current file checks. The next development stage is real browser playtesting, independent reviews, revisions, and judging."
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python scripts/live_status.py --stage all_done --note "All ten studios have submitted packages that passed the current file checks. The next development stage is deeper gameplay simulation, evidence-based revisions, and final judging."
           git add STATUS.txt
           git commit -m "Status: all first-round studio packages submitted" || true
           git push origin "HEAD:$GITHUB_REF_NAME"
           echo "All ten first-round contender packages already pass static validation." >> "$GITHUB_STEP_SUMMARY"
-          echo "Browser playtesting, peer review, revisions, and final judging are not implemented by this workflow." >> "$GITHUB_STEP_SUMMARY"
+          echo "Independent cross-studio peer reviews were generated. Evidence-based revision rounds and final judging are still future work." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Explain if this attempt could not finish
         if: failure() && steps.select.outputs.studio != 'complete'

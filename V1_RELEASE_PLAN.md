@@ -35,7 +35,7 @@ A first-time user should be able to:
 5. Retrieve the result and inspect the generated files.
 6. Run the health check and automated test suite.
 
-The release demonstration must use a real local model at least once. Fake-model CI tests are valuable regression checks, but they do not replace this real-model smoke test.
+The release demonstration must pass `python -m scripts.v1_acceptance` with a real local model. This runs the MCP stdio server as a subprocess, verifies initialization and tool discovery, submits a task, processes it through Ollama, retrieves the completed result through MCP, and verifies the saved artifact. Fake-model CI tests are valuable regression checks, but they do not replace this real-model smoke test.
 
 ## Explicitly not promised by V1
 
@@ -58,7 +58,7 @@ V1 is ready to tag only when all applicable gates have recorded evidence:
 3. **Queue gate:** enqueue, claim, lease expiry/recovery, completion, failure, cancellation, and deduplication behave as documented.
 4. **Worker gate:** a real local Ollama model completes a representative task and saves a valid, non-placeholder artifact package.
 5. **Context gate:** safe project context is included when explicitly requested; traversal, symlink, sensitive-file, unsupported-file, and size-limit cases are rejected.
-6. **MCP gate:** an MCP client can initialize, list tools, submit a task, list tasks, and retrieve a task result using the same database as the worker.
+6. **MCP gate:** the V1 acceptance command initializes the MCP stdio server, discovers tools, submits a task, and retrieves its completed result using the same database as the worker.
 7. **Documentation gate:** setup, supported hardware expectations, model selection, known limitations, troubleshooting, and safe shutdown are clear.
 8. **Release gate:** version/tag, release notes, known issues, and reproducible verification evidence are published.
 

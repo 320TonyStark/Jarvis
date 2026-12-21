@@ -18,6 +18,7 @@ from urllib.request import Request, urlopen
 
 from orchestration.local_queue import LocalTaskQueue
 from orchestration.remote_api import DEFAULT_DB, make_handler
+from orchestration.swarm_coordinator import STUDIO_PROMPTS, seed_competition
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC_ROOT = Path(__file__).resolve().parent
@@ -34,7 +35,8 @@ be clear that you cannot browse the live web from this local chat."""
 
 def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                          ollama_url: str = "http://127.0.0.1:11434"):
-    api_handler = make_handler(LocalTaskQueue(database), token)
+    queue = LocalTaskQueue(database)
+    api_handler = make_handler(queue, token)
 
     class DesktopHandler(api_handler):
         def do_GET(self) -> None:  # noqa: N802
@@ -48,6 +50,33 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.end_headers()
                 self.wfile.write(content)
+                return
+            if path == "/v1/workforce":
+                if not self._authorized():
+                    return
+                tasks = queue.list_tasks()
+                studios = {}
+                for task in tasks:
+                    payload = task.get("payload", {})
+                    studio = payload.get("studio") or payload.get("team_id")
+                    if studio in STUDIO_PROMPTS:
+                        current = studios.setdefault(studio, {
+                            "studio": studio, "status": "not_started", "task_id": None,
+                            "title": None, "result": None, "error": None,
+                        })
+                        current.update({
+                            "status": task["status"], "task_id": task["id"],
+                            "title": task["title"], "result": task.get("result"),
+                            "error": task.get("error"),
+                        })
+                self._send(200, {
+                    "registered_studios": list(STUDIO_PROMPTS),
+                    "studios": [studios.get(name, {
+                        "studio": name, "status": "not_started", "task_id": None,
+                        "title": None, "result": None, "error": None,
+                    }) for name in STUDIO_PROMPTS],
+                    "task_counts": queue.health_snapshot(),
+                })
                 return
             if path.startswith("/v1/"):
                 return super().do_GET()
@@ -69,7 +98,33 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
             self.wfile.write(content)
 
         def do_POST(self) -> None:  # noqa: N802
-            if urlsplit(self.path).path != "/v1/chat":
+            path = urlsplit(self.path).path
+            if path == "/v1/workforce/seed":
+                if not self._authorized():
+                    return
+                value = self._read_json()
+                if value is None:
+                    return
+                studio = value.get("studio")
+                if studio is not None and (not isinstance(studio, str) or studio not in STUDIO_PROMPTS):
+                    self._send(400, {"error": "unknown_studio", "available_studios": list(STUDIO_PROMPTS)})
+                    return
+                feedback = value.get("repair_feedback", "")
+                if not isinstance(feedback, str) or len(feedback) > 12000:
+                    self._send(400, {"error": "repair_feedback_must_be_text_under_12000_characters"})
+                    return
+                try:
+                    scheduled = seed_competition(queue, selected_studio=studio, repair_feedback=feedback)
+                except (ValueError, OSError) as exc:
+                    self._send(400, {"error": str(exc)[:400]})
+                    return
+                self._send(202, {
+                    "status": "queued", "scheduled_studio_tasks": len(scheduled),
+                    "tasks": scheduled,
+                    "note": "Tasks are queued. The local worker must be running to generate contender artifacts.",
+                })
+                return
+            if path != "/v1/chat":
                 return super().do_POST()
             if not self._authorized():
                 return

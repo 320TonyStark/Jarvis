@@ -38,6 +38,7 @@ def run_browser_check(studio: str, root: str | Path = "game/contenders",
     server_thread = threading.Thread(target=server.serve_forever, daemon=True)
     server_thread.start()
     passed = False
+    browser = None
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
@@ -91,9 +92,13 @@ def run_browser_check(studio: str, root: str | Path = "game/contenders",
             if errors:
                 raise RuntimeError("; ".join(errors[:5]))
             checks.append("No browser JavaScript errors or console errors were detected.")
-            browser.close()
             passed = True
     finally:
+        if browser is not None:
+            try:
+                browser.close()
+            except Exception:
+                pass
         server.shutdown()
         server.server_close()
         server_thread.join(timeout=2)

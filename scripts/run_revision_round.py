@@ -15,6 +15,7 @@ from typing import Any
 from orchestration.ai_worker import OllamaBackend, process_one
 from orchestration.local_queue import LocalTaskQueue
 from scripts.browser_smoke_test import run_browser_check
+from scripts.gameplay_simulation import run_simulation
 from scripts.validate_contender import validate_contender
 
 STUDIOS = (
@@ -111,6 +112,14 @@ def run_revision_round(db: str, workspace: str, ollama_url: str,
                 (folder / "PLAYTEST_REPORT.md").write_text(report, encoding="utf-8")
                 if not passed:
                     raise RuntimeError("Chromium smoke test failed; see PLAYTEST_REPORT.md")
+                simulation_passed, simulation_report = run_simulation(
+                    studio, root, "artifacts/gameplay-simulations", duration_seconds=8
+                )
+                (folder / "SIMULATION_REPORT.md").write_text(
+                    simulation_report, encoding="utf-8"
+                )
+                if not simulation_passed:
+                    raise RuntimeError("Automated gameplay input simulation failed; see SIMULATION_REPORT.md")
                 accepted = True
                 print(f"PASS: {studio} revision {attempt} passed package, syntax, and Chromium smoke checks.")
                 break

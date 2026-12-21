@@ -22,6 +22,23 @@ STAGES = {
     "all_done": ("First-round submissions are ready", "All ten studios have packages that passed the current file checks. This does not mean the games have been browser-tested, reviewed, or judged."),
 }
 
+# Initial planning ranges. These are deliberately labelled estimates until
+# enough completed runs exist to calculate reliable stage-specific averages.
+STAGE_ESTIMATES = {
+    "preparing": "about 1–3 minutes",
+    "installing_ai": "about 5–25 minutes (model download can vary a lot)",
+    "generating": "about 10–45 minutes",
+    "retrying": "about 5–30 minutes",
+    "repairing": "about 5–30 minutes",
+    "checking_files": "about 1–3 minutes",
+    "browser_testing": "about 1–5 minutes",
+    "testing_factory": "about 1–3 minutes",
+    "saving": "about 1–3 minutes",
+    "complete": "finished for this studio",
+    "failed": "paused; no finish estimate until the problem is resolved",
+    "all_done": "first round finished; later phases still remain",
+}
+
 STUDIO_NAMES = {
     "direction": "Direction", "engineering": "Engineering",
     "worldbuilding": "Worldbuilding", "art": "Art",
@@ -30,6 +47,25 @@ STUDIO_NAMES = {
     "qa": "Quality Testing", "performance": "Performance",
 }
 
+def priority_timeline(stage: str) -> str:
+    if stage == "all_done":
+        now = "First-round package validation is complete."
+        next_step = "Build repeatable gameplay simulations and deeper browser playtests."
+    elif stage == "failed":
+        now = "Resolve the current failure and preserve the diagnostic."
+        next_step = "Retry the affected studio within the existing attempt limit."
+    else:
+        now = "Finish the active studio's generation, repair, and checks."
+        next_step = "Move to the next studio and repeat the same validation process."
+    return "\n".join([
+        "PRIORITY TIMELINE",
+        "1. NOW — " + now,
+        "2. NEXT — " + next_step,
+        "3. AFTER ROUND 1 — Run deeper gameplay simulations and independent cross-studio reviews.",
+        "4. THEN — Revise contenders using test and review evidence.",
+        "5. FINAL — Compare the revised contenders and document the judging results.",
+        "Note: later phases are planned priorities, not work currently proven to be running.",
+    ])
 
 def render(stage: str, studio: str, attempt: int, note: str) -> str:
     if stage not in STAGES:
@@ -47,7 +83,15 @@ def render(stage: str, studio: str, attempt: int, note: str) -> str:
     ]
     if attempt:
         lines.append(f"ATTEMPT: {attempt} of 5")
-    lines += ["", explanation]
+    lines += [
+        "",
+        explanation,
+        "",
+        "ESTIMATED TIME FOR THIS ACTIVITY: " + STAGE_ESTIMATES[stage],
+        "Estimate note: these are broad planning ranges, not live countdowns or measured averages. Model download speed, model response time, and repairs can change them.",
+        "",
+        priority_timeline(stage),
+    ]
     if note:
         lines += ["", "LATEST UPDATE: " + note]
     lines += [
@@ -65,7 +109,6 @@ def render(stage: str, studio: str, attempt: int, note: str) -> str:
     ]
     return "\n".join(lines)
 
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage", choices=sorted(STAGES), required=True)
@@ -81,6 +124,8 @@ def main() -> int:
         with open(summary, "a", encoding="utf-8") as stream:
             stream.write("## " + STAGES[args.stage][0] + "\n\n")
             stream.write(STAGES[args.stage][1] + "\n\n")
+            stream.write("**Estimated time for this activity:** " + STAGE_ESTIMATES[args.stage] + "\n\n")
+            stream.write("**Priority timeline**\n\n" + priority_timeline(args.stage) + "\n\n")
             if args.studio:
                 stream.write("**Studio:** " + STUDIO_NAMES.get(args.studio, args.studio) + "\n\n")
             if args.attempt:
@@ -89,7 +134,6 @@ def main() -> int:
                 stream.write(args.note + "\n\n")
     print(STAGES[args.stage][0])
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

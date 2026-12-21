@@ -62,3 +62,18 @@ The final scorecards are provisional and evidence-labelled.
 The production runner itself is a coordinator. It launches bounded local
 commands and uses the configured local Ollama backend; it is not a cloud daemon
 and does not provision services.
+
+## Automated integration trial
+
+`tests/test_production_pipeline_integration.py` drives all ten studios through
+the same coordinator with a deterministic fake model backend. It verifies
+completion of 80 queue tasks (50 specialist/lead tasks, 10 peer reviews, 10
+revisions, and 10 scorecards) and checks the expected artifacts for every
+studio. Browser and simulation results are deterministic test doubles in this
+integration test; they are not actual browser playtests.
+
+A separate real-model trial still requires a machine with Ollama and the
+browser dependencies installed. Run the command above on that machine and
+retain the resulting `PRODUCTION_PIPELINE_REPORT.json`. Record actual duration,
+failed attempts, model errors, browser checks, and any studios that need
+manual attention. Do not label a fake-backend CI run as a real inference trial.

@@ -15,6 +15,10 @@ IMPLEMENTED AND MERGED
 - Ten-studio role registry containing 500 registered role definitions (not 500 active processes).
 - Specialist task scheduling, studio-lead synthesis, peer-review scheduling, and activity snapshots.
 - Dependency-free local MCP stdio bridge exposing submit_task, list_tasks, and get_task against the shared SQLite queue.
+- Runtime default-deny worker policy: only bounded artifact writing is permitted; protected operations and unsupported permissions are rejected before model inference.
+- Worker heartbeat cleanup on graceful interruption plus automated restart/expired-lease recovery coverage.
+- Opt-in real Ollama smoke-test command for a local machine; CI fake-backend tests do not substitute for a real model run.
+- Documented $0 local-first cloud architecture decision; no always-on cloud deployment is claimed.
 - MCP protocol tests, including a fake-worker end-to-end submission -> processing -> result/artifact retrieval test.
 - GitHub Actions validation and Python test workflows.
 - Jarvis-only structural validator and updated operational documentation.
@@ -27,13 +31,13 @@ PR #42 was merged to main as commit f94d3aad61ae99e1cb9003859f2b97c0d7335677. Th
 
 IMPORTANT GAPS — JARVIS IS NOT FINISHED
 1. Prove the real local Ollama worker execution and result retrieval using the same shared database in a clean setup.
-2. Provide durable task state across worker/coordinator restarts and across cloud workflow runs.
+2. Durable local SQLite state and expired-lease recovery are implemented and tested; cross-run cloud persistence remains unresolved.
 3. Decide and verify a $0 deployment model. GitHub-hosted runners are temporary and have finite free quotas; they are not an always-on worker service.
-4. Enforce runtime permissions and approval gates, rather than only documenting them in configuration.
+4. Worker capability restrictions are now enforced, but identity-backed human approvals and remote authorization remain unresolved.
 5. Add dead-letter handling, operational monitoring, and health checks.
-6. Add integration tests against the actual deployed MCP/worker setup and verify recovery after interruption.
+6. Restart recovery is covered with a simulated interruption; the real Ollama smoke test and any deployed integration test still need to be run on the target machine/service.
 7. Verify the complete setup guide from a clean environment.
-8. Design authenticated remote MCP only if a remote deployment is explicitly selected.
+8. Design authenticated remote MCP only if a remote deployment is explicitly selected; do not expose local stdio.
 
 COST POLICY
 No paid API, subscription, or paid hosting has been intentionally configured. This does not prove unlimited free cloud compute. Do not provision paid services or enable billing.

@@ -125,6 +125,83 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(task["status"], "cancelled")
         self.assertFalse(workspace.exists())
 
+    def test_runtime_policy_allows_only_bounded_artifact_work(self):
+        from orchestration.ai_worker import validate_task_policy
+
+        validate_task_policy({"payload": {
+            "requested_operations": ["generate_artifacts", "review"],
+            "worker_permissions": ["artifact_write"],
+        }})
+
+    def test_runtime_policy_rejects_protected_operations_even_if_task_claims_approval(self):
+        from orchestration.ai_worker import TaskPolicyError, validate_task_policy
+
+        with self.assertRaisesRegex(TaskPolicyError, "cannot perform"):
+            validate_task_policy({"payload": {
+                "requested_operations": ["deployment"],
+                "approved_operations": ["deployment"],
+            }})
+
+    def test_runtime_policy_rejects_shell_and_network_permissions(self):
+        from orchestration.ai_worker import TaskPolicyError, validate_task_policy
+
+        for permission in ("shell", "network", "github_write", "secret_read"):
+            with self.subTest(permission=permission):
+                with self.assertRaises(TaskPolicyError):
+                    validate_task_policy({"payload": {
+                        "worker_permissions": [permission],
+                    }})
+
+    def test_policy_denial_fails_task_without_calling_model_or_writing_files(self):
+        class NeverCalled:
+            def generate(self, prompt):
+                raise AssertionError("policy-denied task must not reach the model")
+
+        task_id = self.queue.enqueue("Attempt a protected operation", {
+            "team_id": "qa",
+            "requested_operations": ["deployment"],
+        })
+        workspace = Path(self.temp_dir.name) / "contenders"
+        self.assertTrue(process_one(
+            self.queue, NeverCalled(), "worker-policy", workspace=workspace
+        ))
+        task = self.queue.get_task(task_id)
+        self.assertEqual(task["status"], "failed")
+        self.assertIn("Human approval", task["error"])
+        self.assertFalse(workspace.exists())
+
+    def test_worker_interruption_stops_heartbeat_and_expired_lease_recovers_after_restart(self):
+        database = Path(self.queue.database)
+        task_id = self.queue.enqueue("Recover after worker interruption", {"team_id": "qa"})
+
+        class InterruptedBackend:
+            model = "fake-interrupted"
+            def generate(self, prompt):
+                raise SystemExit("simulated worker process interruption")
+
+        workspace = Path(self.temp_dir.name) / "contenders"
+        with self.assertRaises(SystemExit):
+            process_one(
+                self.queue, InterruptedBackend(), "worker-before-restart",
+                lease_seconds=30, workspace=workspace,
+            )
+
+        # A separate queue instance represents a fresh worker process reopening
+        # the same durable SQLite file after the previous process disappeared.
+        restarted_queue = LocalTaskQueue(database)
+        leased = restarted_queue.get_task(task_id)
+        self.assertEqual(leased["status"], "leased")
+        with restarted_queue._connect() as db:
+            db.execute("UPDATE tasks SET lease_until=0 WHERE id=?", (task_id,))
+
+        recovered = restarted_queue.claim("worker-after-restart", lease_seconds=30)
+        self.assertEqual(recovered["id"], task_id)
+        self.assertEqual(recovered["attempts"], 2)
+        self.assertEqual(recovered["lease_owner"], "worker-after-restart")
+        events = restarted_queue.list_events(task_id)
+        self.assertTrue(any(event["event_type"] == "lease_expired" for event in events))
+        self.assertFalse(workspace.exists())
+
     def test_worker_repairs_invalid_first_response_using_saved_diagnostic(self):
         class RepairBackend:
             model = "fake-local-repair"

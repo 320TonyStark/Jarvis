@@ -43,12 +43,36 @@ class MCPServerTests(unittest.TestCase):
         self.assertIn("tools", result["capabilities"])
         self.assertEqual(result["serverInfo"]["name"], "jarvis-task-queue")
 
+    def test_initialize_rejects_non_object_params(self):
+        response = self.request("initialize", ["invalid"])
+        self.assertEqual(response["error"]["code"], -32602)
+
+    def test_tools_list_rejects_non_object_params(self):
+        response = self.request("tools/list", "invalid")
+        self.assertEqual(response["error"]["code"], -32602)
+
     def test_tools_list_exposes_expected_tools(self):
         tools = self.request("tools/list")["result"]["tools"]
         self.assertEqual(
             [tool["name"] for tool in tools],
             ["submit_task", "list_tasks", "get_task"],
         )
+
+    def test_tools_call_rejects_falsey_non_object_arguments(self):
+        for invalid in ([], "", 0, False, None):
+            with self.subTest(arguments=invalid):
+                response = self.request("tools/call", {
+                    "name": "list_tasks", "arguments": invalid,
+                })
+                self.assertTrue(response["result"]["isError"])
+                self.assertIn("Tool arguments must be a JSON object",
+                              response["result"]["content"][0]["text"])
+
+    def test_tools_call_requires_a_non_empty_tool_name(self):
+        for invalid in (None, "", [], 0):
+            with self.subTest(name=invalid):
+                response = self.request("tools/call", {"name": invalid})
+                self.assertEqual(response["error"]["code"], -32602)
 
     def test_submit_task_queues_into_shared_database(self):
         result = self.text_result(self.tool("submit_task", {

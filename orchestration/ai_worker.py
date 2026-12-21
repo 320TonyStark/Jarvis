@@ -261,6 +261,62 @@ def persist_artifact_package(
     return written
 
 
+class TaskPolicyError(ValueError):
+    """Raised when a queued task requests capabilities the worker must not have."""
+
+
+PROTECTED_OPERATIONS = {
+    "architecture_change",
+    "new_dependency",
+    "secret_or_permission_change",
+    "destructive_operation",
+    "deployment",
+    "release",
+    "concurrency_increase",
+}
+ALLOWED_OPERATIONS = {"generate_artifacts", "analyze", "review", "write_test_plan"}
+ALLOWED_WORKER_PERMISSIONS = {"artifact_write"}
+
+
+def validate_task_policy(task: dict[str, Any]) -> None:
+    """Apply a default-deny runtime gate to task-declared operations/capabilities.
+
+    This worker is intentionally limited to generating bounded artifact files.
+    Protected operations are never performed by this process, even if a task
+    claims to contain its own approval.
+    """
+    payload = task.get("payload", {})
+    if not isinstance(payload, dict):
+        raise TaskPolicyError("Task payload must be an object")
+    operations = payload.get("requested_operations", [])
+    if not isinstance(operations, list) or any(
+        not isinstance(item, str) for item in operations
+    ):
+        raise TaskPolicyError("requested_operations must be a list of strings")
+    unknown = set(operations) - ALLOWED_OPERATIONS - PROTECTED_OPERATIONS
+    if unknown:
+        raise TaskPolicyError(
+            "Task requests unsupported operations: " + ", ".join(sorted(unknown))
+        )
+    protected = set(operations) & PROTECTED_OPERATIONS
+    if protected:
+        raise TaskPolicyError(
+            "Human approval and a separate authorized operator are required for: "
+            + ", ".join(sorted(protected))
+            + ". This worker cannot perform these operations."
+        )
+    permissions = payload.get("worker_permissions", ["artifact_write"])
+    if not isinstance(permissions, list) or any(
+        not isinstance(item, str) for item in permissions
+    ):
+        raise TaskPolicyError("worker_permissions must be a list of strings")
+    denied = set(permissions) - ALLOWED_WORKER_PERMISSIONS
+    if denied:
+        raise TaskPolicyError(
+            "Worker permission denied: " + ", ".join(sorted(denied))
+        )
+
+
 def process_one(
     queue: LocalTaskQueue, backend: Any, worker_id: str, lease_seconds: int = 600,
     workspace: str | Path = "game/contenders"
@@ -268,6 +324,14 @@ def process_one(
     task = queue.claim(worker_id, lease_seconds=lease_seconds)
     if task is None:
         return False
+
+    try:
+        validate_task_policy(task)
+    except TaskPolicyError as exc:
+        diagnostic = f"TaskPolicyError: {str(exc)[:300]}"
+        queue.fail(task["id"], worker_id, diagnostic, retry=False)
+        print(f"Task {task['id']} blocked by runtime policy: {diagnostic}", file=sys.stderr)
+        return True
 
     stop_heartbeat = threading.Event()
     heartbeat_errors: list[str] = []
@@ -314,15 +378,20 @@ def process_one(
             "summary": package["summary"],
         }, ensure_ascii=False))
     except Exception as exc:
-        stop_heartbeat.set()
-        heartbeat.join()
         diagnostic = f"{type(exc).__name__}: {str(exc)[:300]}"
         try:
             queue.fail(task["id"], worker_id, diagnostic, retry=True, max_attempts=2)
         except QueueError as queue_exc:
             print(f"Queue settlement failed: {queue_exc}", file=sys.stderr)
         print(f"Task {task['id']} failed: {diagnostic}", file=sys.stderr)
+    finally:
+        # Also runs for KeyboardInterrupt/SystemExit. If the process is stopped
+        # abruptly by the OS, the lease expires and another worker can reclaim it.
+        stop_heartbeat.set()
+        heartbeat.join()
     return True
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default="orchestration/local_tasks.sqlite3")

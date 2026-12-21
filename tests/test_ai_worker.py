@@ -144,6 +144,34 @@ class WorkerTests(unittest.TestCase):
             "<h1>Repaired</h1>",
         )
 
+    def test_worker_preserves_existing_review_and_playtest_records(self):
+        class FakeBackend:
+            model = "fake-local"
+            def generate(self, prompt):
+                return json.dumps({
+                    "summary": "Updated a prototype file without replacing its reports.",
+                    "files": [{"path": "index.html", "content": "<h1>Updated</h1>"}],
+                })
+
+        workspace = Path(self.temp_dir.name) / "contenders"
+        folder = workspace / "art"
+        folder.mkdir(parents=True)
+        review = "REVIEW STATUS: COMPLETED\\nKeep this actual peer review."
+        playtest = "# Browser Smoke Test\\n\\n- **Result:** PASS"
+        revision = "# Revision Log\\n\\nExisting revision evidence."
+        (folder / "PEER_REVIEW.md").write_text(review, encoding="utf-8")
+        (folder / "PLAYTEST_REPORT.md").write_text(playtest, encoding="utf-8")
+        (folder / "REVISION_LOG.md").write_text(revision, encoding="utf-8")
+        self.queue.enqueue("Update without erasing evidence", {"team_id": "art"})
+
+        self.assertTrue(process_one(
+            self.queue, FakeBackend(), "worker-preserve", workspace=workspace
+        ))
+        self.assertEqual((folder / "PEER_REVIEW.md").read_text(encoding="utf-8"), review)
+        self.assertEqual((folder / "PLAYTEST_REPORT.md").read_text(encoding="utf-8"), playtest)
+        self.assertEqual((folder / "REVISION_LOG.md").read_text(encoding="utf-8"), revision)
+
+
     def test_worker_renews_lease_during_long_inference(self):
         class SlowFakeBackend:
             model = "fake-local"

@@ -1,2 +1,2 @@
-# Core queue and local worker use only the Python standard library.
-# Optional hosted backend dependencies are isolated in requirements-openai.txt.
+# Jarvis V1 uses only the Python standard library for its queue and local worker.
+# Model inference communicates with the local Ollama HTTP API; no Python SDK is required.

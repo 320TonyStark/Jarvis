@@ -6,7 +6,7 @@ A shared home for a high-quality game-development factory: 500 registered specia
 
 ## First release milestone
 
-Jarvis V1 is **The First Awakening**: a deliberately limited, local-first AI task workshop—not the completion of the long-term vision. Its release scope, demonstration workflow, verification gates, and explicit non-goals are defined in [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md). V1 is only ready to tag after the documented real-model and MCP end-to-end checks have recorded evidence.
+Jarvis V1 is **The First Awakening**: a deliberately limited, local-first AI task workshop—not the completion of the long-term vision. Its release scope, demonstration workflow, verification gates, and explicit non-goals are defined in [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md). V1 is only ready to tag after the documented real-model and MCP end-to-end checks have recorded evidence. The current release-notes draft is [RELEASE_NOTES_V1.md](RELEASE_NOTES_V1.md).
 
 ## Mission
 

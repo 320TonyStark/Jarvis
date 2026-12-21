@@ -91,6 +91,10 @@ class RemoteApiTests(unittest.TestCase):
         self.assertEqual(result["status"], "cancelled")
         self.assertEqual(self.queue.get_task(task_id)["status"], "cancelled")
 
+    def test_server_factory_requires_explicit_remote_bind_opt_in(self):
+        with self.assertRaisesRegex(ValueError, "allow_remote"):
+            create_server("0.0.0.0", 0, self.database, TOKEN)
+
     def test_handler_rejects_short_tokens(self):
         with self.assertRaisesRegex(ValueError, "at least"):
             make_handler(self.queue, "too-short")

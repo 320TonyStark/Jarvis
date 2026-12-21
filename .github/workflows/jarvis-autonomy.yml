@@ -92,7 +92,7 @@ jobs:
       - name: Diagnose, repair, and recheck the studio contender
         if: steps.select.outputs.studio != 'complete'
         env:
-          STUDIO: \${{ steps.select.outputs.studio }}
+          STUDIO: ${{ steps.select.outputs.studio }}
           MODEL_NAME: qwen2.5-coder:7b
         shell: bash
         run: |
@@ -105,7 +105,7 @@ jobs:
               python scripts/live_status.py --stage retrying --studio "$STUDIO" --attempt "$attempt" --note "Jarvis is reviewing the previous error and sending the specific failure details back to its AI worker."
             fi
             git add STATUS.txt
-            git commit -m "Status: working on \${STUDIO} repair attempt \${attempt}" || true
+            git commit -m "Status: working on ${STUDIO} repair attempt ${attempt}" || true
             git push origin "HEAD:$GITHUB_REF_NAME" || true
             echo "Repair attempt $attempt of 5 — $STUDIO" >> "$GITHUB_STEP_SUMMARY"
             rm -rf "game/contenders/$STUDIO"

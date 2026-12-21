@@ -14,6 +14,7 @@ from typing import Any
 
 from orchestration.ai_worker import OllamaBackend, process_one
 from orchestration.local_queue import LocalTaskQueue
+from orchestration.workspace_safety import read_workspace_text, write_workspace_text
 from scripts.browser_smoke_test import run_browser_check
 from scripts.gameplay_simulation import run_simulation
 from scripts.validate_contender import validate_contender
@@ -29,17 +30,23 @@ REVISION_FILES = (
 
 
 def read_evidence(folder: Path) -> str:
+    root = folder.parent.resolve()
     chunks = []
+    peer_review = None
     for relative in (
         "CONCEPT.md", "DESIGN.md", "README.md", "TEST_PLAN.md",
         "TEAM_DECISION.md", "PEER_REVIEW.md", "REVISION_LOG.md",
     ):
-        path = folder / relative
-        if path.is_file():
-            chunks.append(f"--- {relative} ---\n{path.read_text(encoding='utf-8')[:9000]}")
-    if not (folder / "PEER_REVIEW.md").is_file():
+        content = read_workspace_text(
+            root, f"{folder.name}/{relative}", max_chars=9000, max_bytes=40_000
+        )
+        if relative == "PEER_REVIEW.md":
+            peer_review = content
+        if content is not None:
+            chunks.append(f"--- {relative} ---\n{content}")
+    if peer_review is None:
         raise ValueError(f"Missing peer review for {folder.name}")
-    if "REVIEW STATUS: COMPLETED" not in (folder / "PEER_REVIEW.md").read_text(encoding="utf-8"):
+    if "REVIEW STATUS: COMPLETED" not in peer_review:
         raise ValueError(f"Peer review is not marked complete for {folder.name}")
     return "\n\n".join(chunks)
 
@@ -109,15 +116,13 @@ def run_revision_round(db: str, workspace: str, ollama_url: str,
                 passed, report = run_browser_check(
                     studio, root, "artifacts/browser-playtests/revision-round"
                 )
-                (folder / "PLAYTEST_REPORT.md").write_text(report, encoding="utf-8")
+                write_workspace_text(root, f"{studio}/PLAYTEST_REPORT.md", report)
                 if not passed:
                     raise RuntimeError("Chromium smoke test failed; see PLAYTEST_REPORT.md")
                 simulation_passed, simulation_report = run_simulation(
                     studio, root, "artifacts/gameplay-simulations", duration_seconds=8
                 )
-                (folder / "SIMULATION_REPORT.md").write_text(
-                    simulation_report, encoding="utf-8"
-                )
+                write_workspace_text(root, f"{studio}/SIMULATION_REPORT.md", simulation_report)
                 if not simulation_passed:
                     raise RuntimeError("Automated gameplay input simulation failed; see SIMULATION_REPORT.md")
                 accepted = True

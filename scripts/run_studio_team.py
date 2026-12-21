@@ -45,10 +45,10 @@ def run_monitored_task(queue, task_id: str, agent_id: str, backend, worker: str,
             if record and record["status"] != last_state:
                 last_state = record["status"]
                 active = agent_id if last_state == "leased" else None
-                write_activity_snapshot(queue, status_path, active)
+                write_activity_snapshot(queue, status_path, active, workspace_root=workspace)
                 publish_activity(status_path, agent_id, last_state)
 
-    write_activity_snapshot(queue, status_path)
+    write_activity_snapshot(queue, status_path, workspace_root=workspace)
     watcher = threading.Thread(target=monitor, daemon=True)
     watcher.start()
     try:
@@ -58,7 +58,7 @@ def run_monitored_task(queue, task_id: str, agent_id: str, backend, worker: str,
         watcher.join(timeout=3)
         record = next((item for item in queue.list_tasks() if item["id"] == task_id), None)
         state = record["status"] if record else "unknown"
-        write_activity_snapshot(queue, status_path)
+        write_activity_snapshot(queue, status_path, workspace_root=workspace)
         publish_activity(status_path, agent_id, state)
 
 
@@ -67,7 +67,7 @@ def run_studio(studio: str, db: str, workspace: str, ollama_url: str,
     queue = LocalTaskQueue(db)
     registry = load_registry(DEFAULT_REGISTRY)
     backend = OllamaBackend(ollama_url, model, timeout=timeout)
-    root = Path(workspace)
+    root = Path(workspace).resolve()
     root.mkdir(parents=True, exist_ok=True)
     status_path = root / studio / "WORKFORCE_STATUS.json"
     specialist_ids = enqueue_specialist_tasks(queue, registry, studio, root)
@@ -80,7 +80,7 @@ def run_studio(studio: str, db: str, workspace: str, ollama_url: str,
         finished = next(t for t in queue.list_tasks() if t["id"] == task_id)
         if finished["status"] != "completed":
             raise RuntimeError(f"Specialist {agent_id} did not complete: {finished.get('error')}")
-        write_activity_snapshot(queue, status_path)
+        write_activity_snapshot(queue, status_path, workspace_root=root)
     lead_task = enqueue_lead_synthesis(queue, registry, studio, root)
     lead_record = next(t for t in queue.list_tasks() if t["id"] == lead_task)
     lead_id = lead_record["payload"]["agent_id"]
@@ -90,7 +90,7 @@ def run_studio(studio: str, db: str, workspace: str, ollama_url: str,
     result = next(t for t in queue.list_tasks() if t["id"] == lead_task)
     if result["status"] != "completed":
         raise RuntimeError(f"Studio lead did not complete: {result.get('error')}")
-    write_activity_snapshot(queue, status_path)
+    write_activity_snapshot(queue, status_path, workspace_root=root)
     print(f"Activated 4 specialists and studio lead for {studio}; all 5 tasks completed.")
     return 0
 

@@ -173,6 +173,16 @@ class AgentWorkforceTests(unittest.TestCase):
         self.assertTrue(all(item["reviewing_studio"] for item in activity["agents"]))
         self.assertTrue(all(item["target_studio"] for item in activity["agents"]))
 
+    def test_activity_snapshot_rejects_symlinked_workspace_directory(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (self.root / "workforce").symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "symbolic-link"):
+            write_activity_snapshot(
+                self.queue, self.root / "workforce" / "status.json",
+                workspace_root=self.root,
+            )
+
     def test_activity_snapshot_is_written_as_machine_readable_file(self):
         self.queue.enqueue("Specialist work", {"agent_id": "agent-002"})
         target = self.root / "WORKFORCE_STATUS.json"

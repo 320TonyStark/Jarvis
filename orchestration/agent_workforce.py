@@ -15,8 +15,10 @@ from typing import Any
 
 try:
     from .local_queue import LocalTaskQueue
+    from .workspace_safety import read_workspace_text, write_workspace_text
 except ImportError:
     from local_queue import LocalTaskQueue
+    from workspace_safety import read_workspace_text, write_workspace_text
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REGISTRY = ROOT / "agents" / "registry" / "agents.json"
@@ -29,33 +31,9 @@ MAX_EVIDENCE_BYTES = 12_000
 
 
 def _read_evidence_file(root: str | Path, relative: str, max_chars: int) -> str | None:
-    """Read bounded contender evidence without following workspace symlinks."""
-    workspace_root = Path(root).resolve()
-    path = Path(relative)
-    if path.is_absolute() or not path.parts or any(part in ("", ".", "..") for part in path.parts):
-        raise ValueError("Unsafe contender evidence path: " + relative[:120])
-    candidate = workspace_root / path
-    current = workspace_root
-    for part in path.parts:
-        current = current / part
-        if current.is_symlink():
-            raise ValueError("Refusing symbolic-link contender evidence: " + relative[:120])
-    if not candidate.is_file():
-        return None
-    resolved = candidate.resolve()
-    if workspace_root not in resolved.parents:
-        raise ValueError("Contender evidence escaped its workspace: " + relative[:120])
-    try:
-        with candidate.open("rb") as source:
-            raw = source.read(MAX_EVIDENCE_BYTES + 1)
-    except OSError as exc:
-        raise ValueError("Cannot read contender evidence: " + relative[:120]) from exc
-    if len(raw) > MAX_EVIDENCE_BYTES:
-        raise ValueError("Contender evidence exceeds 12 KB: " + relative[:120])
-    try:
-        return raw.decode("utf-8")[:max_chars]
-    except UnicodeDecodeError as exc:
-        raise ValueError("Contender evidence is not valid UTF-8: " + relative[:120]) from exc
+    return read_workspace_text(
+        root, relative, max_chars=max_chars, max_bytes=MAX_EVIDENCE_BYTES
+    )
 
 
 def load_registry(path: str | Path = DEFAULT_REGISTRY) -> dict[str, Any]:
@@ -219,13 +197,21 @@ def activity_snapshot(queue: LocalTaskQueue) -> dict[str, Any]:
     }
 
 
-def write_activity_snapshot(queue: LocalTaskQueue, path: str | Path,
-                            active_agent: str | None = None) -> dict[str, Any]:
+def write_activity_snapshot(
+    queue: LocalTaskQueue,
+    path: str | Path,
+    active_agent: str | None = None,
+    workspace_root: str | Path | None = None,
+) -> dict[str, Any]:
     snapshot = activity_snapshot(queue)
     snapshot["currently_processing_agent"] = active_agent
     snapshot["updated_at_utc"] = __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc).isoformat()
     target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(snapshot, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    root = Path(workspace_root).resolve() if workspace_root is not None else target.parent.resolve()
+    try:
+        relative = target.relative_to(root).as_posix() if workspace_root is not None else target.name
+    except ValueError as exc:
+        raise ValueError("Workforce status path must remain inside its workspace") from exc
+    write_workspace_text(root, relative, json.dumps(snapshot, indent=2, sort_keys=True) + "\n")
     return snapshot

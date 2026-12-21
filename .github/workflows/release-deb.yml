@@ -70,6 +70,43 @@ jobs:
           test -s dist/Jarvis.html
           python3 -m compileall -q /tmp/jarvis-package-check/usr/lib/jarvis/desktop /tmp/jarvis-package-check/usr/lib/jarvis/orchestration /tmp/jarvis-package-check/usr/lib/jarvis/intelligence
           PYTHONPATH=/tmp/jarvis-package-check/usr/lib/jarvis python3 -c 'import desktop.server; import intelligence.master_brain; import orchestration.ai_worker'
+      - name: Install and launch Debian package
+        shell: bash
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          TEST_HOME="$(mktemp -d)"
+          mkdir -p "$TEST_HOME/bin" "$TEST_HOME/home"
+          printf '#!/bin/sh\nexit 0\n' > "$TEST_HOME/bin/xdg-open"
+          chmod +x "$TEST_HOME/bin/xdg-open"
+          export HOME="$TEST_HOME/home"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          export XDG_STATE_HOME="$HOME/.local/state"
+          export PATH="$TEST_HOME/bin:$PATH"
+          cleanup() {
+            /usr/bin/jarvis-stop >/dev/null 2>&1 || true
+            rm -rf "$TEST_HOME"
+          }
+          trap cleanup EXIT
+          /usr/bin/jarvis-desktop
+          /usr/bin/python3 - <<'PY'
+          import time
+          from urllib.request import urlopen
+
+          for attempt in range(30):
+              try:
+                  with urlopen("http://127.0.0.1:8765/", timeout=2) as response:
+                      page = response.read(4096).decode("utf-8", errors="replace")
+                      if response.status != 200 or "Jarvis" not in page:
+                          raise RuntimeError("Installed Jarvis did not serve its application page")
+                  break
+              except Exception:
+                  if attempt == 29:
+                      raise
+                  time.sleep(0.5)
+          PY
+          test -s "$XDG_DATA_HOME/jarvis/tasks.sqlite3"
+          /usr/bin/jarvis-stop
+          test ! -e "$XDG_STATE_HOME/jarvis/desktop.pid"
       - name: Upload installer and HTML page for inspection
         uses: actions/upload-artifact@v4
         with:

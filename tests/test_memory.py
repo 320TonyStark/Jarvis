@@ -53,6 +53,42 @@ class ProjectMemoryTests(unittest.TestCase):
             "",
         )
 
+    def test_memory_retrieval_works_without_descriptor_relative_open_support(self):
+        from unittest.mock import patch
+
+        (self.root / "shared-memory" / "DECISIONS.md").write_text(
+            "# Worker memory\n\nWorkers must retrieve curated shared memory.",
+            encoding="utf-8",
+        )
+        with patch("intelligence.memory.os.supports_dir_fd", set()):
+            result = retrieve_project_memory("curated shared memory", project_root=self.root)
+        self.assertIn("curated shared memory", result)
+
+    def test_memory_file_symlink_swap_between_check_and_open_is_rejected(self):
+        import os
+        from unittest.mock import patch
+
+        target = self.root / "shared-memory" / "DECISIONS.md"
+        target.write_text("# Public\n\nHarmless project notes.", encoding="utf-8")
+        secret = self.root / "outside-private-file.md"
+        secret.write_text("# Private\n\nDo not include this private content.", encoding="utf-8")
+        real_open = os.open
+        swapped = False
+
+        def swap_before_open(path, flags, *args, **kwargs):
+            nonlocal swapped
+            if path == "DECISIONS.md" and not swapped:
+                swapped = True
+                target.unlink()
+                target.symlink_to(secret)
+            return real_open(path, flags, *args, **kwargs)
+
+        with patch("intelligence.memory.os.open", side_effect=swap_before_open) as mocked_open:
+            with patch("intelligence.memory.os.supports_dir_fd", {mocked_open}):
+                result = retrieve_project_memory("private content", project_root=self.root)
+        self.assertTrue(swapped)
+        self.assertNotIn("Do not include this private content", result)
+
     def test_oversized_memory_file_is_ignored(self):
         (self.root / "shared-memory" / "LESSONS.md").write_text(
             "# Huge section\n\n" + ("secretless oversized content " * 1000),

@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import math
+import os
 import re
+import stat
 from collections import Counter
 from pathlib import Path
 
@@ -34,30 +36,57 @@ def _read_memory_documents(project_root: str | Path) -> list[tuple[str, str]]:
     memory_root = root / "shared-memory"
     if memory_root.is_symlink() or not memory_root.is_dir():
         return []
-    memory_root = memory_root.resolve()
+
+    # Anchor reads to an open directory descriptor where the platform supports
+    # descriptor-relative opens and O_NOFOLLOW. This closes the check/open race.
+    secure_open = (
+        os.open in getattr(os, "supports_dir_fd", set())
+        and hasattr(os, "O_NOFOLLOW")
+        and hasattr(os, "O_DIRECTORY")
+    )
+    directory_fd: int | None = None
+    if secure_open:
+        directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        try:
+            directory_fd = os.open(memory_root, directory_flags)
+        except OSError:
+            return []
+
     documents: list[tuple[str, str]] = []
     total_bytes = 0
-    for filename in MEMORY_FILES:
-        path = memory_root / filename
-        if path.is_symlink() or not path.is_file():
-            continue
-        if path.resolve().parent != memory_root:
-            continue
-        try:
-            with path.open("rb") as source:
-                raw = source.read(MAX_MEMORY_FILE_BYTES + 1)
-        except OSError:
-            continue
-        if len(raw) > MAX_MEMORY_FILE_BYTES:
-            continue
-        if total_bytes + len(raw) > MAX_MEMORY_TOTAL_BYTES:
-            break
-        try:
-            content = raw.decode("utf-8")
-        except UnicodeDecodeError:
-            continue
-        total_bytes += len(raw)
-        documents.append((f"shared-memory/{filename}", content))
+    try:
+        for filename in MEMORY_FILES:
+            path = memory_root / filename
+            if path.is_symlink() or not path.is_file():
+                continue
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            try:
+                if directory_fd is not None:
+                    descriptor = os.open(filename, flags, dir_fd=directory_fd)
+                    source_context = os.fdopen(descriptor, "rb")
+                else:
+                    # Portable fallback retains the symlink and regular-file
+                    # checks, though it cannot eliminate races without OS support.
+                    source_context = path.open("rb")
+                with source_context as source:
+                    if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                        continue
+                    raw = source.read(MAX_MEMORY_FILE_BYTES + 1)
+            except OSError:
+                continue
+            if len(raw) > MAX_MEMORY_FILE_BYTES:
+                continue
+            if total_bytes + len(raw) > MAX_MEMORY_TOTAL_BYTES:
+                break
+            try:
+                content = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            total_bytes += len(raw)
+            documents.append((f"shared-memory/{filename}", content))
+    finally:
+        if directory_fd is not None:
+            os.close(directory_fd)
     return documents
 
 

@@ -1,10 +1,10 @@
 # Jarvis V1.2 — Creative Freedom Update
 
-<small>Development release notes. This is not a published release; verification is pending.</small>
+<small>Release-candidate notes. The V1.2 changes are merged and verified on `main`; the V1.2 GitHub release has not been published.</small>
 
 ## Release focus
 
-Jarvis V1.2 carries the creative-first content policy into a versioned release milestone while preserving the V1 local-first task-workshop foundation.
+Jarvis V1.2 carries the creative-first content policy into a versioned release while preserving the V1 local-first task-workshop foundation.
 
 ## Included changes
 
@@ -29,8 +29,23 @@ Fictional violence, horror, strong language, dark humor, fictional crime, villai
 
 ## Verification status
 
-Candidate verification (commit `549184d60647bd86989aa1e83fcecfe9c153a8bf`): Python tests passed on 3.10/3.11/3.12; repository validation passed; Debian and AppImage installers built and passed their automated package inspection steps. Build artifacts were uploaded to GitHub Actions for inspection; release publication steps were skipped.
+The V1.2 implementation was merged by PR #72 (merge commit `29ae359f0f55041662c63ded75027cde47bbf32b`). The subsequent GitHub-native delivery change was merged by PR #73 (current main commit `8aa842e23ff30b396050e9a3daf503daf899d394`).
 
-A Cloudflare preview integration separately reported a failed, non-deployed preview. The repository contains no Cloudflare/Wrangler configuration, and the dashboard build logs were not available from the repository checks; this is not evidence that the local desktop installers or Python checks failed.
+All three post-merge GitHub Actions workflows passed on the current `main` commit:
 
-No V1.2 release tag or GitHub release has been published. No real-model acceptance, local media acceptance with actual installed analyzers, game build, or playtest is claimed.
+- Python tests passed on Python 3.10, 3.11, and 3.12: [run 50853673370](https://github.com/320TonyStark/Jarvis/actions/runs/50853673370).
+- Repository foundation validation, including registry tests, passed: [run 50853673607](https://github.com/320TonyStark/Jarvis/actions/runs/50853673607).
+- Debian and AppImage installers built and passed automated package inspection; both artifact sets uploaded successfully: [run 50853673356](https://github.com/320TonyStark/Jarvis/actions/runs/50853673356). Release-publishing steps were correctly skipped on a normal `main` push.
+
+The release workflow now uses GitHub Actions and GitHub Releases; Cloudflare is not part of the selected delivery architecture.
+
+## What this verification does not claim
+
+- No V1.2 tag or GitHub release has been published.
+- The V1 acceptance smoke test is separate evidence and is not represented as a V1.2-specific media-analyzer acceptance run.
+- No local image/audio/video analyzer acceptance, game build, game playtest, or performance benchmark is claimed.
+- Automated checks do not prove perfect moderation; the limitations above remain.
+
+## Publication
+
+The implementation and current-main CI checks are complete. The remaining publication step is the V1.2 tag/GitHub release, which the repository owner will create. This documentation update does not create a tag, publish a release, or upload release assets.

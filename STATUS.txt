@@ -12,7 +12,7 @@ Improve Jarvis reliability and complete V1.2 acceptance. The active work order i
 
 CURRENT MAIN BRANCH
 - Default branch: main.
-- Current baseline at this status update: 7309d85700cdf6d34a66bb0e7abe11ce02af836e (PR #101 merge; post-merge CI is running).
+- Current baseline at this status update: 316e6d9fe6e554abd526033d8e1b46aa8575f79a (PR #105 merge; post-merge CI is running).
 - The secure single-host control API and coordinated local production pipeline from PR #49 are merged.
 - Worker context defaults and explicit context overrides from PR #80 are merged.
 - Strict JSON parsing for the MCP server and HTTP API from PR #81 is merged.
@@ -30,6 +30,8 @@ CURRENT MAIN BRANCH
 - Shared-memory reads now defend against symlink swap races on platforms with descriptor-relative no-follow opens in PR #99; a guarded portable fallback remains for other platforms.
 - The separate intelligence Ollama provider now detects oversized responses consistently with the worker backend in PR #101.
 - Master Brain planning now retrieves bounded, relevant curated shared memory by default, labels it as untrusted context, and supports opt-out in PR #102.
+- The desktop chat endpoint now rejects local Ollama responses larger than 8 MB in PR #106, completing the response-size guard across all three local inference paths.
+- Desktop Debian and AppImage packages now include the intelligence runtime, curated shared memory, and default worker context documents in PR #105. CI installs and launches the Debian package, checks its HTTP app page/database, stops it cleanly, and launches/stops the built AppImage.
 - Explicit V1.2 hands-on acceptance gates from PR #89 are merged.
 - The V1.2 creative-first content policy and GitHub-native delivery changes are merged.
 - The browser beta and Linux desktop distribution paths exist, but they are distinct products with different capabilities.
@@ -90,3 +92,9 @@ LATEST MERGED CHANGE VERIFICATION
 - PR #101 (intelligence provider response bound): Python 3.10/3.11/3.12, foundation validation, Debian, and AppImage checks passed.
 - PR #102 (Master Brain shared-memory retrieval): Python 3.10/3.11/3.12, foundation validation, Debian, and AppImage checks passed.
 - These are GitHub runner checks. They do not replace real local Ollama acceptance, Chromebook tests, Linux clean-install/upgrade testing, multimodal analyzer testing, or target-device performance measurements.
+
+
+LATEST INSTALLER AND CHAT ACCEPTANCE
+- PR #105 installer workflow: Debian package was installed on a clean Ubuntu runner, launched, served the application page, created its SQLite database, and stopped cleanly. The AppImage was extracted and run, verified its packaged imports/context/memory, served the application page, created its database, and stopped cleanly.
+- PR #106 bounded the desktop chat endpoint's Ollama response body; its Python 3.10/3.11/3.12 and installer CI checks passed.
+- Actual Chromebook behavior, user-machine Linux upgrade testing, real Ollama model acceptance, multimodal analyzers, and target-device performance remain unverified.

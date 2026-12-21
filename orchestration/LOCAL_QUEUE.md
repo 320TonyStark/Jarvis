@@ -76,3 +76,7 @@ GitHub-hosted runner minutes and free model inference capacity remain finite.
 2. Add cross-process integration tests for restart, lease expiry, and contention.
 3. Add network authentication only if a remote MCP deployment is explicitly designed.
 4. Add operational monitoring for queue age, retries, worker health, and dead letters.
+
+## Operational health check
+
+Use `python -m scripts.health_check --db orchestration/local_tasks.sqlite3` to inspect queue health without exposing task content. The JSON report includes task counts, SQLite integrity, expired lease count, oldest queued age, and audit-event count. It reports `degraded` for integrity failures, expired leases, failed tasks, or a queue item older than the configured threshold (default: one hour). Exit codes are 0 = healthy, 1 = degraded, and 2 = check error. This is a queue/database check, not proof that Ollama or a remote service is reachable.

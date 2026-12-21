@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.final_judging import WEIGHTS, calculate_weighted_total, validate_scorecard
+from scripts.final_judging import WEIGHTS, calculate_weighted_total, read_judging_evidence, validate_scorecard
 
 
 class FinalJudgingTests(unittest.TestCase):
@@ -21,6 +21,19 @@ class FinalJudgingTests(unittest.TestCase):
         result = validate_scorecard(__import__("json").dumps(value), "art", "No human or hardware test evidence.")
         self.assertEqual(result["scores"]["performance_scalability"]["evidence"], "unknown")
         self.assertEqual(result["scores"]["fun_engagement"]["evidence"], "design-only")
+
+    def test_judging_evidence_rejects_symlinked_source_files(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            folder = root / "art"
+            (folder / "src").mkdir(parents=True)
+            outside = root / "private.js"
+            outside.write_text("PRIVATE MATERIAL", encoding="utf-8")
+            (folder / "src" / "main.js").symlink_to(outside)
+            with self.assertRaisesRegex(ValueError, "symbolic-link"):
+                read_judging_evidence(folder)
 
     def test_rejects_missing_rubric_categories(self):
         with self.assertRaisesRegex(ValueError, "exact rubric"):

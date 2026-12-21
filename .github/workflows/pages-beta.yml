@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - main
+      - beta/jarvis-v1.2-human-test
     types:
       - opened
       - synchronize

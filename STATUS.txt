@@ -1,14 +1,14 @@
 JARVIS — LIVE STATUS
 ====================
 
-LAST UPDATED: 2026-12-21 01:56:07 UTC
-CURRENT ACTIVITY: Getting ready
+LAST UPDATED: 2026-12-21 01:56:08 UTC
+CURRENT ACTIVITY: Setting up the free AI model
 STUDIO: Gameplay
 ROUND 1 PROGRESS: [########------------] 4/10 studios validated
 
-Jarvis is preparing the next studio's work.
+Jarvis is preparing the locally run AI model. No paid AI service is being used.
 
-ESTIMATED TIME FOR THIS ACTIVITY: about 1–3 minutes
+ESTIMATED TIME FOR THIS ACTIVITY: about 5–25 minutes; model downloads vary
 Estimate note: these are broad planning ranges, not measured averages or a countdown. Model downloads, inference speed, runner availability, and repairs can change them.
 
 PRIORITY TIMELINE
@@ -17,8 +17,6 @@ PRIORITY TIMELINE
 3. AFTER THAT — Build a production vertical slice and run deeper game-specific tests.
 4. RELEASE GATE — Human playtesting and target-hardware performance certification.
 Note: future stages are priorities, not claims that they are already running.
-
-LATEST UPDATE: The studio has been selected. Jarvis is preparing its AI model before creating the game.
 
 WHAT THIS MEANS: Jarvis is working through one studio at a time. This report updates at important steps; GitHub Actions shows the live step currently running.
 

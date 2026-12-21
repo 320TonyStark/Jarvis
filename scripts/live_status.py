@@ -58,7 +58,7 @@ def render(stage: str, studio: str, attempt: int, note: str) -> str:
         "",
         "TEAM NOTE: The 500 specialist entries are registered job descriptions, not 500 independently running AI agents.",
         "",
-        "NEXT: Continue to the next step shown in the Jarvis workflow.",
+        "NEXT: After a successful studio run, GitHub Actions immediately starts the next studio. The chain stops if a run fails or all ten first-round packages pass validation.",
         "",
     ]
     return "\n".join(lines)

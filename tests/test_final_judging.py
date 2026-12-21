@@ -35,6 +35,19 @@ class FinalJudgingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "symbolic-link"):
                 read_judging_evidence(folder)
 
+    def test_judging_evidence_rejects_symlinked_source_files(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            folder = root / "art"
+            (folder / "src").mkdir(parents=True)
+            outside = root / "private.js"
+            outside.write_text("PRIVATE MATERIAL", encoding="utf-8")
+            (folder / "src" / "main.js").symlink_to(outside)
+            with self.assertRaisesRegex(ValueError, "symbolic-link"):
+                read_judging_evidence(folder)
+
     def test_rejects_missing_rubric_categories(self):
         with self.assertRaisesRegex(ValueError, "exact rubric"):
             validate_scorecard('{"studio":"art","scores":{}}', "art", "")

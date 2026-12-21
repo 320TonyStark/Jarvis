@@ -38,6 +38,8 @@ The MCP process and worker must use the same database path.
 - Model output is parsed and validated before artifact persistence.
 - The model does not receive shell or repository access from the worker.
 - The worker does not execute generated code.
+- Runtime policy defaults to artifact writing only; protected operations and
+  unapproved capabilities are rejected before model inference.
 - The MCP bridge only submits and reads queue records; it cannot execute commands.
 - Treat task payloads and generated output as untrusted data.
 - Never place credentials in prompts, task records, logs, or generated files.
@@ -47,10 +49,12 @@ The MCP process and worker must use the same database path.
 - The SQLite database is single-host state; GitHub-hosted runner disks are ephemeral.
 - There is no always-on cloud coordinator or distributed worker pool.
 - The local stdio MCP bridge has no network authentication or remote transport.
-- Approval requirements in `config.json` are declarative and are not yet a complete
-  runtime policy-enforcement layer.
-- Dead-letter inspection, operational monitoring, and cross-process restart/
-   contention tests remain outstanding.
+- The worker enforces a narrow default-deny capability policy, but there is no
+  identity-backed human approval service or remote authorization layer.
+- Cross-process restart recovery is covered by automated tests; real local Ollama
+  inference still requires the opt-in smoke test on a machine running Ollama.
+- A $0 cloud architecture decision is documented in `CLOUD_ARCHITECTURE.md`;
+  no always-on cloud deployment is claimed.
 
 Jarvis is not considered complete until the operational gaps above are either
 implemented and verified or explicitly resolved by an accepted deployment design.

@@ -44,7 +44,7 @@ jobs:
   deploy:
     if: github.event_name != 'pull_request'
     environment:
-      name: github-pages
+      name: jarvis-beta-preview
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-24.04
     steps:

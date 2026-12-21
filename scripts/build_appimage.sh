@@ -38,10 +38,11 @@ Categories=Development;Utility;
 Terminal=false
 EOF
 printf '%s\n' "$VERSION" > "$APPDIR/VERSION"
+cp "$APPDIR/usr/share/applications/jarvis.desktop" "$APPDIR/jarvis.desktop"
 "$APPDIR/AppRun" --self-test
 
 mkdir -p "$OUT_DIR"
 OUTPUT="$OUT_DIR/Jarvis-Desktop-$VERSION-x86_64.AppImage"
-"$APPIMAGETOOL" "$APPDIR" "$OUTPUT"
+ARCH=x86_64 "$APPIMAGETOOL" "$APPDIR" "$OUTPUT"
 chmod 0755 "$OUTPUT"
 echo "Built $OUTPUT"

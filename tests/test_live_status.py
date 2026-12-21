@@ -14,6 +14,15 @@ class LiveStatusTests(unittest.TestCase):
         self.assertIn("browser smoke test only checks that the page opens", report)
         self.assertIn("not 500 independently running AI agents", report)
 
+    def test_progress_bar_reports_validated_first_round_studios(self):
+        report = render("generating", "art", 1, "", completed=3)
+        self.assertIn("ROUND 1 PROGRESS: [######--------------] 3/10 studios validated", report)
+        self.assertIn("ROUND 1 PROGRESS", report)
+
+    def test_progress_bar_clamps_invalid_counts(self):
+        report = render("complete", "performance", 0, "", completed=99)
+        self.assertIn("ROUND 1 PROGRESS: [####################] 10/10 studios validated", report)
+
     def test_browser_testing_stage_is_available(self):
         report = render("browser_testing", "art", 1, "Checking the generated page.")
         self.assertIn("CURRENT ACTIVITY: Trying the game in a browser", report)

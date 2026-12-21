@@ -89,45 +89,63 @@ jobs:
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull "$MODEL_NAME"
 
-      - name: Generate, retry, and validate one studio contender
+      - name: Diagnose, repair, and recheck the studio contender
         if: steps.select.outputs.studio != 'complete'
         env:
           STUDIO: ${{ steps.select.outputs.studio }}
           MODEL_NAME: qwen2.5-coder:7b
         shell: bash
         run: |
-          set -euo pipefail
-          for attempt in 1 2 3; do
+          set -uo pipefail
+          feedback=""
+          for attempt in 1 2 3 4 5; do
             if [ "$attempt" -eq 1 ]; then
               python scripts/live_status.py --stage generating --studio "$STUDIO" --attempt "$attempt"
             else
-              python scripts/live_status.py --stage retrying --studio "$STUDIO" --attempt "$attempt"
+              python scripts/live_status.py --stage repairing --studio "$STUDIO" --attempt "$attempt" --note "Jarvis is reviewing the previous error and sending the specific failure details back to its AI worker."
             fi
             git add STATUS.txt
-            git commit -m "Status: working on ${STUDIO} attempt ${attempt}" || true
-            git push origin "HEAD:$GITHUB_REF_NAME"
-            echo "Attempt $attempt of 3 for $STUDIO" >> "$GITHUB_STEP_SUMMARY"
+            git commit -m "Status: working on ${STUDIO} repair attempt ${attempt}" || true
+            git push origin "HEAD:$GITHUB_REF_NAME" || true
+            echo "Repair attempt $attempt of 5 — $STUDIO" >> "$GITHUB_STEP_SUMMARY"
             rm -rf "game/contenders/$STUDIO"
             db="$RUNNER_TEMP/jarvis-$STUDIO-$attempt.sqlite3"
-            python orchestration/swarm_coordinator.py --db "$db" seed --studio "$STUDIO"
-            python orchestration/ai_worker.py \
+            seed_output=$(python orchestration/swarm_coordinator.py --db "$db" seed --studio "$STUDIO" --repair-feedback "$feedback" 2>&1)
+            seed_rc=$?
+            echo "$seed_output"
+            if [ "$seed_rc" -ne 0 ]; then
+              feedback="Could not prepare repair task: $seed_output"
+              continue
+            fi
+            worker_output=$(python orchestration/ai_worker.py \
               --db "$db" \
               --workspace game/contenders \
               --ollama-url http://127.0.0.1:11434 \
               --model "$MODEL_NAME" \
               --timeout 900 \
-              --max-tasks 1
-            python scripts/live_status.py --stage checking_files --studio "$STUDIO" --attempt "$attempt"
-            git add STATUS.txt
-            git commit -m "Status: checking ${STUDIO} game files" || true
-            git push origin "HEAD:$GITHUB_REF_NAME"
-            if python scripts/validate_contender.py --studio "$STUDIO" && node --check "game/contenders/$STUDIO/src/main.js"; then
-              echo "Validated $STUDIO on attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
+              --max-tasks 1 2>&1)
+            worker_rc=$?
+            echo "$worker_output"
+            validation_output=$(python scripts/validate_contender.py --studio "$STUDIO" 2>&1)
+            validation_rc=$?
+            echo "$validation_output"
+            syntax_output=""
+            syntax_rc=0
+            if [ "$validation_rc" -eq 0 ]; then
+              syntax_output=$(node --check "game/contenders/$STUDIO/src/main.js" 2>&1)
+              syntax_rc=$?
+              echo "$syntax_output"
+            fi
+            if [ "$worker_rc" -eq 0 ] && [ "$validation_rc" -eq 0 ] && [ "$syntax_rc" -eq 0 ]; then
+              echo "PASS: package and JavaScript syntax checks passed on repair attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            echo "Attempt $attempt failed static validation; retrying." >> "$GITHUB_STEP_SUMMARY"
+            feedback=$(printf "Attempt %s failed.\nWorker exit: %s\nWorker output:\n%s\nValidation exit: %s\nValidation output:\n%s\nSyntax exit: %s\nSyntax output:\n%s\n" \
+              "$attempt" "$worker_rc" "$worker_output" "$validation_rc" "$validation_output" "$syntax_rc" "$syntax_output" | tail -c 12000)
+            echo "Jarvis found a failure and will send its diagnostics to the AI worker for a targeted correction." >> "$GITHUB_STEP_SUMMARY"
           done
-          echo "All three attempts failed validation for $STUDIO." >&2
+          echo "Five diagnose-and-repair attempts did not pass. Last diagnostics:" >&2
+          printf "%s\n" "$feedback" >&2
           exit 1
 
       - name: Run repository tests

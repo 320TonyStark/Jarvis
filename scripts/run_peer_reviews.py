@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Run one independent lead-to-lead peer review per studio after round one."""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from orchestration.ai_worker import OllamaBackend, process_one
+from orchestration.agent_workforce import (
+    DEFAULT_REGISTRY, enqueue_peer_reviews, load_registry, write_activity_snapshot,
+)
+from orchestration.local_queue import LocalTaskQueue
+
+
+def run_reviews(db: str, workspace: str, ollama_url: str, model: str, timeout: int) -> int:
+    queue = LocalTaskQueue(db)
+    registry = load_registry(DEFAULT_REGISTRY)
+    backend = OllamaBackend(ollama_url, model, timeout=timeout)
+    root = Path(workspace)
+    task_ids = enqueue_peer_reviews(queue, registry, root)
+    status_path = root / "workforce" / "PEER_REVIEW_ACTIVITY.json"
+    for task_id in task_ids:
+        task = next(t for t in queue.list_tasks() if t["id"] == task_id)
+        agent_id = task["payload"]["agent_id"]
+        write_activity_snapshot(queue, status_path, agent_id)
+        if not process_one(queue, backend, f"jarvis-peer-{agent_id}", workspace=root, timeout=timeout):
+            raise RuntimeError(f"No peer review task available for {agent_id}")
+        result = next(t for t in queue.list_tasks() if t["id"] == task_id)
+        if result["status"] != "completed":
+            raise RuntimeError(f"Peer review by {agent_id} failed: {result.get('error')}")
+        write_activity_snapshot(queue, status_path)
+    print(f"Completed {len(task_ids)} independent lead-to-lead peer reviews.")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", required=True)
+    parser.add_argument("--workspace", default="game/contenders")
+    parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    parser.add_argument("--model", default="qwen2.5-coder:7b")
+    parser.add_argument("--timeout", type=int, default=900)
+    args = parser.parse_args()
+    return run_reviews(args.db, args.workspace, args.ollama_url, args.model, args.timeout)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

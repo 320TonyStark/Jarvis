@@ -39,6 +39,9 @@ Terminal=false
 EOF
 printf '%s\n' "$VERSION" > "$APPDIR/VERSION"
 cp "$APPDIR/usr/share/applications/jarvis.desktop" "$APPDIR/jarvis.desktop"
+if command -v desktop-file-validate >/dev/null 2>&1; then
+  desktop-file-validate "$APPDIR/usr/share/applications/jarvis.desktop"
+fi
 "$APPDIR/AppRun" --self-test
 
 mkdir -p "$OUT_DIR"

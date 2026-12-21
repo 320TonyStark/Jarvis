@@ -1,0 +1,35 @@
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+  background-color: #f0f0f0;
+}
+
+#game-container {
+  text-align: center;
+}
+
+.block {
+  width: 50px;
+  height: 50px;
+  margin: 5px;
+  cursor: pointer;
+}
+
+.block.red { background-color: red; }
+.block.blue { background-color: blue; }
+.block.green { background-color: green; }
+.block.yellow { background-color: yellow; }
+.block.purple { background-color: purple; }
+.block.orange { background-color: orange; }
+
+.block.picked { border: 2px solid black; }
+
+.slot {
+  width: 50px;
+  height: 50px;
+  margin: 5px;
+  border: 1px solid #000;
+}

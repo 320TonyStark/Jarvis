@@ -116,9 +116,20 @@ Every worker task must include:
 
 Every result must include status, summary, changed paths (if any), tests actually run, evidence, limitations, and proposed follow-up tasks. Text-only worker output must never be represented as a repository modification.
 
+## Engine decision: Unreal Engine 5
+
+**Production target selected: Unreal Engine 5 (UE5).** Jarvis should use UE5 for the eventual integrated production game, including its 3D world, player controller, vehicles, NPCs, interiors, lighting, animation, audio, and gameplay systems. This is an engine-direction decision, not evidence that a UE5 project or playable UE5 game already exists.
+
+- Keep the current HTML/JavaScript contenders as independent idea prototypes and research artifacts. Do not present them as UE5 builds or assume they can be copied directly into UE5.
+- The next engine-specific milestone is a minimal UE5 vertical slice with a clean project, launch/build instructions, one controllable player, a stable camera, one small environment, and one complete interaction/gameplay loop.
+- Choose and record an exact UE5 release when the project is created. Do not silently upgrade the engine version during a production milestone.
+- Use Unreal's standard C++ and Blueprint workflows where appropriate; keep gameplay systems modular and testable.
+- Keep the existing free-first Jarvis orchestration. UE5 is free to begin developing with, but engine compilation, editor automation, asset storage, and hosted build capacity can exceed free GitHub runner limits. Do not add paid hosting, paid compute, or paid services. Prefer local UE5 development/build verification on a suitable machine, with cloud CI limited to lightweight checks unless a genuinely free compatible runner is verified.
+- Do not claim a UE5 build, editor test, packaged game, or 60 FPS result until it has actually been run and recorded on declared hardware.
+
 ## Current blockers and next decisions
 
-1. **Engine and version:** not yet selected or integrated.
+1. **Engine version and project bootstrap:** UE5 is selected; the exact version and actual project source are still pending.
 2. **Target hardware/platform:** must be declared before performance results can be meaningful.
 3. **Runnable worker execution:** the bounded local Ollama worker, specialist teams, peer reviews, review-driven revisions, browser input simulations, and provisional scorecards are wired into the workflow. These are separate queued tasks handled sequentially by the same local model, not 500 parallel model instances.
 4. **MCP availability:** the local stdio bridge is a separate local integration and is not automatically connected to this ChatGPT session.
@@ -133,8 +144,9 @@ Do not fabricate these decisions. Resolve engine and reference hardware before b
 3. Add a sandboxed worker adapter with explicit read/write path allowlists and bounded command execution.
 4. Establish a small end-to-end team that can create a branch, implement a tiny change, run tests, and return evidence for review.
 5. Complete the ten first-round submissions, backfill specialist teams where early submissions predate team activation, then run peer reviews, review-driven revisions, browser input simulations, and provisional AI judging.
-6. Human-review the scorecards and choose the production engine and reference hardware from documented trade-offs.
-7. Build, manually playtest, and benchmark the first production vertical slice on declared hardware.
+6. Human-review the scorecards and confirm the UE5 production scope and reference hardware.
+7. Create the UE5 project using a pinned engine version and build the first production vertical slice.
+8. Build, manually playtest, and benchmark the vertical slice on declared hardware.
 
 ## Definition of done
 

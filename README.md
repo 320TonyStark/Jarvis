@@ -10,7 +10,7 @@ Build an ambitious, polished, playable game through disciplined collaboration. E
 
 ## Game factory execution plan
 
-See [GAME_FACTORY_PLAN.md](GAME_FACTORY_PLAN.md) for the independent proposal competition, cross-specialist teams, prototype testing, evidence-based scoring, integration process, performance gates, and immediate execution sequence.
+**Production engine selected: Unreal Engine 5 (UE5).** The current browser-based contender packages remain idea prototypes; they are not UE5 projects. See [ENGINE_DECISION.md](ENGINE_DECISION.md) for the decision and implementation boundaries, and [GAME_FACTORY_PLAN.md](GAME_FACTORY_PLAN.md) for the independent proposal competition, cross-specialist teams, prototype testing, evidence-based scoring, integration process, performance gates, and immediate execution sequence.
 
 See [STATUS.txt](STATUS.txt) for Jarvis's current activity in simple English, and [LIVE_STATUS.md](LIVE_STATUS.md) for how status updates work and what they do (and do not) prove.
 

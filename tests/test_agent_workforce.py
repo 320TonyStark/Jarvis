@@ -9,6 +9,9 @@ from orchestration.agent_workforce import (
     studio_roster, write_activity_snapshot,
 )
 from orchestration.local_queue import LocalTaskQueue
+from scripts.run_studio_team import run_studio
+from scripts.run_peer_reviews import run_reviews
+from unittest.mock import patch
 
 
 class AgentWorkforceTests(unittest.TestCase):
@@ -75,6 +78,60 @@ class AgentWorkforceTests(unittest.TestCase):
         snapshot = activity_snapshot(self.queue)
         self.assertEqual(snapshot["finished_count"], 1)
         self.assertEqual(snapshot["agents"][0]["state"], "finished")
+
+    def test_full_studio_workforce_runs_four_specialists_then_lead(self):
+        class FakeBackend:
+            model = "fake-local"
+            def generate(self, prompt):
+                task_data = json.loads(prompt.split("TASK DATA (JSON):\\n", 1)[1])
+                paths = task_data["payload"]["required_deliverables"]
+                files = []
+                for path in paths:
+                    text = "REVIEW STATUS: COMPLETED\\n" if path == "PEER_REVIEW.md" else "Concrete specialist output."
+                    files.append({"path": path, "content": text})
+                return json.dumps({"summary": "Completed assigned specialist work.", "files": files})
+
+        db = str(self.root / "studio.sqlite3")
+        workspace = str(self.root / "contenders")
+        with patch("scripts.run_studio_team.OllamaBackend", return_value=FakeBackend()):
+            self.assertEqual(run_studio("art", db, workspace, "http://local", "fake", 10), 0)
+        folder = self.root / "contenders" / "art"
+        self.assertTrue((folder / "TEAM_DECISION.md").is_file())
+        self.assertEqual(len(list((folder / "collaboration").glob("agent-*.md"))), 4)
+        status = json.loads((folder / "WORKFORCE_STATUS.json").read_text(encoding="utf-8"))
+        self.assertEqual(status["finished_count"], 5)
+        self.assertEqual(status["waiting_count"], 0)
+
+    def test_full_peer_review_round_runs_ten_independent_reviews(self):
+        class FakeBackend:
+            model = "fake-local"
+            def generate(self, prompt):
+                task_data = json.loads(prompt.split("TASK DATA (JSON):\\n", 1)[1])
+                paths = task_data["payload"]["required_deliverables"]
+                return json.dumps({
+                    "summary": "Completed independent file review.",
+                    "files": [{"path": path,
+                               "content": "REVIEW STATUS: COMPLETED\\nReviewer: "
+                                          + task_data["payload"]["agent_id"]
+                                          + "\\nThree evidence-based improvements."}
+                              for path in paths],
+                })
+
+        workspace = self.root / "contenders"
+        for studio in ("direction", "engineering", "worldbuilding", "art", "gameplay",
+                       "ai", "audio", "economy", "qa", "performance"):
+            folder = workspace / studio
+            folder.mkdir(parents=True)
+            (folder / "CONCEPT.md").write_text(f"{studio} concept", encoding="utf-8")
+        with patch("scripts.run_peer_reviews.OllamaBackend", return_value=FakeBackend()):
+            self.assertEqual(run_reviews(str(self.root / "reviews.sqlite3"), str(workspace),
+                                         "http://local", "fake", 10), 0)
+        for studio in ("direction", "engineering", "worldbuilding", "art", "gameplay",
+                       "ai", "audio", "economy", "qa", "performance"):
+            review = (workspace / studio / "PEER_REVIEW.md").read_text(encoding="utf-8")
+            self.assertIn("REVIEW STATUS: COMPLETED", review)
+        activity = json.loads((workspace / "workforce" / "PEER_REVIEW_ACTIVITY.json").read_text())
+        self.assertEqual(activity["finished_count"], 10)
 
     def test_activity_snapshot_is_written_as_machine_readable_file(self):
         self.queue.enqueue("Specialist work", {"agent_id": "agent-002"})

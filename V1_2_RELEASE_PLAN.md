@@ -41,7 +41,22 @@ Generated games retain recommended maturity labels (Everyone, Teen, Mature, Adul
 - [x] Current-main Python test matrix passed on Python 3.10, 3.11, and 3.12.
 - [x] Current-main repository structure and registry validation passed.
 - [x] Current-main Debian and AppImage installer builds and automated package inspections passed.
-- [ ] Publish the V1.2 tag and GitHub release after the repository owner completes the release-page step.
+- [ ] Complete every applicable final acceptance gate above.
+- [ ] Publish the V1.2 tag and GitHub release only after acceptance evidence is recorded and the repository owner explicitly authorizes publication.
+
+## Final acceptance gates before V1.2 publication
+
+Passing CI and producing installer artifacts are necessary, but they are not sufficient for release. The following human/device acceptance evidence remains required:
+
+- [ ] **Chromebook browser beta:** complete the human checklist in [BETA_TESTING_V1_2.md](BETA_TESTING_V1_2.md) on a real supported Chromebook/ChromeOS device. Record install availability, launcher entry, first WebGPU model download, first and warm prompts, restart, offline app-shell behavior, and visible startup errors.
+- [ ] **Linux desktop installation:** install the Debian package and AppImage on clean supported Linux environments; verify launch, first-run Ollama/model setup, restart, and an upgrade over an earlier build. Record exact OS/runtime versions and outcomes.
+- [ ] **V1.2 real-model acceptance:** run a V1.2-specific local-model workflow that exercises the current content-policy version and records the selected model, policy version, output artifact, and errors. The earlier V1 acceptance report does not satisfy this gate.
+- [ ] **Multimodal acceptance:** with the required local analyzers installed, verify image, audio, and video moderation paths using safe, controlled fixtures. Confirm that missing analyzers fail closed where required, and record model/analyzer versions and known limitations.
+- [ ] **Performance and stability:** capture startup time, cold/warm inference time, peak RAM, CPU usage, and a sustained session on the target Chromebook. Compare against a recorded baseline; do not claim a universal speedup or a 60 FPS guarantee without a separate game benchmark on declared hardware.
+
+For every item, record PASS, FAIL, or NOT TESTED with device/software details and reproducible observations. Do not convert an untested item into a pass based on code review or GitHub CI.
+
+A failed or unavailable acceptance environment is a release blocker for the capability it is meant to verify. If a platform is not supported or cannot be tested, narrow the release claim and document the limitation rather than implying compatibility.
 
 ## Current-main verification record
 
@@ -67,4 +82,4 @@ The V1.2 implementation merge commit is `29ae359f0f55041662c63ded75027cde47bbf32
 - Keep V1.2 local-first and $0-only; no paid moderation API or hosted inference dependency.
 - Preserve the V1 queue, MCP interface, worker behavior, and artifact format except for additive policy-version metadata.
 - Release publication must use the explicit GitHub tag/release workflow. A normal `main` push builds and uploads CI artifacts but does not publish a release.
-- The repository owner is handling creation of the V1.2 tag/GitHub release. No tag or release is created by this documentation update.
+- The repository owner must explicitly authorize creation of the V1.2 tag/GitHub release after the final acceptance gates are satisfied. No tag or release is created by this documentation update.

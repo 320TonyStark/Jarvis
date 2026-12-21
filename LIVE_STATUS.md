@@ -14,6 +14,6 @@ The status file is updated and pushed at important workflow milestones, includin
 
 ## Honest scope
 
-This status reporter does not make the game factory more capable by itself. The current workflow generates one studio package per run and checks required files, JavaScript syntax, a Chromium browser smoke test, and repository tests. The browser check confirms page loading, nonblank content, basic keyboard input, and the absence of reported browser errors. It is not a full gameplay simulation or human playtest. Richer simulations, cross-studio peer review, revision rounds, and final judging must be implemented and evidenced separately before Jarvis can claim those stages are complete.
+This status reporter does not make the game factory more capable by itself. The workflow generates one studio package per run and checks required files, JavaScript syntax, a Chromium browser smoke test, and repository tests. After all ten packages pass, studio leads perform cross-studio file reviews. The revision stage then uses each studio's team decision and incoming peer review to request actual code/document updates; each revised package is rechecked for required files, JavaScript syntax, and Chromium browser smoke behavior. These checks are stronger than a file-only review but are not full gameplay simulations or human playtests. Final comparative judging and deeper gameplay simulation remain separate unfinished stages.
 
 The system remains designed around the $0 constraint: no paid model API or paid hosting is introduced by this status feature.

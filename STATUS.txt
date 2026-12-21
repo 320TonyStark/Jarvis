@@ -1,12 +1,11 @@
 JARVIS — LIVE STATUS
 ====================
 
-LAST UPDATED: 2026-12-21 00:36:20 UTC
-CURRENT ACTIVITY: Checking the game files
+LAST UPDATED: 2026-12-21 00:36:23 UTC
+CURRENT ACTIVITY: Checking Jarvis itself
 STUDIO: Engineering
-ATTEMPT: 2 of 3
 
-Jarvis is checking that the game has the files it needs and that its code is written correctly.
+Jarvis is running its own automated checks to make sure the workshop has not broken.
 
 WHAT THIS MEANS: Jarvis is working through one studio at a time. This report updates at important steps; GitHub Actions shows the live step currently running.
 

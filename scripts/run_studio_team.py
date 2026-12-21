@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import threading
-import time
 from pathlib import Path
 
 from orchestration.ai_worker import OllamaBackend, process_one
@@ -57,8 +56,8 @@ def run_studio(studio: str, db: str, workspace: str, ollama_url: str,
     lead_task = enqueue_lead_synthesis(queue, registry, studio, root)
     lead_record = next(t for t in queue.list_tasks() if t["id"] == lead_task)
     lead_id = lead_record["payload"]["agent_id"]
-    write_activity_snapshot(queue, status_path, lead_id)
-    if not process_one(queue, backend, f"jarvis-{studio}-lead", workspace=root, timeout=timeout):
+    if not run_monitored_task(queue, lead_task, lead_id, backend,
+                              f"jarvis-{studio}-lead", root, status_path):
         raise RuntimeError("Studio lead task was not available")
     result = next(t for t in queue.list_tasks() if t["id"] == lead_task)
     if result["status"] != "completed":

@@ -1,8 +1,6 @@
 name: Jarvis autonomous studio cycle
 
 on:
-  schedule:
-    - cron: "17 */6 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -11,10 +9,12 @@ on:
       - "scripts/validate_contender.py"
       - "scripts/autonomous_cycle.py"
       - "scripts/live_status.py"
+      - "scripts/browser_smoke_test.py"
       - "orchestration/ai_worker.py"
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: jarvis-autonomy-${{ github.ref }}
@@ -187,3 +187,13 @@ jobs:
           git add STATUS.txt
           git commit -m "Status: studio attempt needs attention" || true
           git push origin "HEAD:$GITHUB_REF_NAME" || true
+
+      - name: Immediately start the next studio cycle
+        if: success() && steps.select.outputs.studio != 'complete'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "This studio passed. Starting the next studio immediately; no six-hour wait." >> "$GITHUB_STEP_SUMMARY"
+          gh workflow run jarvis-autonomy.yml --ref main

@@ -77,6 +77,13 @@ class IntelligenceTests(unittest.TestCase):
         with self.assertRaises(PlanningError):
             MasterBrain(Fake(json.dumps(plan)), review_pass=False).plan("Build a small feature")
 
+    def test_master_brain_rejects_non_text_studio_and_risk(self):
+        for field, value in (("studio", []), ("risk", {})):
+            plan = self.valid_plan()
+            plan["steps"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(PlanningError):
+                MasterBrain(Fake(json.dumps(plan)), review_pass=False).plan("Build a small feature")
+
     def test_master_brain_rejects_unknown_studio(self):
         plan = self.valid_plan()
         plan["steps"][0]["studio"] = "invented"

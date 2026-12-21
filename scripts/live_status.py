@@ -14,6 +14,7 @@ STAGES = {
     "retrying": ("Improving a failed attempt", "The first version did not pass a check. Jarvis is asking the studio to correct the problem and try again."),
     "repairing": ("Diagnosing and fixing a problem", "Jarvis is examining the last failure, sending the exact diagnostic to its AI worker, and preparing a corrected version to test again."),
     "checking_files": ("Checking the game files", "Jarvis is checking that the game has the files it needs and that its code is written correctly."),
+    "browser_testing": ("Trying the game in a browser", "Jarvis is opening the game in Chromium, checking that it loads, looking for browser errors, and sending basic input."),
     "testing_factory": ("Checking Jarvis itself", "Jarvis is running its own automated checks to make sure the workshop has not broken."),
     "saving": ("Saving the studio's work", "Jarvis is saving the verified files and updating this status report."),
     "complete": ("Studio attempt finished", "This studio's package passed the checks that were actually run."),

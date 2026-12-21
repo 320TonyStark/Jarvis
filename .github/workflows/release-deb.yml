@@ -163,7 +163,8 @@ jobs:
           test -s dist/*.AppImage
           file dist/*.AppImage
           sh -n scripts/build_appimage.sh packaging/AppRun packaging/jarvis-appimage
-          python3 -m compileall -q orchestration desktop
+          python3 -m compileall -q orchestration desktop intelligence
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/*.AppImage --self-test
       - name: Upload AppImage for inspection
         uses: actions/upload-artifact@v4
         with:

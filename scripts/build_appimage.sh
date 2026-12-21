@@ -20,7 +20,7 @@ mkdir -p "$APPDIR/usr/lib/jarvis" "$APPDIR/usr/bin" \
   "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/scalable/apps"
 
 tar -C "$ROOT" --exclude='*.sqlite3' --exclude='*.sqlite3-*' \
-  --exclude='__pycache__' --exclude='*.pyc' -cf - orchestration desktop intelligence | \
+  --exclude='__pycache__' --exclude='*.pyc' -cf - orchestration desktop intelligence shared-memory README.md ENGINE_DECISION.md GAME_FACTORY_PLAN.md AI_GAME_FACTORY_CONTENT_POLICY.md | \
   tar -C "$APPDIR/usr/lib/jarvis" -xf -
 
 install -m 0755 "$ROOT/packaging/jarvis-appimage" "$APPDIR/usr/bin/jarvis-appimage"

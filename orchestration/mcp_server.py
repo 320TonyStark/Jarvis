@@ -93,7 +93,8 @@ class JarvisMCPServer:
                 "serverInfo": SERVER_INFO,
                 "instructions": (
                     "Jarvis queue bridge only. Tasks are queued for a separately "
-                    "running worker; submitting does not execute them."
+                    "running worker; submitting does not execute them. You can inspect "
+                    "and cancel queued or leased tasks."
                 ),
             })
         if method == "tools/list":
@@ -165,6 +166,19 @@ class JarvisMCPServer:
                     "additionalProperties": False,
                 },
             },
+            {
+                "name": "cancel_task",
+                "description": "Cancel a queued or leased task and revoke its active worker lease. Completed, failed, or already-cancelled tasks cannot be cancelled.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "task_id": {"type": "string", "minLength": 1, "maxLength": 80},
+                        "reason": {"type": "string", "minLength": 1, "maxLength": 2000},
+                    },
+                    "required": ["task_id", "reason"],
+                    "additionalProperties": False,
+                },
+            },
         ]
 
     def _call_tool(self, name: Any, arguments: Any) -> dict[str, Any]:
@@ -208,6 +222,20 @@ class JarvisMCPServer:
             if task is None:
                 raise ValueError("Task not found")
             return {"content": [{"type": "text", "text": _json_text(task)}]}
+
+        if name == "cancel_task":
+            if set(arguments) != {"task_id", "reason"}:
+                raise ValueError("cancel_task requires only task_id and reason")
+            task_id = arguments.get("task_id")
+            reason = arguments.get("reason")
+            if not isinstance(task_id, str) or not task_id.strip() or len(task_id) > 80:
+                raise ValueError("task_id must contain 1–80 characters")
+            if not isinstance(reason, str) or not reason.strip() or len(reason) > 2000:
+                raise ValueError("reason must contain 1–2000 characters")
+            self.queue.cancel(task_id, "mcp_client", reason)
+            return {"content": [{"type": "text", "text": _json_text({
+                "task_id": task_id, "status": "cancelled"
+            })}]}
 
         raise ValueError(f"Unknown tool: {name}")
 

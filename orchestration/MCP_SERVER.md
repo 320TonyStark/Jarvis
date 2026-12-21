@@ -22,6 +22,7 @@ stdio process directly to the network.
 - `submit_task(title, payload?, dedupe_key?)`: enqueue work and return its ID.
 - `list_tasks()`: return up to the 100 newest tasks.
 - `get_task(task_id)`: return the current task record, including result/error.
+- `cancel_task(task_id, reason)`: cancel queued or leased work and revoke its active lease; completed, failed, or already-cancelled tasks cannot be cancelled.
 
 Submitting a task does not run it. Start a worker separately, using the exact
 same database path, for example:

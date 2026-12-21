@@ -2,45 +2,40 @@ JARVIS — CURRENT PROJECT STATUS
 ================================
 
 CURRENT PRIORITY
-Finish Jarvis itself. Game creation and game-contender automation are paused.
+Finish Jarvis infrastructure. Game creation and game-contender automation remain paused.
 
-IMPLEMENTED AND MERGED
+IMPLEMENTED ON MAIN BEFORE THIS WORK
 - SQLite task queue with atomic claims, expiring leases, lease renewal, bounded retries, deduplication, and task results.
-- Append-only task lifecycle audit history for enqueue, claim, renewal, expiry, retry, failure, cancellation, and completion.
-- Explicit cancellation for queued and leased tasks, including revocation of active worker ownership.
-- Cancellation/lease check after model inference so cancelled output is discarded before artifact persistence. An in-flight model request may still run until it returns or times out.
-- Automatic migration of existing SQLite task databases to support cancellation.
-- Direct task lookup by ID for current status, result, and error retrieval.
+- Append-only task lifecycle audit history and explicit cancellation.
+- Post-inference lease checks to discard output after cancellation or lease loss.
+- Direct task lookup and read-only queue health snapshots.
 - Local Ollama-backed worker with structured-output validation and bounded artifact persistence.
-- Ten-studio role registry containing 500 registered role definitions (not 500 active processes).
-- Specialist task scheduling, studio-lead synthesis, peer-review scheduling, and activity snapshots.
-- Dependency-free local MCP stdio bridge exposing submit_task, list_tasks, and get_task against the shared SQLite queue.
-- Runtime default-deny worker policy: only bounded artifact writing is permitted; protected operations and unsupported permissions are rejected before model inference.
-- Worker heartbeat cleanup on graceful interruption plus automated restart/expired-lease recovery coverage.
-- Opt-in real Ollama smoke-test command for a local machine; CI fake-backend tests do not substitute for a real model run.
-- Documented $0 local-first cloud architecture decision; no always-on cloud deployment is claimed.
-- MCP protocol tests, including a fake-worker end-to-end submission -> processing -> result/artifact retrieval test.
+- Ten-studio registry containing 500 role definitions (not 500 active processes).
+- Specialist scheduling, studio-lead synthesis, peer-review scheduling, and activity snapshots.
+- Local stdio MCP bridge with submit_task, list_tasks, and get_task.
+- Runtime default-deny worker policy and protected-operation rejection.
+- Worker heartbeat cleanup, timeout recovery tests, and opt-in real Ollama smoke test.
 - GitHub Actions validation and Python test workflows.
-- Jarvis-only structural validator and updated operational documentation.
 
-CURRENT AUTOMATION
-The former game-generation workflow is now manual-only and no longer starts automatically from repository pushes. The replacement workflow validates Jarvis infrastructure only.
+CURRENT BRANCH: build-secure-cloud-control-plane
+- Added orchestration/remote_api.py: optional bearer-authenticated HTTP task control for one host.
+- Added bounded task submission, listing, status/result retrieval, cancellation, and payload-free health endpoint.
+- API binds to loopback by default, requires a 32+ character bearer secret, caps request bodies at 40 KiB and task lists at 100, and omits task payloads from status responses.
+- Added tests/test_remote_api.py for auth, idempotency, payload privacy, request bounds, health, and cancellation.
+- Added orchestration/REMOTE_CONTROL_API.md and updated architecture/orchestration documentation.
+- This branch is not yet merged. CI must pass before it is considered verified.
 
-MCP BRIDGE STATUS
-PR #42 was merged to main as commit f94d3aad61ae99e1cb9003859f2b97c0d7335677. The bridge is local stdio only. It requires a separately running worker using the same SQLite database. Its automated test exercises MCP submission, fake-worker processing, and result/artifact retrieval. It is not a remote MCP service and is not automatically connected to this ChatGPT session. The PR's Python 3.10, 3.11, and 3.12 tests plus project validation passed before merge. Post-merge checks were queued at the time of this status update. Cloudflare's PR build check had reported failure with deployment state "Not deployed"; merging may trigger the repository's configured integration, so deployment status must be checked separately.
-
-IMPORTANT GAPS — JARVIS IS NOT FINISHED
-1. Prove the real local Ollama worker execution and result retrieval using the same shared database in a clean setup.
-2. Durable local SQLite state and expired-lease recovery are implemented and tested; cross-run cloud persistence remains unresolved.
-3. Decide and verify a $0 deployment model. GitHub-hosted runners are temporary and have finite free quotas; they are not an always-on worker service.
-4. Worker capability restrictions are now enforced, but identity-backed human approvals and remote authorization remain unresolved.
-5. Add dead-letter handling, operational monitoring, and health checks.
-6. Restart recovery is covered with a simulated interruption; the real Ollama smoke test and any deployed integration test still need to be run on the target machine/service.
-7. Verify the complete setup guide from a clean environment.
-8. Design authenticated remote MCP only if a remote deployment is explicitly selected; do not expose local stdio.
+IMPORTANT LIMITATIONS
+1. The HTTP API is a single-host control interface, not distributed coordination.
+2. SQLite and artifact storage remain on one host; both the API and worker must use the same durable database.
+3. The API uses plain HTTP internally. Remote exposure requires a TLS-terminating reverse proxy, firewall, and protected secret storage. Do not expose it directly to the public internet.
+4. No cloud host, remote database, always-on worker, or cloud MCP endpoint has been deployed.
+5. The ten-studio workforce already has specialist -> lead -> peer-review -> revision components, but a single orchestrator still needs to run the complete production pipeline and gate each stage on verified outputs.
+6. QA scripts can run package, syntax, browser, and simulated-input checks; CI fake backends do not prove real Ollama inference or real-world playability.
+7. A full end-to-end trial still needs to be run on a machine with Ollama, Node, and the browser test dependencies available.
 
 COST POLICY
-No paid API, subscription, or paid hosting has been intentionally configured. This does not prove unlimited free cloud compute. Do not provision paid services or enable billing.
+No paid API, subscription, hosting, trial, or billing change is authorized. Free cloud quotas are finite and cannot guarantee always-on model inference. Do not provision services or deploy without separate explicit approval.
 
 COMPLETION RULE
-Jarvis must not be called finished until the core workflows above have passed repeatable integration tests and the $0 deployment limitations are documented and accepted. No overall completion percentage is currently justified.
+Jarvis is not complete until the coordinated studio pipeline, repeatable QA/revision gates, recovery behavior, real-model end-to-end trial, and accepted $0 hosting limitations have been demonstrated. No overall completion percentage is currently justified.

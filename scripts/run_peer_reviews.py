@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import threading
 from pathlib import Path
 
 from orchestration.ai_worker import OllamaBackend, process_one
@@ -10,6 +11,26 @@ from orchestration.agent_workforce import (
     DEFAULT_REGISTRY, enqueue_peer_reviews, load_registry, write_activity_snapshot,
 )
 from orchestration.local_queue import LocalTaskQueue
+
+
+def run_monitored_task(queue, task_id: str, agent_id: str, backend, worker: str,
+                       workspace: Path, status_path: Path) -> bool:
+    stop = threading.Event()
+
+    def monitor() -> None:
+        while not stop.wait(2):
+            record = next((item for item in queue.list_tasks() if item["id"] == task_id), None)
+            active = agent_id if record and record["status"] == "leased" else None
+            write_activity_snapshot(queue, status_path, active)
+
+    watcher = threading.Thread(target=monitor, daemon=True)
+    watcher.start()
+    try:
+        return process_one(queue, backend, worker, workspace=workspace, lease_seconds=1200)
+    finally:
+        stop.set()
+        watcher.join(timeout=3)
+        write_activity_snapshot(queue, status_path)
 
 
 def run_reviews(db: str, workspace: str, ollama_url: str, model: str, timeout: int) -> int:
@@ -22,8 +43,8 @@ def run_reviews(db: str, workspace: str, ollama_url: str, model: str, timeout: i
     for task_id in task_ids:
         task = next(t for t in queue.list_tasks() if t["id"] == task_id)
         agent_id = task["payload"]["agent_id"]
-        write_activity_snapshot(queue, status_path, agent_id)
-        if not process_one(queue, backend, f"jarvis-peer-{agent_id}", workspace=root, lease_seconds=1200):
+        if not run_monitored_task(queue, task_id, agent_id, backend,
+                                  f"jarvis-peer-{agent_id}", root, status_path):
             raise RuntimeError(f"No peer review task available for {agent_id}")
         result = next(t for t in queue.list_tasks() if t["id"] == task_id)
         if result["status"] != "completed":

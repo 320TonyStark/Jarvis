@@ -45,10 +45,10 @@ def run_monitored_task(queue, task_id: str, agent_id: str, backend, worker: str,
             if record and record["status"] != last_state:
                 last_state = record["status"]
                 active = agent_id if last_state == "leased" else None
-                write_activity_snapshot(queue, status_path, active, workspace_root=root)
+                write_activity_snapshot(queue, status_path, active, workspace_root=workspace)
                 publish_activity(status_path, agent_id, last_state)
 
-    write_activity_snapshot(queue, status_path, workspace_root=root)
+    write_activity_snapshot(queue, status_path, workspace_root=workspace)
     watcher = threading.Thread(target=monitor, daemon=True)
     watcher.start()
     try:
@@ -58,7 +58,7 @@ def run_monitored_task(queue, task_id: str, agent_id: str, backend, worker: str,
         watcher.join(timeout=3)
         record = next((item for item in queue.list_tasks() if item["id"] == task_id), None)
         state = record["status"] if record else "unknown"
-        write_activity_snapshot(queue, status_path, workspace_root=root)
+        write_activity_snapshot(queue, status_path, workspace_root=workspace)
         publish_activity(status_path, agent_id, state)
 
 

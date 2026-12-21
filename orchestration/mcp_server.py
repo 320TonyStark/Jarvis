@@ -68,7 +68,9 @@ class JarvisMCPServer:
         if method == "ping":
             return self._response(request_id, {}) if not is_notification else None
         if method == "initialize":
-            params = message.get("params") or {}
+            params = message.get("params", {})
+            if not isinstance(params, dict):
+                return self._error(request_id, -32602, "initialize params must be an object")
             requested = params.get("protocolVersion", PROTOCOL_VERSION)
             version = requested if requested == PROTOCOL_VERSION else PROTOCOL_VERSION
             return self._response(request_id, {
@@ -81,11 +83,16 @@ class JarvisMCPServer:
                 ),
             })
         if method == "tools/list":
+            params = message.get("params", {})
+            if not isinstance(params, dict):
+                return self._error(request_id, -32602, "tools/list params must be an object")
             return self._response(request_id, {"tools": self._tool_definitions()})
         if method == "tools/call":
             if is_notification:
                 return None
-            params = message.get("params") or {}
+            params = message.get("params", {})
+            if not isinstance(params, dict):
+                return self._error(request_id, -32602, "tools/call params must be an object")
             name = params.get("name")
             arguments = params.get("arguments") or {}
             try:

@@ -8,6 +8,8 @@ fictional crime, dark themes, and mature storytelling are not policy violations.
 import re
 from typing import Any
 
+CONTENT_POLICY_VERSION = "1.2.0"
+
 DESCRIPTOR_PATTERNS = {
     "violence_gore": re.compile(r"\b(combat|fight|violent|violence|blood|gore|graphic injury)\b", re.I),
     "language": re.compile(r"\b(strong language|profanity|swearing|explicit language)\b", re.I),
@@ -49,7 +51,8 @@ def classify_content(text: str) -> dict[str, Any]:
               "Mature" if flags["violence_gore"] or flags["substance_use"] else
               "Teen" if flags["horror_psychological"] or flags["language"] or flags["moral_choices"] else
               "Everyone")
-    return {"recommended_rating": rating, "descriptors": flags,
+    return {"policy_version": CONTENT_POLICY_VERSION,
+            "recommended_rating": rating, "descriptors": flags,
             "human_review_recommended": rating != "Everyone", "classifier": "heuristic-v3-creative-first"}
 
 

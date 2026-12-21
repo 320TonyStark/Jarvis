@@ -5,6 +5,7 @@ on:
     paths:
       - "desktop/**"
       - "orchestration/**"
+      - "intelligence/**"
       - "packaging/**"
       - "scripts/build_deb.sh"
       - "scripts/build_appimage.sh"

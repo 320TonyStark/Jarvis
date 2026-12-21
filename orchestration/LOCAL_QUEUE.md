@@ -46,6 +46,7 @@ AI worker already maintains a heartbeat while inference is running.
 - Queue state survives process restarts when the same database file is reused.
 - Append-only task events record enqueue, lease, renewal, expiry, retry, failure, and completion transitions.
 - Event history can be retrieved with `LocalTaskQueue.list_events()`.
+- A task's current status, result, and error can be retrieved by ID with `LocalTaskQueue.get_task()`.
 
 ## Important deployment boundary
 

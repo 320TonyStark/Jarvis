@@ -48,6 +48,7 @@ class LocalTaskQueue:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS tasks (
                     id TEXT PRIMARY KEY,
+                    dedupe_key TEXT,
                     title TEXT NOT NULL,
                     payload TEXT NOT NULL,
                     status TEXT NOT NULL CHECK(status IN
@@ -61,27 +62,48 @@ class LocalTaskQueue:
                     error TEXT
                 )
             """)
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(tasks)")}
+            if "dedupe_key" not in columns:
+                db.execute("ALTER TABLE tasks ADD COLUMN dedupe_key TEXT")
+            db.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS tasks_dedupe_key_idx "
+                "ON tasks(dedupe_key) WHERE dedupe_key IS NOT NULL"
+            )
             db.execute(
                 "CREATE INDEX IF NOT EXISTS tasks_ready_idx "
                 "ON tasks(status, created_at)"
             )
 
-    def enqueue(self, title: str, payload: dict[str, Any] | None = None) -> str:
+    def enqueue(
+        self, title: str, payload: dict[str, Any] | None = None,
+        dedupe_key: str | None = None,
+    ) -> str:
         title = title.strip()
         if not title:
             raise QueueError("Task title must not be empty")
         if payload is not None and not isinstance(payload, dict):
             raise QueueError("Task payload must be a JSON object")
+        if dedupe_key is not None and (not dedupe_key.strip() or len(dedupe_key) > 200):
+            raise QueueError("Dedupe key must contain 1–200 characters")
         now = time.time()
         task_id = uuid.uuid4().hex
         encoded = json.dumps(payload or {}, sort_keys=True)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if dedupe_key is not None:
+                existing = db.execute(
+                    "SELECT id FROM tasks WHERE dedupe_key=?", (dedupe_key,)
+                ).fetchone()
+                if existing is not None:
+                    db.commit()
+                    return existing["id"]
             db.execute(
                 """INSERT INTO tasks
-                   (id, title, payload, status, created_at, updated_at)
-                   VALUES (?, ?, ?, 'queued', ?, ?)""",
-                (task_id, title, encoded, now, now),
+                   (id, dedupe_key, title, payload, status, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, 'queued', ?, ?)""",
+                (task_id, dedupe_key, title, encoded, now, now),
             )
+            db.commit()
         return task_id
 
     def claim(self, worker: str, lease_seconds: int = 120) -> dict[str, Any] | None:
@@ -119,6 +141,29 @@ class LocalTaskQueue:
             ).fetchone()
             db.commit()
             return self._decode(claimed)
+
+    def renew(self, task_id: str, worker: str, lease_seconds: int = 120) -> float:
+        """Extend a live lease; an expired or reassigned lease cannot be revived."""
+        worker = worker.strip()
+        if not worker:
+            raise QueueError("Worker name must not be empty")
+        if not 1 <= lease_seconds <= 86400:
+            raise QueueError("Lease must be between 1 and 86400 seconds")
+        now = time.time()
+        until = now + lease_seconds
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            changed = db.execute(
+                """UPDATE tasks SET lease_until=?, updated_at=?
+                   WHERE id=? AND status='leased' AND lease_owner=?
+                   AND lease_until > ?""",
+                (until, now, task_id, worker, now),
+            ).rowcount
+            if changed != 1:
+                db.rollback()
+                raise QueueError("Cannot renew an expired or unowned lease")
+            db.commit()
+        return until
 
     def finish(
         self, task_id: str, worker: str, result: dict[str, Any] | None = None

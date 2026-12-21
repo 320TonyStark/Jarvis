@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from orchestration.ai_worker import process_one
 from orchestration.local_queue import LocalTaskQueue
 from orchestration.mcp_server import JarvisMCPServer, serve
 
@@ -11,7 +12,8 @@ from orchestration.mcp_server import JarvisMCPServer, serve
 class MCPServerTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.queue = LocalTaskQueue(Path(self.temp_dir.name) / "tasks.sqlite3")
+        self.root = Path(self.temp_dir.name)
+        self.queue = LocalTaskQueue(self.root / "tasks.sqlite3")
         self.server = JarvisMCPServer(self.queue)
 
     def tearDown(self):
@@ -70,13 +72,35 @@ class MCPServerTests(unittest.TestCase):
         tasks = self.text_result(self.tool("list_tasks"))
         self.assertEqual([task["id"] for task in tasks], list(reversed(ids)))
 
-    def test_get_task_returns_completed_worker_result(self):
-        task_id = self.queue.enqueue("Worker task", {"origin": "mcp"})
-        claimed = self.queue.claim("worker-test")
-        self.queue.finish(task_id, "worker-test", {"answer": "done"})
-        result = self.text_result(self.tool("get_task", {"task_id": task_id}))
-        self.assertEqual(result["status"], "completed")
-        self.assertEqual(result["result"], {"answer": "done"})
+    def test_mcp_submit_worker_process_get_task_end_to_end(self):
+        submitted = self.text_result(self.tool("submit_task", {
+            "title": "Create a smoke-test artifact",
+            "payload": {"team_id": "art"},
+        }))
+        task_id = submitted["task_id"]
+
+        class FakeBackend:
+            model = "fake-mcp-integration"
+
+            def generate(self, prompt):
+                return json.dumps({
+                    "summary": "Created a verified MCP-to-worker smoke-test artifact.",
+                    "files": [{"path": "index.html", "content": "<h1>Jarvis MCP</h1>"}],
+                })
+
+        workspace = self.root / "workspace"
+        self.assertTrue(process_one(
+            self.queue, FakeBackend(), "mcp-integration-worker",
+            workspace=workspace,
+        ))
+        retrieved = self.text_result(self.tool("get_task", {"task_id": task_id}))
+        self.assertEqual(retrieved["status"], "completed")
+        self.assertEqual(retrieved["result"]["worker_id"], "mcp-integration-worker")
+        self.assertIn("index.html", retrieved["result"]["artifact_paths"])
+        self.assertEqual(
+            (workspace / "art" / "index.html").read_text(encoding="utf-8"),
+            "<h1>Jarvis MCP</h1>",
+        )
 
     def test_get_task_unknown_id_returns_tool_error(self):
         result = self.tool("get_task", {"task_id": "missing"})
@@ -98,7 +122,7 @@ class MCPServerTests(unittest.TestCase):
         self.assertTrue(self.server.initialized)
 
     def test_stdio_transport_reads_and_writes_json_lines(self):
-        incoming = "\n".join([
+        incoming = "\\n".join([
             json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
                         "params": {"protocolVersion": "2024-11-05"}}),
             json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),

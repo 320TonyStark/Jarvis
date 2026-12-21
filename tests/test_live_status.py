@@ -1,8 +1,6 @@
-import tempfile
 import unittest
-from pathlib import Path
 
-from scripts.live_status import render
+from scripts.live_status import priority_timeline, render
 
 
 class LiveStatusTests(unittest.TestCase):
@@ -23,6 +21,22 @@ class LiveStatusTests(unittest.TestCase):
         report = render("failed", "qa", 0, "The run stopped.")
         self.assertIn("This attempt needs attention", report)
         self.assertIn("The workflow record will show the technical details", report)
+
+    def test_estimated_time_is_shown_and_labelled_as_estimate(self):
+        report = render("generating", "art", 1, "")
+        self.assertIn("ESTIMATED TIME FOR THIS ACTIVITY: about 10–45 minutes", report)
+        self.assertIn("not live countdowns or measured averages", report)
+
+    def test_priority_timeline_marks_future_phases_as_planned(self):
+        report = render("generating", "art", 1, "")
+        self.assertIn("1. NOW — Finish the active studio", report)
+        self.assertIn("3. AFTER ROUND 1 — Run deeper gameplay simulations", report)
+        self.assertIn("planned priorities, not work currently proven", report)
+
+    def test_all_done_timeline_moves_to_playtesting(self):
+        report = render("all_done", "", 0, "")
+        self.assertIn("First-round package validation is complete", report)
+        self.assertIn("Build repeatable gameplay simulations", report)
 
     def test_unknown_stage_is_rejected(self):
         with self.assertRaises(ValueError):

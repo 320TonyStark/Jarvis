@@ -51,16 +51,91 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `scripts/validate_project.py` — offline structural validation.
 - `.github/workflows/validate.yml` — automated repository checks.
 
-## Getting started
+## Getting started — Jarvis V1
 
-Requirements: Python 3.10+.
+Jarvis V1 is a local-first task workshop. It needs Python 3.10+, SQLite (included with Python), and [Ollama](https://ollama.com/) for real model-backed work. No paid API or cloud account is required.
+
+### 1. Get the project and prepare a model
+
+Install Python and Ollama using their official installation instructions, then open a terminal in the repository root:
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment:
+
+- Linux/macOS: `source .venv/bin/activate`
+- Windows PowerShell: `.venv\\Scripts\\Activate.ps1`
+
+Pull the recommended small starter model:
+
+```bash
+ollama pull qwen2.5-coder:1.5b
+```
+
+The worker defaults to `qwen2.5-coder:1.5b` to keep the first run more accessible on modest hardware. Larger models may improve output quality but need more memory and compute. Model availability and speed depend on the machine.
+
+### 2. Check readiness
+
+```bash
+python -m orchestration.doctor
+```
+
+The readiness check verifies Python, SQLite, a writable artifact workspace, the Ollama service, and the selected installed model. To check local prerequisites without contacting Ollama:
+
+```bash
+python -m orchestration.doctor --skip-ollama
+```
+
+To select another model, set `OLLAMA_MODEL` or pass `--model` to the worker.
+
+### 3. Start the worker
+
+In one terminal:
+
+```bash
+python orchestration/ai_worker.py --watch --max-tasks 0 --worker-id jarvis-1
+```
+
+Keep this process running while you submit work. Stop it with Ctrl+C when finished.
+
+### 4. Submit a task
+
+In a second terminal, from the repository root:
+
+```bash
+python orchestration/local_queue.py add "Write a concise project overview" --payload '{"context_files":["README.md","ARCHITECTURE.md"]}'
+```
+
+The command prints a task ID. The worker claims the task, asks Ollama for a structured artifact package, validates it, and saves the files under `game/contenders/`. Check task status and results with:
+
+```bash
+python orchestration/local_queue.py list
+python -m scripts.health_check
+```
+
+The worker does not execute generated code. Treat generated artifacts as proposals until you inspect and test them yourself.
+
+### 5. Connect an MCP client (optional)
+
+Configure your MCP-compatible client to launch this command from the Jarvis repository root:
+
+```bash
+python -m orchestration.mcp_server --db orchestration/local_tasks.sqlite3
+```
+
+Keep the worker and MCP server pointed at the same database. MCP submission queues work; the separate worker performs it. See [orchestration/MCP_SERVER.md](orchestration/MCP_SERVER.md) for details and the security boundary. This is a local stdio integration, not a public network service.
+
+### 6. Run the automated checks
 
 ```bash
 python scripts/validate_project.py
 python -m unittest discover -s tests -v
 ```
 
-These checks validate repository structure and registry consistency. They do not launch AI agents or test a game engine.
+These checks use offline test doubles where appropriate. They are regression tests, not proof that your local model ran successfully or that generated games were playtested.
+
 
 ## Agent execution model
 

@@ -63,6 +63,20 @@ class ProductionPipelineTests(unittest.TestCase):
         self.assertEqual(saved["stages"][-1]["status"], "failed")
         self.assertNotIn("cross_studio_peer_review", [item["name"] for item in saved["stages"]])
 
+    def test_static_preflight_failure_is_recorded_and_stops_pipeline(self):
+        def invalid_package(studio, root):
+            raise ValueError("missing required artifact")
+
+        with self.assertRaisesRegex(ValueError, "missing required artifact"):
+            run_pipeline(
+                str(self.database), str(self.workspace),
+                command_runner=lambda *a, **k: self.fail("no stage may run"),
+                validator=invalid_package,
+            )
+        saved = json.loads((self.workspace / DEFAULT_REPORT).read_text(encoding="utf-8"))
+        self.assertEqual(saved["stages"][0]["name"], "static_package_preflight")
+        self.assertEqual(saved["stages"][0]["status"], "failed")
+
     def test_requires_fresh_queue_database(self):
         queue = LocalTaskQueue(self.database)
         queue.enqueue("old task", {})

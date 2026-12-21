@@ -72,12 +72,15 @@ def process_peak_rss_mb() -> float | None:
     return round(value / divisor, 2)
 
 
-def ollama_rss_mb() -> float | None:
+def ollama_process_stats() -> dict[str, tuple[int, float]]:
     proc = Path("/proc")
     if not proc.is_dir():
-        return None
-    total_kb = 0
-    found = False
+        return {}
+    stats: dict[str, tuple[int, float]] = {}
+    try:
+        ticks_per_second = float(os.sysconf("SC_CLK_TCK"))
+    except (OSError, ValueError, AttributeError):
+        ticks_per_second = 100.0
     for entry in proc.iterdir():
         if not entry.name.isdigit():
             continue
@@ -86,27 +89,52 @@ def ollama_rss_mb() -> float | None:
             if "ollama" not in command:
                 continue
             status = (entry / "status").read_text(encoding="utf-8", errors="replace")
+            rss_kb = 0
             for line in status.splitlines():
                 if line.startswith("VmRSS:"):
-                    total_kb += int(line.split()[1])
-                    found = True
+                    rss_kb = int(line.split()[1])
                     break
+            stat_text = (entry / "stat").read_text(encoding="utf-8")
+            fields = stat_text[stat_text.rfind(")") + 2:].split()
+            cpu_seconds = (int(fields[11]) + int(fields[12])) / ticks_per_second
+            stats[entry.name] = (rss_kb, cpu_seconds)
         except (OSError, ValueError, IndexError):
             continue
-    return round(total_kb / 1024, 2) if found else None
+    return stats
+
+
+def ollama_rss_mb() -> float | None:
+    stats = ollama_process_stats()
+    if not stats:
+        return None
+    return round(sum(value[0] for value in stats.values()) / 1024, 2)
+
+
+def process_cpu_seconds() -> float:
+    if resource is not None:
+        usage = resource.getrusage(resource.RUSAGE_SELF)
+        return usage.ru_utime + usage.ru_stime
+    return time.process_time()
 
 
 class OllamaMemorySampler:
     def __init__(self, interval_seconds: float = 0.1):
         self.interval_seconds = interval_seconds
         self.peak_mb = 0.0
+        self.cpu_seconds = 0.0
+        self.last_cpu_by_pid: dict[str, float] = {}
         self.stop_event = threading.Event()
         self.thread: threading.Thread | None = None
 
     def sample(self) -> None:
-        current = ollama_rss_mb()
-        if current is not None:
+        stats = ollama_process_stats()
+        if stats:
+            current = sum(value[0] for value in stats.values()) / 1024
             self.peak_mb = max(self.peak_mb, current)
+            for pid, (_rss_kb, cpu_seconds) in stats.items():
+                previous = self.last_cpu_by_pid.get(pid, cpu_seconds)
+                self.cpu_seconds += max(0.0, cpu_seconds - previous)
+                self.last_cpu_by_pid[pid] = cpu_seconds
 
     def _run(self) -> None:
         while not self.stop_event.wait(self.interval_seconds):
@@ -205,7 +233,8 @@ def benchmark_model(model: str, ollama_url: str, timeout: int, keep_alive: str) 
         "cold_then_warm_seconds": [round(value, 3) for value in timings],
         "cold_seconds": round(timings[0], 3),
         "warm_seconds": round(timings[1], 3),
-        "peak_ollama_rss_mb": sampler.peak_mb or None,
+        "sampled_peak_ollama_rss_mb": round(sampler.peak_mb, 2) if sampler.peak_mb else None,
+        "sampled_ollama_cpu_seconds": round(sampler.cpu_seconds, 3),
         "response_bytes": output_bytes,
     }
 
@@ -223,6 +252,7 @@ def run_benchmarks(
         raise ValueError("samples must be between 1 and 20")
     if isinstance(queue_tasks, bool) or not 1 <= queue_tasks <= 500:
         raise ValueError("queue_tasks must be between 1 and 500")
+    cpu_before = process_cpu_seconds()
     report: dict[str, Any] = {
         "schema_version": 1,
         "host": {
@@ -244,7 +274,12 @@ def run_benchmarks(
             "The optional model test uses loopback Ollama only."
         ),
     }
+    report["python_process_cpu_seconds"] = round(
+        process_cpu_seconds() - cpu_before, 3
+    )
     if include_model:
+        if not 1 <= timeout <= 900:
+            raise ValueError("timeout must be between 1 and 900 seconds")
         report["measurements"]["ollama_model"] = benchmark_model(
             model, ollama_url, timeout, keep_alive
         )

@@ -113,8 +113,15 @@ def run_pipeline(
         preflight_started = clock()
         preflight = {"name": "static_package_preflight", "status": "running"}
         report["stages"].append(preflight)
-        for studio in STUDIOS:
-            validator(studio, root)
+        try:
+            for studio in STUDIOS:
+                validator(studio, root)
+        except Exception as exc:
+            preflight["status"] = "failed"
+            preflight["error"] = f"{type(exc).__name__}: {exc}"
+            preflight["duration_seconds"] = round(max(0.0, clock() - preflight_started), 3)
+            save()
+            raise
         preflight["status"] = "passed"
         preflight["duration_seconds"] = round(max(0.0, clock() - preflight_started), 3)
         save()

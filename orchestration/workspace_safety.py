@@ -69,7 +69,9 @@ def read_workspace_text(
     if not target.is_file():
         raise ValueError("Workspace evidence is not a regular file: " + relative[:160])
     try:
-        with target.open("rb") as source:
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(target, flags)
+        with os.fdopen(descriptor, "rb") as source:
             raw = source.read(max_bytes + 1)
     except OSError as exc:
         raise ValueError("Cannot read workspace evidence: " + relative[:160]) from exc

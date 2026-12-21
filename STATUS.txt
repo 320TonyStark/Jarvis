@@ -1,12 +1,13 @@
 JARVIS — LIVE STATUS
 ====================
 
-LAST UPDATED: 2026-12-21 01:19:56 UTC
-CURRENT ACTIVITY: Creating the game
+LAST UPDATED: 2026-12-21 01:24:49 UTC
+CURRENT ACTIVITY: Getting ready
 STUDIO: Gameplay
-ATTEMPT: 1 of 5
 
-The studio is asking its AI model to create the game idea, instructions, and playable files.
+Jarvis is preparing the next studio's work.
+
+LATEST UPDATE: The studio has been selected. Jarvis is preparing its AI model before creating the game.
 
 WHAT THIS MEANS: Jarvis is working through one studio at a time. This report updates at important steps; GitHub Actions shows the live step currently running.
 

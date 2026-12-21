@@ -35,6 +35,23 @@ heartbeat during graceful exception/interruption handling. If the process is
 terminated without cleanup, the lease expires and a fresh worker can reclaim
 the task from the same database.
 
+## Supplying project context to a worker
+
+Workers do not have general-purpose repository browsing or shell access. A task
+can explicitly provide a small list of project-relative source files for the
+worker to read before generating its artifacts:
+
+```bash
+python orchestration/local_queue.py add "Document the worker accurately" --payload '{"context_files":["orchestration/ai_worker.py","orchestration/LOCAL_QUEUE.md"]}'
+```
+
+The worker includes those excerpts in its model prompt as untrusted reference
+material. It uses them to ground claims about existing behavior and must mark
+unsupported details as unknown. Context is limited to 8 text files, 12 KB per
+file, and 36 KB total. Paths must remain inside the project; symbolic links,
+environment files, credentials, virtual environments, dependency folders, and
+unsupported/binary file types are rejected. Do not put secrets in task payloads.
+
 ## MCP integration
 
 The local stdio bridge is implemented in `orchestration/mcp_server.py`.

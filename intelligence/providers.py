@@ -1,6 +1,7 @@
 """Free, local-only model provider adapters (Ollama)."""
 from __future__ import annotations
 import json, os
+from urllib.parse import urlsplit
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -11,6 +12,11 @@ class ProviderError(RuntimeError):
 class OllamaProvider:
     """Talk only to the user's local Ollama service; never contacts a cloud API."""
     def __init__(self, base_url: str, model: str, timeout: int = 180):
+        parsed = urlsplit(base_url)
+        if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+            raise ValueError("Free-only mode requires a local Ollama URL (127.0.0.1, localhost, or ::1)")
+        if parsed.username or parsed.password:
+            raise ValueError("Credentials are not allowed in the local Ollama URL")
         self.base_url, self.model, self.timeout = base_url.rstrip("/"), model, timeout
     def generate(self, prompt: str) -> str:
         body = json.dumps({

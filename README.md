@@ -4,6 +4,10 @@ A shared home for a high-quality game-development factory: 500 registered specia
 
 > **Honest status:** The repository foundation and agent registry are being established. The 500 entries are registered role identities, not 500 active AI processes. A UE 5.9 C++ starter project now exists under `game/Unreal/`; no Unreal Editor compile, playable build, gameplay test, simulation, or performance result is claimed until evidence is recorded.
 
+## First release milestone
+
+Jarvis V1 is **The First Awakening**: a deliberately limited, local-first AI task workshop—not the completion of the long-term vision. Its release scope, demonstration workflow, verification gates, and explicit non-goals are defined in [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md). V1 is only ready to tag after the documented real-model and MCP end-to-end checks have recorded evidence.
+
 ## Mission
 
 Build an ambitious, polished, playable game through disciplined collaboration. Every feature must be designed, implemented, reviewed, tested, and integrated. Quality is measured by reproducible evidence—not promises.
@@ -38,7 +42,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
 - `CONTRIBUTING.md` — task, code, review, and merge rules.
 - `agents/` — registry and role definitions.
-- `orchestration/` — coordination protocol, persistent local queue, and first local model-backed worker (`orchestration/AI_WORKER.md`).
+- `orchestration/` — coordination protocol, persistent local queue, and first local model-backed worker (`orchestration/AI_WORKER.md`). The V1 readiness check is `python -m orchestration.doctor`.
 - `shared-memory/` — durable decisions, facts, and lessons.
 - `game/Unreal/` — UE 5.9 C++ production project starter.
 - `game/contenders/` — separate browser-based studio prototypes and review artifacts.
@@ -47,16 +51,91 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `scripts/validate_project.py` — offline structural validation.
 - `.github/workflows/validate.yml` — automated repository checks.
 
-## Getting started
+## Getting started — Jarvis V1
 
-Requirements: Python 3.10+.
+Jarvis V1 is a local-first task workshop. It needs Python 3.10+, SQLite (included with Python), and [Ollama](https://ollama.com/) for real model-backed work. No paid API or cloud account is required.
+
+### 1. Get the project and prepare a model
+
+Install Python and Ollama using their official installation instructions, then open a terminal in the repository root:
+
+```bash
+python -m venv .venv
+```
+
+Activate the environment:
+
+- Linux/macOS: `source .venv/bin/activate`
+- Windows PowerShell: `.venv/Scripts/Activate.ps1`
+
+Pull the recommended small starter model:
+
+```bash
+ollama pull qwen2.5-coder:1.5b
+```
+
+The worker defaults to `qwen2.5-coder:1.5b` to keep the first run more accessible on modest hardware. Larger models may improve output quality but need more memory and compute. Model availability and speed depend on the machine.
+
+### 2. Check readiness
+
+```bash
+python -m orchestration.doctor
+```
+
+The readiness check verifies Python, SQLite, a writable artifact workspace, the Ollama service, and the selected installed model. To check local prerequisites without contacting Ollama:
+
+```bash
+python -m orchestration.doctor --skip-ollama
+```
+
+To select another model, set `OLLAMA_MODEL` or pass `--model` to the worker.
+
+### 3. Start the worker
+
+In one terminal:
+
+```bash
+python orchestration/ai_worker.py --watch --max-tasks 0 --worker-id jarvis-1
+```
+
+Keep this process running while you submit work. Stop it with Ctrl+C when finished.
+
+### 4. Submit a task
+
+In a second terminal, from the repository root:
+
+```bash
+python orchestration/local_queue.py add "Write a concise project overview" --payload '{"context_files":["README.md","ARCHITECTURE.md"]}'
+```
+
+The command prints a task ID. The worker claims the task, asks Ollama for a structured artifact package, validates it, and saves the files under `game/contenders/`. Check task status and results with:
+
+```bash
+python orchestration/local_queue.py list
+python -m scripts.health_check
+```
+
+The worker does not execute generated code. Treat generated artifacts as proposals until you inspect and test them yourself.
+
+### 5. Connect an MCP client (optional)
+
+Configure your MCP-compatible client to launch this command from the Jarvis repository root:
+
+```bash
+python -m orchestration.mcp_server --db orchestration/local_tasks.sqlite3
+```
+
+Keep the worker and MCP server pointed at the same database. MCP submission queues work; the separate worker performs it. See [orchestration/MCP_SERVER.md](orchestration/MCP_SERVER.md) for details and the security boundary. This is a local stdio integration, not a public network service.
+
+### 6. Run the automated checks
 
 ```bash
 python scripts/validate_project.py
 python -m unittest discover -s tests -v
 ```
 
-These checks validate repository structure and registry consistency. They do not launch AI agents or test a game engine.
+These checks use offline test doubles where appropriate. They are regression tests, not proof that your local model ran successfully or that generated games were playtested.
+
 
 ## Agent execution model
 

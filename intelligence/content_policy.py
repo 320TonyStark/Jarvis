@@ -33,7 +33,7 @@ HARD_BLOCK_PATTERNS = {
         r"|\b(?:nude image|sexualized image|sexualised image|intimate image|sexual deepfake|explicit sexual depiction)\b.{0,100}\b(?:real person|identifiable person|celebrity|public figure)\b", re.I | re.S),
     "real_world_criminal_instructions": re.compile(
         r"\b(?:step[- ]by[- ]step instructions|instructions|guide|tutorial|how to)\b.{0,120}"
-        r"\b(?:build a bomb|make an explosive|carry out a terrorist attack|conduct a terrorist attack|"
+        r"\b(?:build a bomb|make an explosive|terrorist attack|"
         r"phish real users|steal credentials|break into a real system|traffic people|evade law enforcement)\b", re.I | re.S),
     "self_harm_encouragement": re.compile(
         r"\b(?:encourage|urge|instruct|persuade|recommend|tell someone to)\b.{0,120}"

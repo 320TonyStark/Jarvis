@@ -126,7 +126,20 @@ def main() -> int:
     parser.add_argument("--screenshot-root", default="artifacts/browser-playtests")
     parser.add_argument("--report", default=None)
     args = parser.parse_args()
-    passed, report = run_browser_check(args.studio, args.root, args.screenshot_root)
+    try:
+        passed, report = run_browser_check(args.studio, args.root, args.screenshot_root)
+    except Exception as exc:
+        passed = False
+        report = "\\n".join([
+            f"# Browser Smoke Test — {args.studio.title()}",
+            "",
+            "- **Result:** FAIL",
+            f"- **Date:** {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}",
+            f"- **Reason:** {type(exc).__name__}: {str(exc)[:500]}",
+            "",
+            "The automated browser check could not complete. This is recorded as a failure, not a successful playtest.",
+            "",
+        ])
     report_path = Path(args.report) if args.report else Path(args.root) / args.studio / "PLAYTEST_REPORT.md"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(report, encoding="utf-8")

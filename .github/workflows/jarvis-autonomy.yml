@@ -1,0 +1,146 @@
+name: Jarvis autonomous studio cycle
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [portable-cloud-clean]
+    paths:
+      - ".github/workflows/jarvis-autonomy.yml"
+      - "scripts/validate_contender.py"
+      - "scripts/autonomous_cycle.py"
+      - "orchestration/ai_worker.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jarvis-autonomy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  one-studio-cycle:
+    name: Generate and validate one independent studio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out the selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Select the next incomplete studio
+        id: select
+        shell: bash
+        run: |
+          set -euo pipefail
+          studio="$(python scripts/autonomous_cycle.py select)"
+          echo "studio=$studio" >> "$GITHUB_OUTPUT"
+          echo "Selected studio: $studio" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Record the selected work in STATUS.txt before inference
+        if: steps.select.outputs.studio != 'complete'
+        env:
+          STUDIO: ${{ steps.select.outputs.studio }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/autonomous_cycle.py write-status
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add STATUS.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Status: starting autonomous ${STUDIO} cycle"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+      - name: Install local inference runtime
+        if: steps.select.outputs.studio != 'complete'
+        shell: bash
+        env:
+          MODEL_NAME: qwen2.5-coder:7b
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull "$MODEL_NAME"
+
+      - name: Generate, retry, and validate one studio contender
+        if: steps.select.outputs.studio != 'complete'
+        env:
+          STUDIO: ${{ steps.select.outputs.studio }}
+          MODEL_NAME: qwen2.5-coder:7b
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "Attempt $attempt of 3 for $STUDIO" >> "$GITHUB_STEP_SUMMARY"
+            rm -rf "game/contenders/$STUDIO"
+            db="$RUNNER_TEMP/jarvis-$STUDIO-$attempt.sqlite3"
+            python orchestration/swarm_coordinator.py --db "$db" seed --studio "$STUDIO"
+            python orchestration/ai_worker.py \
+              --db "$db" \
+              --workspace game/contenders \
+              --ollama-url http://127.0.0.1:11434 \
+              --model "$MODEL_NAME" \
+              --timeout 900 \
+              --max-tasks 1
+            if python scripts/validate_contender.py --studio "$STUDIO" && node --check "game/contenders/$STUDIO/src/main.js"; then
+              echo "Validated $STUDIO on attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Attempt $attempt failed static validation; retrying." >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "All three attempts failed validation for $STUDIO." >&2
+          exit 1
+
+      - name: Run repository tests
+        if: steps.select.outputs.studio != 'complete'
+        run: |
+          set -euo pipefail
+          python -m compileall -q orchestration scripts tests
+          python -m unittest discover -s tests -v
+
+      - name: Update status and commit verified contender
+        if: steps.select.outputs.studio != 'complete'
+        env:
+          STUDIO: ${{ steps.select.outputs.studio }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/autonomous_cycle.py write-status
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "game/contenders/$STUDIO" STATUS.txt
+          if git diff --cached --quiet; then
+            echo "No verified contender changes to commit." >&2
+            exit 1
+          fi
+          git commit -m "Autonomous cycle: generate and validate $STUDIO contender"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          {
+            echo "## Verified autonomous cycle"
+            echo "- Studio: $STUDIO"
+            echo "- Required package and static validation: passed"
+            echo "- JavaScript syntax check: passed"
+            echo "- Repository Python tests: passed"
+            echo "- Browser execution, simulation, and human playtesting: not performed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report completed first round without claiming project completion
+        if: steps.select.outputs.studio == 'complete'
+        run: |
+          echo "All ten first-round contender packages already pass static validation." >> "$GITHUB_STEP_SUMMARY"
+          echo "Browser playtesting, peer review, revisions, and final judging are not implemented by this workflow." >> "$GITHUB_STEP_SUMMARY"

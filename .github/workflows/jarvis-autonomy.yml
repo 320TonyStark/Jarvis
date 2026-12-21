@@ -108,7 +108,7 @@ jobs:
             git commit -m "Status: working on ${STUDIO} repair attempt ${attempt}" || true
             git push origin "HEAD:$GITHUB_REF_NAME" || true
             echo "Repair attempt $attempt of 5 — $STUDIO" >> "$GITHUB_STEP_SUMMARY"
-            rm -rf "game/contenders/$STUDIO"
+            mkdir -p "game/contenders/$STUDIO"
             db="$RUNNER_TEMP/jarvis-$STUDIO-$attempt.sqlite3"
             seed_output=$(python orchestration/swarm_coordinator.py --db "$db" seed --studio "$STUDIO" --repair-feedback "$feedback" 2>&1)
             seed_rc=$?
@@ -140,8 +140,18 @@ jobs:
               echo "PASS: package and JavaScript syntax checks passed on repair attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            feedback=$(printf "Attempt %s failed.\nWorker exit: %s\nWorker output:\n%s\nValidation exit: %s\nValidation output:\n%s\nSyntax exit: %s\nSyntax output:\n%s\n" \
-              "$attempt" "$worker_rc" "$worker_output" "$validation_rc" "$validation_output" "$syntax_rc" "$syntax_output" | tail -c 12000)
+            feedback=$( {
+              printf "Attempt %s failed.\\nWorker exit: %s\\nWorker output:\\n%s\\nValidation exit: %s\\nValidation output:\\n%s\\nSyntax exit: %s\\nSyntax output:\\n%s\\n" \\
+                "$attempt" "$worker_rc" "$worker_output" "$validation_rc" "$validation_output" "$syntax_rc" "$syntax_output"
+              if [ -d "game/contenders/$STUDIO" ]; then
+                echo "Previous attempt files (use these as the starting point; preserve working features):"
+                while IFS= read -r -d '' file; do
+                  echo "--- ${file#game/contenders/$STUDIO/} ---"
+                  cat "$file"
+                  echo
+                done < <(find "game/contenders/$STUDIO" -type f -print0 | sort -z)
+              fi
+            } | tail -c 12000)
             echo "Jarvis found a failure and will send its diagnostics to the AI worker for a targeted correction." >> "$GITHUB_STEP_SUMMARY"
           done
           echo "Five diagnose-and-repair attempts did not pass. Last diagnostics:" >&2

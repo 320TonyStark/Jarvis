@@ -16,3 +16,8 @@ This update reduces repeated setup work without changing the model or weakening 
 - Existing validation, browser smoke tests, repair attempts, and Python tests remain in place.
 - This is an infrastructure/startup and model-reuse optimization. It does not claim a measured FPS improvement or a guaranteed wall-clock speedup. GitHub cache hits and runner hardware vary.
 - No fixed 60 FPS claim is made for generated games; that requires testing on declared hardware with a real game benchmark.
+
+
+## Reproducible local benchmark
+
+Run `python -m scripts.benchmark_runtime` from the repository root to record Python import startup, SQLite queue round-trip latency, shared-memory retrieval latency, host CPU/RAM, and Python process peak RSS. For optional local model cold/warm inference and sampled Ollama RSS, run `python -m scripts.benchmark_runtime --include-model --model qwen2.5:1.5b`. Model benchmarking is restricted to loopback Ollama URLs and uses a one-minute keep-alive by default. Save the JSON output before and after any performance change; compare results on the same device and settings. Run this on the target Chromebook to produce Chromebook evidence. CI runner numbers are not Chromebook benchmarks.

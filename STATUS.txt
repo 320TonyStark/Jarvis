@@ -1,19 +1,20 @@
 JARVIS — LIVE STATUS
 ====================
 
-LAST UPDATED: 2026-12-21 01:11:11 UTC
-CURRENT ACTIVITY: Creating the game
+LAST UPDATED: 2026-12-21 01:18:25 UTC
+CURRENT ACTIVITY: Getting ready
 STUDIO: Gameplay
-ATTEMPT: 1 of 5
 
-The studio is asking its AI model to create the game idea, instructions, and playable files.
+Jarvis is preparing the next studio's work.
+
+LATEST UPDATE: The studio has been selected. Jarvis is preparing its AI model before creating the game.
 
 WHAT THIS MEANS: Jarvis is working through one studio at a time. This report updates at important steps; GitHub Actions shows the live step currently running.
 
-WHAT HAS NOT BEEN PROVEN: The browser smoke test only checks that the page opens, is not blank, accepts basic input, and reports no browser errors. It does not prove the game is fun, complete, bug-free, fully simulated, or independently reviewed.
+WHAT HAS NOT BEEN PROVEN: The browser smoke test only checks that the page opens, is not blank, accepts basic input, and reports no browser errors. Peer reviews inspect submitted files but do not prove the game is fun, complete, bug-free, fully simulated, or human-playtested.
 
 COST: The workflow is designed for $0 operation using free GitHub-hosted runners and local model inference. No paid AI API is configured.
 
-TEAM NOTE: The 500 specialist entries are registered job descriptions, not 500 independently running AI agents.
+TEAM NOTE: Each studio cycle activates four specialist identities and one lead as separate model tasks. The other registered identities are not all running simultaneously; this is a bounded, sequential workforce, not 500 parallel agents.
 
 NEXT: A failed contender check triggers a diagnose-and-repair attempt. After a successful studio run, GitHub Actions immediately starts the next studio. Repeated failures are recorded rather than hidden.

@@ -12,7 +12,7 @@ Improve Jarvis reliability and complete V1.2 acceptance. The active work order i
 
 CURRENT MAIN BRANCH
 - Default branch: main.
-- Current baseline at this status update: 1210d474cb50ff32a0fd1df6eee39f72fce28534.
+- Current baseline at this status update: 2ba57bc0c4139b0f30199f60f66461b3a9f70c89.
 - The secure single-host control API and coordinated local production pipeline from PR #49 are merged.
 - Worker context defaults and explicit context overrides from PR #80 are merged.
 - Strict JSON parsing for the MCP server and HTTP API from PR #81 is merged.
@@ -22,12 +22,12 @@ CURRENT MAIN BRANCH
 - The browser beta and Linux desktop distribution paths exist, but they are distinct products with different capabilities.
 
 VERIFIED AUTOMATED CHECKS
-On main commit 1210d474cb50ff32a0fd1df6eee39f72fce28534:
+On the pre-reliability-fix main commit 1210d474cb50ff32a0fd1df6eee39f72fce28534:
 - Python test workflow passed: https://github.com/320TonyStark/Jarvis/actions/runs/50901950714
 - Project foundation validation passed: https://github.com/320TonyStark/Jarvis/actions/runs/50901950451
 - Debian and AppImage installer build workflow passed: https://github.com/320TonyStark/Jarvis/actions/runs/50901950445
 
-PR #86 and PR #87 also passed the Python 3.10/3.11/3.12 matrix, foundation validation, Debian build, and AppImage build. The separate Cloudflare `Workers Builds: jarvis` check failed on both PRs and on current main; these changes do not modify Cloudflare Worker source. GitHub-hosted checks do not establish a clean-machine installation, a successful Chromebook install, real-model V1.2 acceptance, or long-session stability.
+Current main commit 2ba57bc0c4139b0f30199f60f66461b3a9f70c89 passed Python tests, repository validation, Debian build, and AppImage build: [Python tests 50907433102](https://github.com/320TonyStark/Jarvis/actions/runs/50907433102), [validation 50907433137](https://github.com/320TonyStark/Jarvis/actions/runs/50907433137), [installers 50907433026](https://github.com/320TonyStark/Jarvis/actions/runs/50907433026). PR #86 and PR #87 also passed the Python 3.10/3.11/3.12 matrix, foundation validation, Debian build, and AppImage build. The separate Cloudflare `Workers Builds: jarvis` check was red on those PR previews; it is not part of the Python/installer workflows and the PRs do not modify Cloudflare Worker source. GitHub-hosted checks do not establish a clean-machine installation, a successful Chromebook install, real-model V1.2 acceptance, or long-session stability.
 
 EXTERMINATOR BUG HUNT
 Three isolated audit issues are open:
@@ -36,7 +36,7 @@ Three isolated audit issues are open:
 - #84 Regression Hunter — tests, integration, and compatibility.
 They are currently unassigned; no Exterminator agent session is confirmed as running. PRs must remain isolated, evidence-backed, tested, and reviewed before merge.
 
-A worker cancellation race is under investigation: the current worker checks its lease before artifact persistence, while cancellation can revoke the lease after that check. The existing test covers cancellation during inference, not cancellation during persistence. This is an open risk, not a confirmed fixed defect.
+The worker cancellation/publication race was fixed in PR #86. `finish_with_action()` now holds a SQLite write transaction while it validates the lease, publishes bounded artifacts, and commits task completion. Cancellation and lease reclamation serialize against this boundary. A regression test requests cancellation during artifact publication and verifies that the task cannot become cancelled after the artifacts are published.
 
 V1.2 RELEASE AND ACCEPTANCE
 - V1.2 implementation and release documentation are merged on main.

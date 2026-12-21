@@ -28,7 +28,10 @@ class AgentWorkforceTests(unittest.TestCase):
         lead, specialists = studio_roster(self.registry, "art")
         self.assertEqual(len(specialists), 4)
         self.assertEqual(lead["tier"], "lead")
-        task_ids = enqueue_specialist_tasks(self.queue, self.registry, "art")
+        folder = self.root / "art"
+        folder.mkdir(parents=True)
+        (folder / "CONCEPT.md").write_text("A fresh game concept.", encoding="utf-8")
+        task_ids = enqueue_specialist_tasks(self.queue, self.registry, "art", self.root)
         self.assertEqual(len(task_ids), 4)
         tasks = self.queue.list_tasks()
         self.assertEqual({t["payload"]["agent_id"] for t in tasks},
@@ -92,7 +95,12 @@ class AgentWorkforceTests(unittest.TestCase):
                 return json.dumps({"summary": "Completed assigned specialist work.", "files": files})
 
         db = str(self.root / "studio.sqlite3")
-        workspace = str(self.root / "contenders")
+        workspace_path = self.root / "contenders"
+        art_folder = workspace_path / "art"
+        art_folder.mkdir(parents=True)
+        (art_folder / "CONCEPT.md").write_text("Independent concept.", encoding="utf-8")
+        (art_folder / "DESIGN.md").write_text("Playable design.", encoding="utf-8")
+        workspace = str(workspace_path)
         with patch("scripts.run_studio_team.OllamaBackend", return_value=FakeBackend()):
             self.assertEqual(run_studio("art", db, workspace, "http://local", "fake", 10), 0)
         folder = self.root / "contenders" / "art"

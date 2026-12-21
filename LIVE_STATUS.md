@@ -1,52 +1,62 @@
 # Jarvis — Live Project Status
 
-**Priority:** Finish Jarvis's own infrastructure. Game generation is paused.
+**Priority:** Finish Jarvis infrastructure. Game creation and game-contender automation remain paused.
 
-## Implemented
+## Implemented on main
 
-- SQLite queue with atomic claims, expiring leases, renewal, bounded retries, and deduplication.
-- Append-only task lifecycle audit history.
-- Explicit cancellation for queued and leased tasks, including lease revocation.
-- A post-inference lease check that discards generated output if the task was cancelled.
-- Migration of older SQLite queue databases to support cancellation.
-- Direct task lookup for status, result, and error retrieval.
-- Local Ollama-backed worker with structured-output validation.
+- SQLite queue with leases, bounded retries, deduplication, cancellation, audit history, and task lookup.
+- Local Ollama worker with structured response validation and bounded artifact persistence.
 - 10 studios and 500 registered role definitions.
-- Specialist task orchestration, lead synthesis, peer-review scheduling, and workforce snapshots.
-- Dependency-free local MCP stdio bridge with `submit_task`, `list_tasks`, and `get_task`.
-- MCP tests, including a fake-worker end-to-end queue-to-artifact test.
-- GitHub Actions validation, Python tests, and Jarvis-only structural validation.
+- Specialist scheduling, studio-lead synthesis, peer-review scheduling, revision scripts, and workforce snapshots.
+- Local stdio MCP bridge, default-deny worker policy, health checks, and timeout/restart recovery tests.
+- GitHub Actions validation and Python test matrix.
 
-## MCP bridge
+## Current development: PR #49
 
-PR [#42](https://github.com/320TonyStark/Jarvis/pull/42) is merged to `main` as `f94d3aad61ae99e1cb9003859f2b97c0d7335677`. Start it with:
+[Add authenticated single-host remote control API](https://github.com/320TonyStark/Jarvis/pull/49)
+
+This branch now contains:
+
+- A bearer-authenticated HTTP API for task submission, idempotency, bounded listing, status/result retrieval, cancellation, and health snapshots.
+- Loopback-only default binding, 32+ character token requirement, 40 KiB request cap, and payload-free task status responses.
+- A unified production runner connecting all ten studio workforces, cross-studio reviews, evidence-based revision, QA gates, and provisional judging.
+- An incremental JSON report recording stage order, durations, pass/fail outcomes, and honest evidence limits.
+- Tests for API security/behavior and pipeline stage ordering/failure stops.
+
+## How to run the production pipeline
+
+After all ten contender packages pass static validation and Ollama, Node, and Chromium dependencies are ready:
 
 ```bash
-python -m orchestration.mcp_server --db orchestration/local_tasks.sqlite3
+python -m scripts.run_production_pipeline \
+  --db artifacts/production-run-001.sqlite3 \
+  --workspace game/contenders \
+  --model qwen2.5-coder:7b
 ```
 
-The MCP process and a separately running worker must use the same database path. It exposes queue submission and retrieval only; it does not execute commands or provide GitHub access. The test suite includes a fake-worker integration test that submits through MCP, processes a task, and retrieves its result and artifact.
+Use a new, empty database for each run. Full instructions: [PRODUCTION_PIPELINE.md](PRODUCTION_PIPELINE.md).
 
-This is a local stdio integration only. It does not provide remote network access, cloud persistence, an always-on worker, or an automatic connection to this ChatGPT session. The PR's Python 3.10, 3.11, and 3.12 tests plus project validation passed before merge; post-merge checks were queued at the time of this update.
+## Remaining work
 
-## Not yet complete
+1. Review PR #49 and confirm all latest GitHub Actions checks pass before merging.
+2. Run the pipeline end to end with the real local Ollama model and available browser test environment.
+3. Record actual task counts, model failures/retries, stage durations, artifact validation, browser results, simulation results, and any blocked studios.
+4. Decide whether the single-host $0 model is acceptable or whether a separately approved cloud provider is required.
 
-- Verify the real local Ollama worker and clean-install instructions end to end.
-- Durable shared task state across cloud workflow runs and restart recovery.
-- Always-on coordinator/worker hosting under the $0 constraint.
-- Runtime permission and approval enforcement.
-- Dead-letter handling, monitoring, and health checks.
-- Integration tests against the actual runtime and interruption recovery.
-- Authenticated remote MCP, if a remote deployment is selected.
+## Important boundaries
 
-## Automation state
+The API is a single-host control interface, not distributed cloud persistence.
+Its built-in HTTP server must not be exposed directly to the public internet;
+remote access requires TLS termination and a firewall. No cloud provider has
+been provisioned, no deployment has occurred, and no paid service or billing
+change is authorized.
 
-The previous game-generation workflow has been changed to manual-only. It no longer starts from normal pushes. The replacement workflow validates Jarvis infrastructure only.
-
-## Cost and hosting boundary
-
-No paid API or paid hosting has been intentionally configured. GitHub-hosted runners are temporary and have finite free quotas. A passing CI run is not proof of a permanently running cloud service. The Cloudflare check on PR #42 reported a failed build with deployment state "Not deployed"; deployment status after merge still needs independent verification.
+The production pipeline uses local Ollama and runs sequentially. AI peer review
+is not human playtesting. Automated browser/input tests do not certify target
+hardware performance or prove long-session stability.
 
 ## Completion standard
 
-Jarvis is not complete until its MCP interface, worker lifecycle, persistence, security controls, monitoring, recovery, and $0 deployment model have been tested end to end. No overall completion percentage is claimed.
+Jarvis is not complete until the control interface, coordinated studio
+production, QA/revision gates, recovery behavior, and real-model end-to-end
+trial have passed and the $0 hosting limitations are accepted.

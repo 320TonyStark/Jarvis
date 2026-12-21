@@ -25,7 +25,7 @@ try:
     from intelligence.router import build_router
     from intelligence.content_policy import classify_content, enforce_runtime_profile
     from intelligence.multimodal_policy import inspect_embedded_media
-from intelligence.memory import retrieve_project_memory
+    from intelligence.memory import retrieve_project_memory
 except ImportError:
     # Direct script execution sets sys.path to orchestration/, not the repository root.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

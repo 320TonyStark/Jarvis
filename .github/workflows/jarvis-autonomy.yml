@@ -10,6 +10,7 @@ on:
       - ".github/workflows/jarvis-autonomy.yml"
       - "scripts/validate_contender.py"
       - "scripts/autonomous_cycle.py"
+      - "scripts/live_status.py"
       - "orchestration/ai_worker.py"
 
 permissions:
@@ -21,7 +22,7 @@ concurrency:
 
 jobs:
   one-studio-cycle:
-    name: Generate and validate one independent studio
+    name: Jarvis is creating and checking one studio game
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -45,14 +46,14 @@ jobs:
           echo "studio=$studio" >> "$GITHUB_OUTPUT"
           echo "Selected studio: $studio" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Record the selected work in STATUS.txt before inference
+      - name: Tell you in plain English what Jarvis is starting
         if: steps.select.outputs.studio != 'complete'
         env:
           STUDIO: ${{ steps.select.outputs.studio }}
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/autonomous_cycle.py write-status
+          python scripts/live_status.py --stage preparing --studio "$STUDIO" --note "The studio has been selected. Jarvis is preparing its AI model before creating the game."
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add STATUS.txt
@@ -60,6 +61,17 @@ jobs:
             git commit -m "Status: starting autonomous ${STUDIO} cycle"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
+
+      - name: Explain AI model setup in the live status
+        if: steps.select.outputs.studio != 'complete'
+        env:
+          STUDIO: ${{ steps.select.outputs.studio }}
+        run: |
+          set -euo pipefail
+          python scripts/live_status.py --stage installing_ai --studio "$STUDIO"
+          git add STATUS.txt
+          git commit -m "Status: setting up free local AI model" || true
+          git push origin "HEAD:$GITHUB_REF_NAME"
 
       - name: Install local inference runtime
         if: steps.select.outputs.studio != 'complete'
@@ -86,6 +98,11 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
+            if [ "$attempt" -eq 1 ]; then
+              python scripts/live_status.py --stage generating --studio "$STUDIO" --attempt "$attempt"
+            else
+              python scripts/live_status.py --stage retrying --studio "$STUDIO" --attempt "$attempt"
+            fi
             echo "Attempt $attempt of 3 for $STUDIO" >> "$GITHUB_STEP_SUMMARY"
             rm -rf "game/contenders/$STUDIO"
             db="$RUNNER_TEMP/jarvis-$STUDIO-$attempt.sqlite3"
@@ -106,10 +123,24 @@ jobs:
           echo "All three attempts failed validation for $STUDIO." >&2
           exit 1
 
+      - name: Tell you Jarvis is checking the game files
+        if: steps.select.outputs.studio != 'complete'
+        env:
+          STUDIO: ${{ steps.select.outputs.studio }}
+        run: |
+          python scripts/live_status.py --stage checking_files --studio "$STUDIO"
+          git add STATUS.txt
+          git commit -m "Status: checking the new game files" || true
+          git push origin "HEAD:$GITHUB_REF_NAME"
+
       - name: Run repository tests
         if: steps.select.outputs.studio != 'complete'
         run: |
           set -euo pipefail
+          python scripts/live_status.py --stage testing_factory --studio "${{ steps.select.outputs.studio }}"
+          git add STATUS.txt
+          git commit -m "Status: checking the Jarvis workshop" || true
+          git push origin "HEAD:$GITHUB_REF_NAME"
           python -m compileall -q orchestration scripts tests
           python -m unittest discover -s tests -v
 
@@ -131,7 +162,8 @@ jobs:
           git commit -m "Autonomous cycle: generate and validate $STUDIO contender"
           git push origin "HEAD:$GITHUB_REF_NAME"
           {
-            echo "## Verified autonomous cycle"
+            echo "## Studio attempt finished"
+            echo "The studio package passed the checks that actually ran."
             echo "- Studio: $STUDIO"
             echo "- Required package and static validation: passed"
             echo "- JavaScript syntax check: passed"
@@ -144,3 +176,13 @@ jobs:
         run: |
           echo "All ten first-round contender packages already pass static validation." >> "$GITHUB_STEP_SUMMARY"
           echo "Browser playtesting, peer review, revisions, and final judging are not implemented by this workflow." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Explain if this attempt could not finish
+        if: failure() && steps.select.outputs.studio != 'complete'
+        env:
+          STUDIO: ${{ steps.select.outputs.studio }}
+        run: |
+          python scripts/live_status.py --stage failed --studio "$STUDIO" --note "This attempt stopped before completion. Open the workflow steps to see what needs fixing."
+          git add STATUS.txt
+          git commit -m "Status: studio attempt needs attention" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" || true

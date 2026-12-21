@@ -3,7 +3,7 @@
 #include "EpicGameCharacter.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
-#include "UObject/ConstructorHelpers.h"
+
 
 AEpicGameMode::AEpicGameMode()
 {
@@ -14,16 +14,16 @@ void AEpicGameMode::StartPlay()
 {
     Super::StartPlay();
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(
-        TEXT("/Engine/BasicShapes/Cube.Cube"));
+    UStaticMesh* CubeMesh = LoadObject<UStaticMesh>(
+        nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 
-    if (!CubeMesh.Succeeded() || !GetWorld())
+    if (!CubeMesh || !GetWorld())
     {
         UE_LOG(LogTemp, Error, TEXT("Jarvis test environment could not load the engine cube mesh."));
         return;
     }
 
-    const auto SpawnBlock = [this, &CubeMesh](const FVector& Location, const FVector& Scale)
+    const auto SpawnBlock = [this, CubeMesh](const FVector& Location, const FVector& Scale)
     {
         FActorSpawnParameters SpawnParameters;
         SpawnParameters.SpawnCollisionHandlingOverride =
@@ -34,7 +34,7 @@ void AEpicGameMode::StartPlay()
 
         if (Block)
         {
-            Block->GetStaticMeshComponent()->SetStaticMesh(CubeMesh.Object);
+            Block->GetStaticMeshComponent()->SetStaticMesh(CubeMesh);
             Block->SetActorScale3D(Scale);
         }
     };

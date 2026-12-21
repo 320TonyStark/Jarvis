@@ -13,6 +13,8 @@ assert.ok(html.includes('name="viewport"'), "responsive viewport is configured")
 assert.ok(html.includes('rel="manifest"'), "PWA manifest is linked");
 assert.ok(html.includes("beforeinstallprompt"), "Chrome install prompt is wired");
 assert.ok(html.includes("navigator.gpu"), "WebGPU capability is checked");
+assert.ok(html.includes("await engine.resetChat()"), "each generation starts from a clean WebLLM chat/KV state");
+assert.ok(html.includes("history.slice(-6)"), "only recent conversation turns are replayed after resetting engine state");
 assert.ok(html.includes("@mlc-ai/web-llm@0.2.89"), "WebLLM runtime is pinned to a known release");
 assert.ok(html.includes("About Jarvis"), "product overview tab is present");
 assert.ok(html.includes("data-prompt"), "guided demo prompts are present");

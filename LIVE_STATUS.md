@@ -7,7 +7,9 @@
 - SQLite queue with atomic claims, expiring leases, renewal, bounded retries, and deduplication.
 - Append-only task lifecycle audit history.
 - Explicit cancellation for queued and leased tasks, including lease revocation.
+- A post-inference lease check that discards generated output if the task was cancelled.
 - Migration of older SQLite queue databases to support cancellation.
+- Direct task lookup for status, result, and error retrieval.
 - Local Ollama-backed worker with structured-output validation.
 - 10 studios and 500 registered role definitions.
 - Specialist task orchestration, lead synthesis, peer-review scheduling, and workforce snapshots.
@@ -16,7 +18,7 @@
 
 ## MCP bridge
 
-The user's local stdio bridge exposes `submit_task`, `list_tasks`, and `get_task` over the shared SQLite queue. It is not yet present on the GitHub default branch, so it has not been integrated or verified here. A local stdio server is not automatically connected to this ChatGPT session.
+The user's local stdio bridge exposes `submit_task`, `list_tasks`, and `get_task` over the shared SQLite queue. The queue now has the `get_task()` method required for result retrieval. The MCP server file and its tests are not yet on the GitHub default branch, so the bridge has not been integrated or verified here. A local stdio server is not automatically connected to this ChatGPT session.
 
 ## Not yet complete
 

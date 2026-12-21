@@ -61,6 +61,13 @@ UNSAFE_CONTENT = re.compile(
 )
 STUDIO_IDS = {"direction", "engineering", "worldbuilding", "art", "gameplay",
               "ai", "audio", "economy", "qa", "performance"}
+# Default read-only context grounds model tasks without per-submission configuration.
+DEFAULT_PROJECT_CONTEXT_FILES = (
+    "README.md",
+    "ENGINE_DECISION.md",
+    "GAME_FACTORY_PLAN.md",
+    "orchestration/agent_workforce.py",
+)
 
 
 def load_project_context(
@@ -117,6 +124,10 @@ def load_project_context(
 def make_task_input(task: dict[str, Any], project_root: str | Path = ".") -> str:
     payload = dict(task["payload"])
     context_files = payload.pop("context_files", None)
+    # An omitted field uses safe project defaults; an explicit list, including
+    # [], remains an override for specialized or minimal tasks.
+    if context_files is None:
+        context_files = list(DEFAULT_PROJECT_CONTEXT_FILES)
     project_context = load_project_context(context_files, project_root)
     # Preserve the full roster in the queue for audit, but keep the prompt focused.
     payload.pop("registered_team_identity_ids", None)

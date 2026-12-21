@@ -148,7 +148,7 @@ class OllamaHttpIntegrationTests(unittest.TestCase):
             backend.generate("test prompt")
 
     def test_backend_rejects_empty_message_content(self):
-        FakeOllamaHandler.response_payload = {"message": {"content": "  \\n"}}
+        FakeOllamaHandler.response_payload = {"message": {"content": "   "}}
         backend = OllamaBackend(self.base_url, "fake-test-model", timeout=5)
 
         with self.assertRaisesRegex(RuntimeError, "empty response"):

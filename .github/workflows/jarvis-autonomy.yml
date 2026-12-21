@@ -230,11 +230,14 @@ jobs:
           echo "- Per-agent activity record: saved" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save browser screenshot for review
-        if: always() && steps.select.outputs.studio != 'complete'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-${{ steps.select.outputs.studio }}-browser-smoke-test
-          path: artifacts/browser-playtests/*.png
+          path: |
+            artifacts/browser-playtests/*.png
+            artifacts/browser-playtests/revision-round/*.png
+            artifacts/gameplay-simulations/*.png
           if-no-files-found: ignore
           retention-days: 7
       - name: Run repository tests

@@ -147,7 +147,7 @@ class MCPServerTests(unittest.TestCase):
 
 
     def test_stdio_rejects_non_finite_json_numbers_without_queueing_tasks(self):
-        incoming = "\\n".join([
+        incoming = "\n".join([
             '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"submit_task","arguments":{"title":"NaN payload","payload":{"value":NaN}}}}',
             '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"submit_task","arguments":{"title":"Overflow payload","payload":{"value":1e999}}}}',
             "",

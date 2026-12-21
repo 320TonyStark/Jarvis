@@ -1,6 +1,7 @@
 #include "EpicGameMode.h"
 
 #include "EpicGameCharacter.h"
+#include "PrototypeInteractableActor.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 
@@ -46,4 +47,13 @@ void AEpicGameMode::StartPlay()
     SpawnBlock(FVector(-700.0f, 0.0f, 100.0f), FVector(2.0f, 2.0f, 2.0f));
     SpawnBlock(FVector(0.0f, 700.0f, 100.0f), FVector(2.0f, 2.0f, 2.0f));
     SpawnBlock(FVector(0.0f, -700.0f, 100.0f), FVector(2.0f, 2.0f, 2.0f));
+
+    FActorSpawnParameters ObjectiveSpawnParameters;
+    ObjectiveSpawnParameters.SpawnCollisionHandlingOverride =
+        ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    GetWorld()->SpawnActor<APrototypeInteractableActor>(
+        APrototypeInteractableActor::StaticClass(),
+        FVector(400.0f, 0.0f, 64.0f),
+        FRotator::ZeroRotator,
+        ObjectiveSpawnParameters);
 }

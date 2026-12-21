@@ -5,6 +5,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Engine/World.h"
+#include "PrototypeInteractableActor.h"
 
 AEpicGameCharacter::AEpicGameCharacter()
 {
@@ -49,6 +51,7 @@ void AEpicGameCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &AEpicGameCharacter::LookUp);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+    PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &AEpicGameCharacter::Interact);
 }
 
 void AEpicGameCharacter::MoveForward(float Value)
@@ -81,4 +84,30 @@ void AEpicGameCharacter::Turn(float Value)
 void AEpicGameCharacter::LookUp(float Value)
 {
     AddControllerPitchInput(Value);
+}
+
+
+void AEpicGameCharacter::Interact()
+{
+    if (!GetWorld() || !FirstPersonCamera)
+    {
+        return;
+    }
+
+    const FVector TraceStart = FirstPersonCamera->GetComponentLocation();
+    const FVector TraceEnd = TraceStart + FirstPersonCamera->GetForwardVector() * 500.0f;
+
+    FCollisionQueryParams QueryParams;
+    QueryParams.AddIgnoredActor(this);
+
+    FHitResult Hit;
+    if (GetWorld()->LineTraceSingleByChannel(
+        Hit, TraceStart, TraceEnd, ECC_Visibility, QueryParams))
+    {
+        if (APrototypeInteractableActor* Interactable =
+            Cast<APrototypeInteractableActor>(Hit.GetActor()))
+        {
+            Interactable->Interact();
+        }
+    }
 }

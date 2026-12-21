@@ -12,7 +12,7 @@ This is the first real engine-specific source scaffold in the repository. It is 
 - C++ first-person character with capsule collision and a camera attached at eye height.
 - WASD movement, mouse-look, and Space jump using project input configuration.
 - A simple runtime test floor and four landmark blocks using Unreal's built-in cube mesh.
-- A GameMode that spawns the first-person character.
+- A GameMode that spawns the first-person character and a simple test objective.\n- An E-key interaction trace: look at the test console within roughly five metres and press E to activate it. The console disappears and displays an objective-complete message.
 
 ## Controls
 
@@ -20,7 +20,7 @@ This is the first real engine-specific source scaffold in the repository. It is 
 |---|---|
 | W / A / S / D | Move |
 | Mouse | Look |
-| Space | Jump |
+| Space | Jump |\n| E | Interact with the test console you are looking at |
 
 ## Open and build
 
@@ -38,6 +38,6 @@ The repository can validate the project descriptor, expected source files, and c
 ## Next vertical-slice tasks
 
 1. Add a dedicated authored test map and lighting pass.
-2. Add an interactable object and a complete, repeatable gameplay interaction.
+2. Replace the temporary test console with the first designed gameplay activity.
 3. Add automated in-engine functional tests and a documented manual test checklist.
 4. Establish the minimum reference hardware and profile before performance optimization.

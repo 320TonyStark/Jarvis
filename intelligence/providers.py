@@ -6,6 +6,9 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+MAX_PROVIDER_RESPONSE_BYTES = 8_000_000
+
+
 class ProviderError(RuntimeError):
     """A local model provider could not complete a request."""
 
@@ -35,7 +38,11 @@ def _post_json(url: str, body: bytes, timeout: int, extract: Any, label: str) ->
                       method="POST")
     try:
         with urlopen(request, timeout=timeout) as response:
-            raw = response.read(8_000_000)
+            raw = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+            if len(raw) > MAX_PROVIDER_RESPONSE_BYTES:
+                raise ProviderError(
+                    f"{label} response exceeded {MAX_PROVIDER_RESPONSE_BYTES} bytes"
+                )
     except HTTPError as exc:
         detail = exc.read(500).decode("utf-8", errors="replace")
         raise ProviderError(f"{label} HTTP {exc.code}: {detail}") from exc

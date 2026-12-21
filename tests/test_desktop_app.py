@@ -39,6 +39,13 @@ class DesktopAppTests(unittest.TestCase):
             self.assertIn("Jarvis — Local AI Workshop", body)
             self.assertIn("manifest.webmanifest", body)
 
+    def test_serves_single_file_jarvis_through_local_app_origin(self):
+        with urlopen(self.base + "/Jarvis.html") as response:
+            body = response.read().decode()
+            self.assertEqual(response.status, 200)
+            self.assertIn("Qwen2.5-0.5B-Instruct-q4f16_1-MLC", body)
+            self.assertIn("PRIVATE, IN-BROWSER AI", body)
+
     def test_serves_manifest_and_service_worker(self):
         with urlopen(self.base + "/manifest.webmanifest") as response:
             self.assertIn("standalone", response.read().decode())

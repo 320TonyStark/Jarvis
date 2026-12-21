@@ -81,6 +81,9 @@ class JarvisMCPServer:
                 ),
             })
         if method == "tools/list":
+            params = message.get("params", {})
+            if not isinstance(params, dict):
+                return self._error(request_id, -32602, "tools/list params must be an object")
             return self._response(request_id, {"tools": self._tool_definitions()})
         if method == "tools/call":
             if is_notification:

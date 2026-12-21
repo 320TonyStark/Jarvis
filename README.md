@@ -49,6 +49,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `testing/` — quality gates and verification policy.
 - `benchmarks/` — performance targets and measurement policy.
 - `scripts/validate_project.py` — offline structural validation.
+- `scripts/v1_acceptance.py` — real-model worker and MCP stdio acceptance path.
 - `.github/workflows/validate.yml` — automated repository checks.
 
 ## Getting started — Jarvis V1
@@ -127,7 +128,19 @@ python -m orchestration.mcp_server --db orchestration/local_tasks.sqlite3
 
 Keep the worker and MCP server pointed at the same database. MCP submission queues work; the separate worker performs it. See [orchestration/MCP_SERVER.md](orchestration/MCP_SERVER.md) for details and the security boundary. This is a local stdio integration, not a public network service.
 
-### 6. Run the automated checks
+### 6. Run the real-model V1 acceptance check
+
+With Ollama running and the selected model installed, run:
+
+```bash
+python -m scripts.v1_acceptance
+```
+
+This one-command check creates an isolated temporary database, launches the actual MCP stdio server, verifies initialization and tool discovery, submits a task through MCP, runs the local Ollama-backed worker, retrieves the completed result through MCP, and verifies the required artifact. It reports a pass only when the complete path succeeds. The temporary database and artifact folder are removed afterward.
+
+This is a real local model test, but it is not a human playtest, game-engine build, performance benchmark, or deployment test.
+
+### 7. Run the automated checks
 
 ```bash
 python scripts/validate_project.py

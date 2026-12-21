@@ -25,6 +25,7 @@ python -m unittest discover -s tests -v
 ```bash
 python orchestration/local_queue.py add "Example task" --payload '{"team_id":"art"}'
 python orchestration/local_queue.py claim worker-1
+python orchestration/local_queue.py cancel TASK_ID operator --reason "No longer needed"
 python orchestration/local_queue.py list
 ```
 
@@ -39,6 +40,8 @@ AI worker already maintains a heartbeat while inference is running.
 - A heartbeat can renew a live lease; an expired lease cannot be renewed.
 - Expired leases are returned to the queue on the next claim.
 - A worker whose lease has expired cannot complete or fail the task.
+- Queued or leased tasks can be cancelled; cancellation revokes the active lease and is recorded in event history.
+- Existing queue databases are migrated to support the cancelled terminal state.
 - Retry attempts are bounded by the caller's maximum-attempt setting.
 - Queue state survives process restarts when the same database file is reused.
 - Append-only task events record enqueue, lease, renewal, expiry, retry, failure, and completion transitions.

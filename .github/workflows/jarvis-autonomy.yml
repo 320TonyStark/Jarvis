@@ -183,6 +183,7 @@ jobs:
         env:
           STUDIO: ${{ steps.select.outputs.studio }}
           MODEL_NAME: qwen2.5-coder:7b
+          JARVIS_PUBLISH_WORKFORCE_STATUS: "1"
         shell: bash
         run: |
           set -euo pipefail
@@ -274,6 +275,7 @@ jobs:
         if: steps.select.outputs.studio == 'complete'
         env:
           MODEL_NAME: qwen2.5-coder:7b
+          JARVIS_PUBLISH_WORKFORCE_STATUS: "1"
         shell: bash
         run: |
           set -euo pipefail

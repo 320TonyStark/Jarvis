@@ -1,0 +1,57 @@
+name: Build Jarvis Desktop installer
+
+on:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "orchestration/**"
+      - "packaging/**"
+      - "scripts/build_deb.sh"
+      - ".github/workflows/release-deb.yml"
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build Debian installer
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="\${GITHUB_REF_NAME#v}"
+          else
+            VERSION="0.0.0~ci"
+          fi
+          ./scripts/build_deb.sh "$VERSION"
+      - name: Inspect installer
+        run: |
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+          mkdir -p /tmp/jarvis-package-check
+          dpkg-deb --extract dist/*.deb /tmp/jarvis-package-check
+          test -x /tmp/jarvis-package-check/usr/bin/jarvis-desktop
+          test -f /tmp/jarvis-package-check/usr/lib/jarvis/desktop/server.py
+          test -f /tmp/jarvis-package-check/usr/share/applications/jarvis.desktop
+          python3 -m compileall -q /tmp/jarvis-package-check/usr/lib/jarvis/desktop /tmp/jarvis-package-check/usr/lib/jarvis/orchestration
+      - name: Upload installer for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-desktop-deb
+          path: dist/*.deb
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish installer to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*.deb
+          fail_on_unmatched_files: true

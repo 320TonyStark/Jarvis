@@ -1,0 +1,44 @@
+#!/bin/sh
+set -eu
+APP_DIR=/usr/lib/jarvis
+DATA_HOME="\${XDG_DATA_HOME:-$HOME/.local/share}/jarvis"
+STATE_HOME="\${XDG_STATE_HOME:-$HOME/.local/state}/jarvis"
+URL=http://127.0.0.1:8765
+mkdir -p "$DATA_HOME/workspace" "$STATE_HOME"
+PID_FILE="$STATE_HOME/desktop.pid"
+LOG_FILE="$STATE_HOME/desktop.log"
+if [ -f "$PID_FILE" ]; then
+  OLD_PID=$(cat "$PID_FILE" 2>/dev/null || true)
+  if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+    xdg-open "$URL" >/dev/null 2>&1 &
+    exit 0
+  fi
+  rm -f "$PID_FILE"
+fi
+cd "$APP_DIR"
+nohup /usr/bin/python3 -m desktop.server \
+  --db "$DATA_HOME/tasks.sqlite3" \
+  --workspace "$DATA_HOME/workspace" \
+  >>"$LOG_FILE" 2>&1 </dev/null &
+SERVER_PID=$!
+printf '%s\n' "$SERVER_PID" > "$PID_FILE"
+READY=0
+i=0
+while [ "$i" -lt 20 ]; do
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    break
+  fi
+  if /usr/bin/python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8765/", timeout=1).read(1)' >/dev/null 2>&1; then
+    READY=1
+    break
+  fi
+  i=$((i + 1))
+  sleep 1
+done
+if [ "$READY" -ne 1 ]; then
+  rm -f "$PID_FILE"
+  printf 'Jarvis did not start. Check %s\n' "$LOG_FILE" >&2
+  exit 1
+fi
+xdg-open "$URL" >/dev/null 2>&1 &
+exit 0

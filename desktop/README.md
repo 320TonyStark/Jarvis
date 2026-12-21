@@ -29,3 +29,7 @@ The first load and installation require the local server. The app shell is cache
 - The PWA never sends tasks to a hosted model provider.
 - V1 exposes task submission, task listing, queue health and task status. It does not yet expose arbitrary filesystem access, code execution, agent controls, or artifact browsing.
 - The worker is a separate local process started and supervised by the launcher. Worker health is not yet independently heartbeat-reported in the UI.
+
+## GitHub Release installer
+
+For x86_64 Chromebook Linux, download the Debian installer from the [GitHub Releases page](https://github.com/320TonyStark/Jarvis/releases). Follow [INSTALL.md](INSTALL.md) for installation and first-run setup. See [RELEASES.md](RELEASES.md) for build and publishing details.

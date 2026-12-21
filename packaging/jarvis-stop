@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+STATE_HOME="\${XDG_STATE_HOME:-$HOME/.local/state}/jarvis"
+PID_FILE="$STATE_HOME/desktop.pid"
+if [ ! -f "$PID_FILE" ]; then
+  echo "Jarvis Desktop is not running."
+  exit 0
+fi
+PID=$(cat "$PID_FILE" 2>/dev/null || true)
+if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
+  kill -TERM "$PID"
+  i=0
+  while kill -0 "$PID" 2>/dev/null && [ "$i" -lt 10 ]; do
+    sleep 1
+    i=$((i + 1))
+  done
+  if kill -0 "$PID" 2>/dev/null; then
+    echo "Jarvis is still stopping; check $STATE_HOME/desktop.log"
+    exit 1
+  fi
+fi
+rm -f "$PID_FILE"
+echo "Jarvis Desktop stopped."

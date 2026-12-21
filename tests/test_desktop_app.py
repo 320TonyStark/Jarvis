@@ -39,6 +39,13 @@ class DesktopAppTests(unittest.TestCase):
             self.assertIn("Jarvis — Local AI Workshop", body)
             self.assertIn("manifest.webmanifest", body)
 
+    def test_serves_single_file_jarvis_through_local_app_origin(self):
+        with urlopen(self.base + "/Jarvis.html") as response:
+            body = response.read().decode()
+            self.assertEqual(response.status, 200)
+            self.assertIn("Qwen2.5-0.5B-Instruct-q4f16_1-MLC", body)
+            self.assertIn("PRIVATE, IN-BROWSER AI", body)
+
     def test_serves_manifest_and_service_worker(self):
         with urlopen(self.base + "/manifest.webmanifest") as response:
             self.assertIn("standalone", response.read().decode())
@@ -64,6 +71,59 @@ class DesktopAppTests(unittest.TestCase):
         with urlopen(request) as response:
             self.assertEqual(response.status, 200)
             self.assertIn('"tasks": []', response.read().decode())
+
+    def test_workforce_status_requires_token_and_lists_studios(self):
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(self.base + "/v1/workforce")
+        self.assertEqual(caught.exception.code, 401)
+        request = Request(
+            self.base + "/v1/workforce",
+            headers={"Authorization": "Bearer " + self.token},
+        )
+        with urlopen(request) as response:
+            body = json.loads(response.read().decode())
+        self.assertEqual(len(body["registered_studios"]), 10)
+        self.assertEqual(len(body["studios"]), 10)
+        self.assertTrue(all(item["status"] == "not_started" for item in body["studios"]))
+
+    def test_workforce_seed_queues_selected_studio(self):
+        request = Request(
+            self.base + "/v1/workforce/seed",
+            data=json.dumps({"studio": "engineering"}).encode(),
+            headers={
+                "Authorization": "Bearer " + self.token,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urlopen(request) as response:
+            self.assertEqual(response.status, 202)
+            body = json.loads(response.read().decode())
+        self.assertEqual(body["scheduled_studio_tasks"], 1)
+        self.assertEqual(body["tasks"][0]["studio"], "engineering")
+        status_request = Request(
+            self.base + "/v1/workforce",
+            headers={"Authorization": "Bearer " + self.token},
+        )
+        with urlopen(status_request) as response:
+            status = json.loads(response.read().decode())
+        engineering = next(item for item in status["studios"] if item["studio"] == "engineering")
+        self.assertEqual(engineering["status"], "queued")
+        self.assertEqual(engineering["task_id"], body["tasks"][0]["task_id"])
+
+    def test_workforce_seed_rejects_unknown_studio(self):
+        request = Request(
+            self.base + "/v1/workforce/seed",
+            data=json.dumps({"studio": "unknown"}).encode(),
+            headers={
+                "Authorization": "Bearer " + self.token,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(request)
+        self.assertEqual(caught.exception.code, 400)
 
     def test_chat_requires_bearer_token(self):
         request = Request(

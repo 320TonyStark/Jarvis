@@ -343,17 +343,51 @@ jobs:
           git push origin "HEAD:$GITHUB_REF_NAME"
           echo "All ten contenders were revised and passed package, syntax, and Chromium smoke checks." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Report revision round without claiming project completion
+      - name: Score revised contenders with evidence-labelled AI judging
+        if: steps.select.outputs.studio == 'complete'
+        env:
+          MODEL_NAME: qwen2.5-coder:7b
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/live_status.py --stage judging --note "Jarvis is comparing all ten revised contenders against the shared weighted rubric and marking missing evidence as unknown."
+          git add STATUS.txt
+          git commit -m "Status: starting provisional evidence-based judging"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          python scripts/final_judging.py \
+            --db "$RUNNER_TEMP/jarvis-final-judging.sqlite3" \
+            --workspace game/contenders \
+            --ollama-url http://127.0.0.1:11434 \
+            --model "$MODEL_NAME" \
+            --timeout 900 \
+            --max-attempts 2
+          git add game/contenders
+          git commit -m "Jarvis: save evidence-labelled provisional scorecards"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "Ten evidence-labelled provisional AI scorecards and a weighted comparison were saved." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload revision and simulation evidence
+        if: always() && steps.select.outputs.studio == 'complete'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-revision-and-simulation-evidence
+          path: |
+            artifacts/browser-playtests/revision-round/*.png
+            artifacts/gameplay-simulations/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Report provisional judging without claiming release completion
         if: steps.select.outputs.studio == 'complete'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python scripts/live_status.py --stage revisions_complete --note "All ten revised contenders passed package, JavaScript syntax, and Chromium smoke checks. Final comparative judging and deeper gameplay simulation are still pending."
+          python scripts/live_status.py --stage final_review_complete --note "All ten revised contenders passed package, syntax, browser smoke, and automated input-soak checks. Provisional weighted AI scorecards are saved; human playtesting and target-hardware performance certification remain pending."
           git add STATUS.txt
           git commit -m "Status: all first-round studio packages submitted" || true
           git push origin "HEAD:$GITHUB_REF_NAME"
-          echo "All ten contenders passed the evidence-based revision checks." >> "$GITHUB_STEP_SUMMARY"
-          echo "Final comparative judging, deeper gameplay simulation, and human playtesting are not yet complete." >> "$GITHUB_STEP_SUMMARY"
+          echo "All ten contenders passed the evidence-based revision and automated input-soak checks." >> "$GITHUB_STEP_SUMMARY"
+          echo "Provisional weighted AI scorecards were saved. Human playtesting, deeper game-specific simulation, and target-hardware performance certification are not complete." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Explain if this attempt could not finish
         if: failure() && steps.select.outputs.studio != 'complete'

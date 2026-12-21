@@ -165,6 +165,7 @@ class WorkerTests(unittest.TestCase):
         cancel_attempted = threading.Event()
         cancel_finished = threading.Event()
         cancel_errors = []
+        cancel_threads = []
 
         original_persist = __import__(
             "orchestration.ai_worker", fromlist=["persist_artifact_package"]
@@ -181,12 +182,10 @@ class WorkerTests(unittest.TestCase):
 
         def persistence_with_concurrent_cancel(task, package, target):
             canceller = threading.Thread(target=request_cancel)
+            cancel_threads.append(canceller)
             canceller.start()
             self.assertTrue(cancel_attempted.wait(timeout=2))
-            written = original_persist(task, package, target)
-            canceller.join(timeout=3)
-            self.assertFalse(canceller.is_alive(), "cancellation should unblock after completion commits")
-            return written
+            return original_persist(task, package, target)
 
         class FakeBackend:
             model = "fake-local"
@@ -204,6 +203,9 @@ class WorkerTests(unittest.TestCase):
                 self.queue, FakeBackend(), "worker-atomic", workspace=workspace
             ))
 
+        for canceller in cancel_threads:
+            canceller.join(timeout=3)
+            self.assertFalse(canceller.is_alive(), "cancellation should unblock after completion commits")
         task = self.queue.get_task(task_id)
         self.assertEqual(task["status"], "completed")
         self.assertTrue(cancel_finished.is_set())

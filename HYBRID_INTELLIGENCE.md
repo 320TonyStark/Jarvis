@@ -9,7 +9,7 @@ The worker accepts `--provider auto|local|hybrid|cloud` (or `JARVIS_PROVIDER`):
 - `auto` is the default. Without a cloud key, it stays local. With a key, it enables bounded cloud escalation for advanced prompts.
 - `local` forces local Ollama inference.
 - `hybrid` requires a cloud key; advanced prompts go to cloud, while simple/standard prompts stay local.
-- `cloud` requires a cloud key and routes advanced prompts to cloud. Simpler prompts still use local inference.
+- `cloud` requires a cloud key and routes every prompt to cloud until the request cap is reached; after that, it uses local inference.
 
 Cloud settings are optional environment variables:
 

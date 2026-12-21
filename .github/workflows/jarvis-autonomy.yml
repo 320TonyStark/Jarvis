@@ -317,6 +317,29 @@ jobs:
           git push origin "HEAD:$GITHUB_REF_NAME"
           echo "Ten independent lead-to-lead peer reviews were generated and checked for completion markers." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Apply peer-review feedback and verify all revised contenders
+        if: steps.select.outputs.studio == 'complete'
+        env:
+          MODEL_NAME: qwen2.5-coder:7b
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/live_status.py --stage revising --note "All ten independent reviews are complete. Jarvis is now applying the feedback and rechecking each revised contender."
+          git add STATUS.txt
+          git commit -m "Status: applying peer review revisions"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          python scripts/run_revision_round.py \
+            --db "$RUNNER_TEMP/jarvis-revisions.sqlite3" \
+            --workspace game/contenders \
+            --ollama-url http://127.0.0.1:11434 \
+            --model "$MODEL_NAME" \
+            --timeout 900 \
+            --max-attempts 3
+          git add game/contenders
+          git commit -m "Jarvis: apply evidence-based contender revisions"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "All ten contenders were revised and passed package, syntax, and Chromium smoke checks." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Report completed first round without claiming project completion
         if: steps.select.outputs.studio == 'complete'
         run: |

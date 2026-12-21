@@ -68,6 +68,13 @@ class WorkerRetryRecoveryTests(unittest.TestCase):
         self.assertTrue(process_one(
             self.queue, self.backend, "retry-worker", workspace=self.workspace
         ))
+        # The first task was requeued by its timeout; exhaust its final retry
+        # before enqueueing the new task so FIFO claiming tests true recovery.
+        self.assertTrue(process_one(
+            self.queue, self.backend, "retry-worker", workspace=self.workspace
+        ))
+        self.assertEqual(self.queue.get_task(self.task_id)["status"], "failed")
+
         next_task = self.queue.enqueue(
             "Second task after an inference timeout",
             {"team_id": "performance", "required_deliverables": ["RESULT.md"]},

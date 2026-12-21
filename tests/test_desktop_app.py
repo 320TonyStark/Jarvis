@@ -40,7 +40,7 @@ class DesktopAppTests(unittest.TestCase):
         with urlopen(self.base + "/manifest.webmanifest") as response:
             self.assertIn("standalone", response.read().decode())
         with urlopen(self.base + "/sw.js") as response:
-            self.assertIn("serviceWorker", response.read().decode())
+            self.assertIn('addEventListener("install"', response.read().decode())
 
     def test_api_requires_bearer_token(self):
         with self.assertRaises(HTTPError) as caught:

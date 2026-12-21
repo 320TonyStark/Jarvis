@@ -1,0 +1,12 @@
+JARVIS STATUS
+==============
+
+WORKING ON: Activating the free autonomous studio-generation workflow.
+ROUND 1: 0/10 contender packages pass static validation on this branch.
+NEXT: Once activated, generate and validate the ten independent studio contenders one at a time.
+
+COST: $0-only policy. Public GitHub-hosted standard runners and local runner inference only; no paid API or paid service is configured.
+
+HONEST STATUS: The 500 specialist identities are registered role definitions, not 500 active agents. Static validation is not browser execution, simulation, playtesting, peer review, revision, or final judging.
+
+AUTONOMY: The scheduled workflow runs one bounded studio cycle every six hours. Scheduled runs require the workflow to be present on the repository default branch.

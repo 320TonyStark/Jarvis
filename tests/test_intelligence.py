@@ -1,74 +1,57 @@
 import json
+import os
 import unittest
 from unittest.mock import patch
-
 from intelligence.master_brain import MasterBrain, PlanningError
-from intelligence.router import IntelligenceRouter
-
+from intelligence.router import IntelligenceRouter, build_router
+from intelligence.providers import OllamaProvider
 
 class Fake:
-    def __init__(self, value="local result", error=None):
-        self.value, self.error, self.calls = value, error, 0
+    def __init__(self, value="local result"):
+        self.value, self.calls = value, 0
     def generate(self, prompt):
         self.calls += 1
-        if self.error:
-            raise self.error
         return self.value
 
-
 class IntelligenceTests(unittest.TestCase):
-    def test_simple_task_stays_local(self):
-        local, cloud = Fake(), Fake("cloud")
-        router = IntelligenceRouter(local, cloud, 3)
-        self.assertEqual(router.generate("Write a short project description"), "local result")
-        self.assertEqual((local.calls, cloud.calls), (1, 0))
-        self.assertEqual(router.last_route, "local")
-
-    def test_advanced_task_routes_to_cloud(self):
-        local, cloud = Fake(), Fake("cloud result")
-        router = IntelligenceRouter(local, cloud, 1)
-        self.assertEqual(router.generate("Design the architecture and integrate multiple files"), "cloud result")
-        self.assertEqual((local.calls, cloud.calls), (0, 1))
-        self.assertEqual(router.last_route, "cloud")
-
-    def test_cloud_request_cap_is_enforced(self):
-        local, cloud = Fake(), Fake("cloud result")
-        router = IntelligenceRouter(local, cloud, 1)
-        prompt = "Refactor architecture and debug cross-module integration"
-        router.generate(prompt)
-        router.generate(prompt)
-        self.assertEqual(cloud.calls, 1)
+    def test_all_tasks_use_local_provider_even_when_complex(self):
+        local = Fake()
+        router = IntelligenceRouter(local)
+        self.assertEqual(router.generate("Design architecture and integrate multiple files"), "local result")
         self.assertEqual(local.calls, 1)
+        self.assertEqual(router.last_route, "local")
+        self.assertEqual(router.complexity("Design architecture and integrate multiple files"), "advanced")
 
-    def test_cloud_failure_falls_back_to_local(self):
-        local = Fake("safe local fallback")
-        cloud = Fake(error=RuntimeError("offline"))
-        router = IntelligenceRouter(local, cloud, 2, True)
-        result = router.generate("Design architecture and integrate multiple files")
-        self.assertEqual(result, "safe local fallback")
-        self.assertEqual(router.last_route, "local-fallback")
+    def test_free_only_router_ignores_cloud_credentials_and_settings(self):
+        with patch.dict(os.environ, {"JARVIS_CLOUD_API_KEY": "must-not-be-used",
+                                    "JARVIS_CLOUD_BASE_URL": "https://example.invalid",
+                                    "JARVIS_CLOUD_MODEL": "paid-model"}):
+            router = build_router("test-model", "http://127.0.0.1:11434", 10, "auto")
+        self.assertIsInstance(router.local, OllamaProvider)
+        self.assertFalse(hasattr(router, "cloud"))
 
-    def test_cloud_failure_can_be_configured_to_stop(self):
-        router = IntelligenceRouter(Fake(), Fake(error=RuntimeError("offline")), 2, False)
-        with self.assertRaisesRegex(RuntimeError, "fallback is disabled"):
-            router.generate("Design architecture and integrate multiple files")
+    def test_paid_provider_modes_are_rejected(self):
+        for mode in ("hybrid", "cloud"):
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "free-only"):
+                build_router("test-model", "http://127.0.0.1:11434", 10, mode)
+
+    def test_invalid_provider_is_rejected(self):
+        with self.assertRaises(ValueError):
+            build_router("test-model", "http://127.0.0.1:11434", 10, "unknown")
 
     def test_master_brain_validates_plan_shape(self):
         plan = {"goal": "build", "steps": [{"id": "1", "objective": "code",
                 "studio": "engineering", "acceptance_criteria": ["tests pass"],
                 "dependencies": [], "risk": "low"}]}
-        brain = MasterBrain(Fake(json.dumps(plan)))
-        self.assertEqual(brain.plan("Build a small feature")["goal"], "build")
+        self.assertEqual(MasterBrain(Fake(json.dumps(plan))).plan("Build a small feature")["goal"], "build")
 
     def test_master_brain_rejects_incomplete_plan(self):
-        brain = MasterBrain(Fake(json.dumps({"steps": [{"id": "1"}]})))
         with self.assertRaises(PlanningError):
-            brain.plan("Build a feature")
+            MasterBrain(Fake(json.dumps({"steps": [{"id": "1"}]}))).plan("Build a feature")
 
     def test_master_brain_rejects_empty_goal(self):
         with self.assertRaises(PlanningError):
             MasterBrain(Fake()).plan("  ")
-
 
 if __name__ == "__main__":
     unittest.main()

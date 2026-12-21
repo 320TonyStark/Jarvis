@@ -362,6 +362,15 @@ jobs:
           git commit -m "Status: studio attempt needs attention" || true
           git push origin "HEAD:$GITHUB_REF_NAME" || true
 
+      - name: Report failure in final review or revision phase
+        if: failure() && steps.select.outputs.studio == 'complete'
+        shell: bash
+        run: |
+          python scripts/live_status.py --stage failed --note "The final review or revision phase could not finish. Open this workflow run for the exact failing check; Jarvis has not marked the project complete."
+          git add STATUS.txt
+          git commit -m "Status: final review or revision needs attention" || true
+          git push origin "HEAD:$GITHUB_REF_NAME" || true
+
       - name: Immediately start the next studio cycle
         if: success() && steps.select.outputs.studio != 'complete'
         env:

@@ -10,7 +10,7 @@ class LiveStatusTests(unittest.TestCase):
         report = render("generating", "direction", 2, "Creating a prototype.")
         self.assertIn("CURRENT ACTIVITY: Creating the game", report)
         self.assertIn("STUDIO: Direction", report)
-        self.assertIn("ATTEMPT: 2 of 3", report)
+        self.assertIn("ATTEMPT: 2 of 5", report)
         self.assertIn("does not prove the game runs correctly in a browser", report)
         self.assertIn("not 500 independently running AI agents", report)
 

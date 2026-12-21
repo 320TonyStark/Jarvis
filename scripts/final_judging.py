@@ -111,7 +111,7 @@ def read_judging_evidence(folder: Path) -> str:
         ("index.html", 3000), ("src/main.js", 9000), ("src/style.css", 4000),
     ):
         content = read_workspace_text(
-            root, f"{folder.name}/{relative}", max_chars=limit, max_bytes=12_000
+            root, f"{folder.name}/{relative}", max_chars=limit, max_bytes=40_000
         )
         if content is not None:
             chunks.append(f"--- {relative} ---\n{content}")

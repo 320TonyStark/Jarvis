@@ -84,7 +84,7 @@ class WorkerTests(unittest.TestCase):
         )
         task = {
             "id": "memory-disabled",
-            "title": "Minimal task",
+            "title": "Private context retrieval",
             "payload": {"context_files": []},
         }
         self.assertNotIn("shared_memory", make_task_input(task, project_root=root))

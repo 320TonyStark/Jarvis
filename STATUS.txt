@@ -1,23 +1,24 @@
 JARVIS — LIVE STATUS
 ====================
 
-LAST UPDATED: 2026-12-21 02:01:04 UTC
-CURRENT ACTIVITY: Trying the game in a browser
+LAST UPDATED: 2026-12-21 02:01:09 UTC
+CURRENT ACTIVITY: This attempt needs attention
 STUDIO: Gameplay
 ROUND 1 PROGRESS: [##########----------] 5/10 studios validated
-ATTEMPT: 1 of 5
 
-Jarvis is opening the game in Chromium, checking that it loads, looking for browser errors, and sending basic input.
+Jarvis could not finish this step. The workflow record will show the technical details; this status explains the situation in plain English.
 
-ESTIMATED TIME FOR THIS ACTIVITY: about 1–5 minutes
+ESTIMATED TIME FOR THIS ACTIVITY: paused; no finish estimate until the problem is resolved
 Estimate note: these are broad planning ranges, not measured averages or a countdown. Model downloads, inference speed, runner availability, and repairs can change them.
 
 PRIORITY TIMELINE
-1. NOW — Finish the active studio's generation, repair, and checks.
-2. NEXT — Continue to the next studio, then run the review and revision phases.
+1. NOW — Resolve the recorded failure without hiding its diagnostic.
+2. NEXT — Retry the affected stage within its attempt limit.
 3. AFTER THAT — Build a production vertical slice and run deeper game-specific tests.
 4. RELEASE GATE — Human playtesting and target-hardware performance certification.
 Note: future stages are priorities, not claims that they are already running.
+
+LATEST UPDATE: This attempt stopped before completion. Open the workflow steps to see what needs fixing.
 
 WHAT THIS MEANS: Jarvis is working through one studio at a time. This report updates at important steps; GitHub Actions shows the live step currently running.
 

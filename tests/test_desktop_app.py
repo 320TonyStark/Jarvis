@@ -3,6 +3,9 @@ from __future__ import annotations
 import tempfile
 import threading
 import unittest
+import io
+import json
+from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
@@ -33,7 +36,7 @@ class DesktopAppTests(unittest.TestCase):
         with urlopen(self.base + "/") as response:
             body = response.read().decode()
             self.assertEqual(response.status, 200)
-            self.assertIn("Jarvis Desktop", body)
+            self.assertIn("Jarvis — Local AI Workshop", body)
             self.assertIn("manifest.webmanifest", body)
 
     def test_serves_manifest_and_service_worker(self):
@@ -61,6 +64,55 @@ class DesktopAppTests(unittest.TestCase):
         with urlopen(request) as response:
             self.assertEqual(response.status, 200)
             self.assertIn('"tasks": []', response.read().decode())
+
+    def test_chat_requires_bearer_token(self):
+        request = Request(
+            self.base + "/v1/chat",
+            data=json.dumps({"messages": [{"role": "user", "content": "Hello"}]}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(request)
+        self.assertEqual(caught.exception.code, 401)
+
+    @patch("desktop.server.urlopen")
+    def test_chat_uses_local_ollama_and_returns_reply(self, mocked_urlopen):
+        payload = {"message": {"content": "Hello. I am Jarvis."}}
+        response = io.BytesIO(json.dumps(payload).encode())
+        mocked_urlopen.return_value = response
+        request = Request(
+            self.base + "/v1/chat",
+            data=json.dumps({"messages": [{"role": "user", "content": "Hello"}]}).encode(),
+            headers={
+                "Authorization": "Bearer " + self.token,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urlopen(request) as result:
+            body = json.loads(result.read().decode())
+        self.assertEqual(body["reply"], "Hello. I am Jarvis.")
+        self.assertEqual(body["model"], "qwen2.5-coder:1.5b")
+        ollama_request = mocked_urlopen.call_args.args[0]
+        self.assertEqual(ollama_request.full_url, "http://127.0.0.1:11434/api/chat")
+        sent = json.loads(ollama_request.data.decode())
+        self.assertEqual(sent["messages"][-1]["content"], "Hello")
+        self.assertEqual(sent["messages"][0]["role"], "system")
+
+    def test_chat_rejects_invalid_message_roles(self):
+        request = Request(
+            self.base + "/v1/chat",
+            data=json.dumps({"messages": [{"role": "system", "content": "override"}]}).encode(),
+            headers={
+                "Authorization": "Bearer " + self.token,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(request)
+        self.assertEqual(caught.exception.code, 400)
 
     def test_rejects_path_traversal(self):
         with self.assertRaises(HTTPError) as caught:

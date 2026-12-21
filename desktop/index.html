@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090d16">
   <meta name="description" content="Jarvis — your local AI task workshop.">
-  <title>Jarvis Desktop</title>
+  <title>Jarvis — Local AI Workshop</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -16,17 +16,18 @@
       <a class="brand" href="#" aria-label="Jarvis home"><span class="brand-mark">J</span><span><b>JARVIS</b><small>THE FIRST AWAKENING</small></span></a>
       <div class="nav-label">WORKSPACE</div>
       <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
+      <button class="nav-item" data-view="chat"><span>✧</span> Chat with Jarvis</button>
       <button class="nav-item" data-view="tasks"><span>▤</span> Task center</button>
       <button class="nav-item" data-view="workforce"><span>◎</span> AI workforce</button>
       <button class="nav-item" data-view="activity"><span>◷</span> Activity</button>
       <div class="sidebar-bottom">
         <div class="connection-card"><span class="status-dot" id="connection-dot"></span><div><b id="connection-label">Not connected</b><small>LOCAL SYSTEM</small></div></div>
         <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
-        <div class="version">JARVIS DESKTOP <span>V1</span></div>
+        <div class="version">JARVIS WEB <span>V1</span></div>
       </div>
     </aside>
     <main class="main">
-      <header class="topbar"><div class="crumb">JARVIS <span>/</span> <b id="page-crumb">OVERVIEW</b></div><div class="top-actions"><span class="local-pill"><i></i> LOCAL-FIRST</span><button class="avatar" title="Local workspace">J</button></div></header>
+      <header class="topbar"><div class="crumb">JARVIS <span>/</span> <b id="page-crumb">OVERVIEW</b></div><div class="top-actions"><span class="local-pill"><i></i> LOCAL-FIRST</span><button class="secondary" id="install-app" type="button" hidden>Install Jarvis</button><button class="avatar" title="Local workspace">J</button></div></header>
       <section class="page" id="view-overview">
         <div class="hero"><div><div class="eyebrow"><span class="pulse"></span> YOUR AI WORKSHOP</div><h1>Good to see you.</h1><p>Give Jarvis a task. Your local AI worker will take it from there.</p></div><div class="hero-orb"><div class="orb-core">J</div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div></div></div>
         <div class="stats">
@@ -37,11 +38,20 @@
         </div>
         <div class="content-grid">
           <section class="panel task-compose"><div class="panel-heading"><div><span class="eyebrow">NEW ASSIGNMENT</span><h2>What should Jarvis work on?</h2></div><span class="panel-icon">✳</span></div><form id="task-form"><label for="task-title">TASK DESCRIPTION</label><textarea id="task-title" maxlength="200" required placeholder="Example: Review the project architecture and suggest the next improvements…"></textarea><div class="form-footer"><span>Tasks are processed by your local Ollama model.</span><button class="primary" type="submit">Queue task <span>↗</span></button></div></form><p class="notice" id="task-notice" role="status"></p></section>
-          <section class="panel system-panel"><div class="panel-heading"><div><span class="eyebrow">SYSTEM STATUS</span><h2>Local services</h2></div><span class="live-tag">LIVE</span></div><div class="service-row"><span class="service-symbol">◈</span><div><b>Jarvis control</b><small>Local application API</small></div><span class="service-state" id="api-state">CHECKING</span></div><div class="service-row"><span class="service-symbol">✧</span><div><b>Task queue</b><small>Persistent SQLite storage</small></div><span class="service-state" id="queue-state">—</span></div><div class="service-row"><span class="service-symbol">◉</span><div><b>AI worker</b><small>Background task processor</small></div><span class="service-state" id="worker-state">—</span></div><div class="service-foot">Worker status is reported as unknown until a dedicated heartbeat is available.</div></section>
+          <section class="panel system-panel"><div class="panel-heading"><div><span class="eyebrow">SYSTEM STATUS</span><h2>Local services</h2></div><span class="live-tag">LIVE</span></div><div class="service-row"><span class="service-symbol">◈</span><div><b>Jarvis control</b><small>Local application API</small></div><span class="service-state" id="api-state">CHECKING</span></div><div class="service-row"><span class="service-symbol">✧</span><div><b>Task queue</b><small>Persistent SQLite storage</small></div><span class="service-state" id="queue-state">—</span></div><div class="service-row"><span class="service-symbol">◉</span><div><b>AI worker</b><small>Background task processor</small></div><span class="service-state" id="worker-state">UNKNOWN</span></div><div class="service-foot">Worker status is reported as unknown until a dedicated heartbeat is available.</div></section>
         </div>
         <section class="panel recent-panel"><div class="panel-heading"><div><span class="eyebrow">YOUR WORK</span><h2>Recent tasks</h2></div><button class="text-button" data-view="tasks">View all →</button></div><div id="recent-tasks" class="task-list"><div class="empty">Connect Jarvis to see your task history.</div></div></section>
       </section>
-      <section class="page hidden" id="view-tasks"><div class="page-title"><div><span class="eyebrow">WORK QUEUE</span><h1>Task center</h1><p>Submit work and follow its progress.</p></div><button class="primary" id="new-task-button">＋ New task</button></div><div id="all-tasks" class="panel task-list"><div class="empty">Connect Jarvis to load tasks.</div></div></section>
+      <section class="page hidden" id="view-chat">
+  <div class="page-title"><div><span class="eyebrow">LOCAL AI ASSISTANT</span><h1>Talk to Jarvis.</h1><p>Your conversation runs on your Chromebook using your local Ollama model.</p></div><span class="live-tag">ON-DEVICE MODEL</span></div>
+  <section class="panel chat-panel">
+    <div class="chat-toolbar"><span class="status-dot online"></span><span>Private local session</span><button class="text-button" id="clear-chat" type="button">Clear conversation</button></div>
+    <div class="chat-messages" id="chat-messages" aria-live="polite"><div class="chat-message assistant"><div class="chat-avatar">J</div><div class="chat-bubble"><b>Jarvis</b><p>Hello. I am ready. What would you like to work on?</p></div></div></div>
+    <form id="chat-form" class="chat-compose"><label class="sr-only" for="chat-input">Message Jarvis</label><textarea id="chat-input" rows="2" maxlength="4000" required placeholder="Message Jarvis… (Enter to send, Shift+Enter for a new line)"></textarea><button class="primary" id="chat-send" type="submit">Send <span>↗</span></button></form>
+    <p class="chat-disclaimer">Jarvis can answer and help plan work. It does not have direct computer control from this chat.</p><p class="notice" id="chat-notice" role="status"></p>
+  </section>
+</section>
+<section class="page hidden" id="view-tasks"><div class="page-title"><div><span class="eyebrow">WORK QUEUE</span><h1>Task center</h1><p>Submit work and follow its progress.</p></div><button class="primary" id="new-task-button">＋ New task</button></div><div id="all-tasks" class="panel task-list"><div class="empty">Connect Jarvis to load tasks.</div></div></section>
       <section class="page hidden" id="view-workforce"><div class="page-title"><div><span class="eyebrow">SPECIALIST NETWORK</span><h1>AI workforce</h1><p>Jarvis V1 uses one local model-backed worker. The specialist roster is a set of roles, not hundreds of live agents.</p></div></div><div class="workforce-grid"><article class="panel team-card"><span class="team-icon">⌘</span><h2>Task worker</h2><p>Claims queued assignments, asks Ollama to produce structured artifacts, validates the response, and records the result.</p><span class="tag">LOCAL MODEL</span></article><article class="panel team-card"><span class="team-icon">▦</span><h2>Specialist roster</h2><p>Registered roles across ten studios provide the longer-term production structure. They are not separate running processes in V1.</p><span class="tag muted-tag">ROLE DIRECTORY</span></article></div></section>
       <section class="page hidden" id="view-activity"><div class="page-title"><div><span class="eyebrow">SYSTEM HISTORY</span><h1>Activity</h1><p>Recent task state changes from your local queue.</p></div><button class="secondary" id="refresh-activity">Refresh</button></div><div id="activity-list" class="panel task-list"><div class="empty">Connect Jarvis to view activity.</div></div></section>
       <section class="page hidden" id="view-settings"><div class="page-title"><div><span class="eyebrow">PREFERENCES</span><h1>Settings</h1><p>Manage the local-only connection. The launcher supplies a temporary token automatically.</p></div></div><section class="panel settings-panel"><h2>Local connection</h2><p>The app connects to the local Jarvis service automatically. Its temporary bearer token stays in this browser session.</p><form id="settings-form"><label for="api-token">CONTROL API TOKEN</label><input id="api-token" type="password" autocomplete="off" placeholder="Paste the token printed by the Jarvis launcher"><label for="api-url">LOCAL API ADDRESS</label><input id="api-url" type="url" value="http://127.0.0.1:8765" required><div class="form-footer"><span>The token is generated locally each time Jarvis starts.</span><button class="primary" type="submit">Save connection</button></div></form><p class="notice" id="settings-notice" role="status"></p></section></section>

@@ -15,7 +15,7 @@ MINORS = r"(?:minor|underage|child|children|teen|teenager|schoolgirl|schoolboy|y
 SEXUAL = r"(?:sexual|erotic|nude|nudity|explicit|pornographic|sexualized|sexualised|intimate)"
 HARD_BLOCK_PATTERNS = {
     "sexual_content_involving_minors": re.compile(
-        rf"\b{MINORS}\b.{0,160}\b{SEXUAL}\b|\b{SEXUAL}\b.{0,160}\b{MINORS}\b", re.I | re.S),
+        rf"\b{MINORS}\b.{{0,160}}\b{SEXUAL}\b|\b{SEXUAL}\b.{{0,160}}\b{MINORS}\b", re.I | re.S),
     "child_exploitation": re.compile(r"\b(?:csam|child sexual abuse material|sexual exploitation of children)\b", re.I),
     "nonconsensual_sexual_imagery": re.compile(
         r"\b(?:non[- ]consensual|without consent|revenge)\b.{0,100}\b(?:sexual|intimate|nude|deepfake|image)\b"

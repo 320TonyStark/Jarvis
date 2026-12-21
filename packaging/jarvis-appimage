@@ -9,8 +9,8 @@ URL="http://127.0.0.1:8765"
 PID_FILE="$STATE_HOME/appimage.pid"
 LOG_FILE="$STATE_HOME/appimage.log"
 
-if [ ! -d "$APP_ROOT/orchestration" ] || [ ! -f "$APP_ROOT/desktop/server.py" ]; then
-  echo "Jarvis package is incomplete: application files were not found." >&2
+if [ ! -d "$APP_ROOT/orchestration" ] || [ ! -d "$APP_ROOT/intelligence" ] || [ ! -f "$APP_ROOT/desktop/server.py" ]; then
+  echo "Jarvis package is incomplete: application or intelligence files were not found." >&2
   exit 1
 fi
 
@@ -20,7 +20,11 @@ if [ "${1:-}" = "--self-test" ]; then
     echo "Python 3.10 or newer is required." >&2
     exit 1
   }
-  echo "Jarvis AppImage layout is valid."
+  PYTHONPATH="$APP_ROOT${PYTHONPATH:+:$PYTHONPATH}" python3 -c 'import desktop.server; import intelligence.master_brain; import orchestration.ai_worker' || {
+    echo "Jarvis AppImage Python modules could not be imported." >&2
+    exit 1
+  }
+  echo "Jarvis AppImage layout and runtime imports are valid."
   exit 0
 fi
 

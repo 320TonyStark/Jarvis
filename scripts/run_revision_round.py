@@ -38,7 +38,7 @@ def read_evidence(folder: Path) -> str:
         "TEAM_DECISION.md", "PEER_REVIEW.md", "REVISION_LOG.md",
     ):
         content = read_workspace_text(
-            root, f"{folder.name}/{relative}", max_chars=9000, max_bytes=12_000
+            root, f"{folder.name}/{relative}", max_chars=9000, max_bytes=40_000
         )
         if relative == "PEER_REVIEW.md":
             peer_review = content

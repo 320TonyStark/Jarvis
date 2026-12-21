@@ -62,7 +62,7 @@ class MasterBrain:
                 raise PlanningError("Review changed the plan goal")
             validated["quality_review"] = {"performed": True, "issues": [x[:500] for x in issues[:20]]}
             return validated
-        except (json.JSONDecodeError, TypeError, AttributeError, PlanningError):
+        except Exception:
             first["quality_review"] = {
                 "performed": False,
                 "issues": ["Independent review did not return a valid revised plan; draft retained."],
@@ -99,7 +99,7 @@ class MasterBrain:
             ids.add(sid)
             if not isinstance(step["objective"], str) or not step["objective"].strip():
                 raise PlanningError(f"Step {sid} needs a specific objective")
-            if step["studio"] not in ALLOWED_STUDIOS:
+            if not isinstance(step["studio"], str) or step["studio"] not in ALLOWED_STUDIOS:
                 raise PlanningError(f"Step {sid} uses an unknown studio")
             criteria = step["acceptance_criteria"]
             if not isinstance(criteria, list) or not 1 <= len(criteria) <= 8 or any(not isinstance(x, str) or not x.strip() for x in criteria):
@@ -109,7 +109,7 @@ class MasterBrain:
                 raise PlanningError(f"Step {sid} dependencies must be a list of IDs")
             if len(deps) != len(set(deps)) or sid in deps:
                 raise PlanningError(f"Step {sid} has duplicate or self dependencies")
-            if step["risk"] not in {"low", "medium", "high"}:
+            if not isinstance(step["risk"], str) or step["risk"] not in {"low", "medium", "high"}:
                 raise PlanningError(f"Step {sid} risk must be low, medium, or high")
         seen: set[str] = set()
         for step in steps:

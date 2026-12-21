@@ -340,17 +340,17 @@ jobs:
           git push origin "HEAD:$GITHUB_REF_NAME"
           echo "All ten contenders were revised and passed package, syntax, and Chromium smoke checks." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Report completed first round without claiming project completion
+      - name: Report revision round without claiming project completion
         if: steps.select.outputs.studio == 'complete'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python scripts/live_status.py --stage all_done --note "All ten studios have submitted packages that passed the current file checks. The next development stage is deeper gameplay simulation, evidence-based revisions, and final judging."
+          python scripts/live_status.py --stage revisions_complete --note "All ten revised contenders passed package, JavaScript syntax, and Chromium smoke checks. Final comparative judging and deeper gameplay simulation are still pending."
           git add STATUS.txt
           git commit -m "Status: all first-round studio packages submitted" || true
           git push origin "HEAD:$GITHUB_REF_NAME"
-          echo "All ten first-round contender packages already pass static validation." >> "$GITHUB_STEP_SUMMARY"
-          echo "Independent cross-studio peer reviews were generated. Evidence-based revision rounds and final judging are still future work." >> "$GITHUB_STEP_SUMMARY"
+          echo "All ten contenders passed the evidence-based revision checks." >> "$GITHUB_STEP_SUMMARY"
+          echo "Final comparative judging, deeper gameplay simulation, and human playtesting are not yet complete." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Explain if this attempt could not finish
         if: failure() && steps.select.outputs.studio != 'complete'

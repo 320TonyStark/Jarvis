@@ -57,6 +57,7 @@ queues work but does not execute it.
   permissions before model inference; policy-denied tasks are terminal failures.
 - Existing queue databases are migrated to support the cancelled terminal state.
 - Retry attempts are bounded by the caller's maximum-attempt setting.
+- The Ollama HTTP client validates response JSON shape and text content, and turns malformed or empty responses and request timeouts into explicit worker errors that follow the normal bounded retry path.
 - Queue state survives process restarts when the same database file is reused.
 - Append-only events record enqueue, lease, renewal, expiry, retry, failure,
   cancellation, and completion transitions.

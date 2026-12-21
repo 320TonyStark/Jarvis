@@ -352,6 +352,14 @@ class LocalTaskQueue:
             item["result"] = json.loads(item["result"])
         return item
 
+    def get_task(self, task_id: str) -> dict[str, Any] | None:
+        """Return one task, including its result or latest error, if it exists."""
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT * FROM tasks WHERE id=?", (task_id,)
+            ).fetchone()
+        return self._decode(row) if row is not None else None
+
     def list_tasks(self) -> list[dict[str, Any]]:
         with self._connect() as db:
             rows = db.execute(

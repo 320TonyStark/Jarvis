@@ -100,6 +100,50 @@ class WorkerTests(unittest.TestCase):
         self.assertIn("NOT RUN", (workspace / "engineering" / "PLAYTEST_REPORT.md").read_text())
         self.assertIn("PENDING", (workspace / "engineering" / "PEER_REVIEW.md").read_text())
 
+    def test_worker_repairs_invalid_first_response_using_saved_diagnostic(self):
+        class RepairBackend:
+            model = "fake-local-repair"
+
+            def __init__(self):
+                self.prompts = []
+                self.responses = iter([
+                    "not valid JSON",
+                    json.dumps({
+                        "summary": "Repaired a prototype after the first response failed.",
+                        "files": [{"path": "index.html", "content": "<h1>Repaired</h1>"}],
+                    }),
+                ])
+
+            def generate(self, prompt):
+                self.prompts.append(prompt)
+                return next(self.responses)
+
+        backend = RepairBackend()
+        workspace = Path(self.temp_dir.name) / "contenders"
+        self.queue.enqueue("Build and repair prototype", {"team_id": "art"})
+
+        self.assertTrue(process_one(
+            self.queue, backend, "worker-repair", workspace=workspace
+        ))
+        first = self.queue.list_tasks()[0]
+        self.assertEqual(first["status"], "queued")
+        self.assertEqual(first["attempts"], 1)
+        self.assertIn("valid JSON", first["error"])
+        self.assertFalse((workspace / "art").exists())
+
+        self.assertTrue(process_one(
+            self.queue, backend, "worker-repair", workspace=workspace
+        ))
+        repaired = self.queue.list_tasks()[0]
+        self.assertEqual(repaired["status"], "completed")
+        self.assertEqual(repaired["attempts"], 2)
+        self.assertIn("previous_attempt_error", backend.prompts[1])
+        self.assertIn("valid JSON", backend.prompts[1])
+        self.assertEqual(
+            (workspace / "art" / "index.html").read_text(encoding="utf-8"),
+            "<h1>Repaired</h1>",
+        )
+
     def test_worker_renews_lease_during_long_inference(self):
         class SlowFakeBackend:
             model = "fake-local"

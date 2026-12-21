@@ -25,6 +25,38 @@ STUDIOS = ("direction", "engineering", "worldbuilding", "art", "gameplay",
 SPECIALIST_COUNT = 4
 MAX_EVIDENCE_CHARS = 6000
 
+MAX_EVIDENCE_BYTES = 12_000
+
+
+def _read_evidence_file(root: str | Path, relative: str, max_chars: int) -> str | None:
+    """Read bounded contender evidence without following workspace symlinks."""
+    workspace_root = Path(root).resolve()
+    path = Path(relative)
+    if path.is_absolute() or not path.parts or any(part in ("", ".", "..") for part in path.parts):
+        raise ValueError("Unsafe contender evidence path: " + relative[:120])
+    candidate = workspace_root / path
+    current = workspace_root
+    for part in path.parts:
+        current = current / part
+        if current.is_symlink():
+            raise ValueError("Refusing symbolic-link contender evidence: " + relative[:120])
+    if not candidate.is_file():
+        return None
+    resolved = candidate.resolve()
+    if workspace_root not in resolved.parents:
+        raise ValueError("Contender evidence escaped its workspace: " + relative[:120])
+    try:
+        with candidate.open("rb") as source:
+            raw = source.read(MAX_EVIDENCE_BYTES + 1)
+    except OSError as exc:
+        raise ValueError("Cannot read contender evidence: " + relative[:120]) from exc
+    if len(raw) > MAX_EVIDENCE_BYTES:
+        raise ValueError("Contender evidence exceeds 12 KB: " + relative[:120])
+    try:
+        return raw.decode("utf-8")[:max_chars]
+    except UnicodeDecodeError as exc:
+        raise ValueError("Contender evidence is not valid UTF-8: " + relative[:120]) from exc
+
 
 def load_registry(path: str | Path = DEFAULT_REGISTRY) -> dict[str, Any]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -48,12 +80,12 @@ def studio_roster(registry: dict[str, Any], studio: str) -> tuple[dict[str, Any]
 def enqueue_specialist_tasks(queue: LocalTaskQueue, registry: dict[str, Any],
                              studio: str, workspace: str | Path = "game/contenders") -> list[str]:
     lead, specialists = studio_roster(registry, studio)
-    folder = Path(workspace) / studio
+    root = Path(workspace).resolve()
     source_context = []
     for relative in ("CONCEPT.md", "DESIGN.md", "README.md", "TEST_PLAN.md"):
-        path = folder / relative
-        if path.is_file():
-            source_context.append(f"--- {relative} ---\n{path.read_text(encoding='utf-8')[:2500]}")
+        content = _read_evidence_file(root, f"{studio}/{relative}", 2500)
+        if content is not None:
+            source_context.append(f"--- {relative} ---\n{content}")
     if not source_context:
         raise ValueError(f"Cannot activate specialists for {studio}: no contender source files found")
     task_ids = []
@@ -92,13 +124,13 @@ def enqueue_specialist_tasks(queue: LocalTaskQueue, registry: dict[str, Any],
 def enqueue_lead_synthesis(queue: LocalTaskQueue, registry: dict[str, Any],
                            studio: str, workspace: str | Path) -> str:
     lead, specialists = studio_roster(registry, studio)
-    folder = Path(workspace) / studio
+    root = Path(workspace).resolve()
     contributions = []
     for agent in specialists:
-        path = folder / "collaboration" / f"{agent['id']}.md"
-        if not path.is_file():
+        relative = f"{studio}/collaboration/{agent['id']}.md"
+        content = _read_evidence_file(root, relative, MAX_EVIDENCE_CHARS)
+        if content is None:
             raise ValueError(f"Cannot activate studio lead: missing specialist contribution {agent['id']}")
-        content = path.read_text(encoding="utf-8")[:MAX_EVIDENCE_CHARS]
         contributions.append(f"--- {agent['id']} ({agent.get('specialization', 'specialist')}) ---\n{content}")
     brief = (
         f"You are studio lead {lead['id']} for {studio}. Read the four specialist "
@@ -126,12 +158,11 @@ def enqueue_peer_reviews(queue: LocalTaskQueue, registry: dict[str, Any],
     for index, reviewer_studio in enumerate(STUDIOS):
         target_studio = STUDIOS[(index + 1) % len(STUDIOS)]
         reviewer, _ = studio_roster(registry, reviewer_studio)
-        target = root / target_studio
         evidence = []
         for relative in ("CONCEPT.md", "DESIGN.md", "README.md", "TEST_PLAN.md"):
-            path = target / relative
-            if path.is_file():
-                evidence.append(f"--- {relative} ---\n{path.read_text(encoding='utf-8')[:2500]}")
+            content = _read_evidence_file(root, f"{target_studio}/{relative}", 2500)
+            if content is not None:
+                evidence.append(f"--- {relative} ---\n{content}")
         if not evidence:
             raise ValueError(f"Cannot review {target_studio}: no contender evidence found")
         brief = (

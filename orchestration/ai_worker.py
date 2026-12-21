@@ -87,6 +87,8 @@ class OllamaBackend:
                 {"role": "system", "content": WORKER_ROLE},
                 {"role": "user", "content": prompt},
             ],
+            # Keep the model resident between sequential specialist tasks.
+            "keep_alive": "30m",
             "options": {"num_predict": MAX_OUTPUT_TOKENS},
         }).encode("utf-8")
         request = Request(

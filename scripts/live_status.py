@@ -7,6 +7,11 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:
+    from scripts.autonomous_cycle import completed_studios
+except ImportError:
+    from autonomous_cycle import completed_studios
+
 STAGES = {
     "preparing": ("Getting ready", "Jarvis is preparing the next studio's work."),
     "installing_ai": ("Setting up the free AI model", "Jarvis is preparing the locally run AI model. No paid AI service is being used."),
@@ -31,12 +36,18 @@ STUDIO_NAMES = {
 }
 
 
-def render(stage: str, studio: str, attempt: int, note: str) -> str:
+def render(stage: str, studio: str, attempt: int, note: str, completed: int | None = None) -> str:
     if stage not in STAGES:
         raise ValueError("Unknown status stage")
     heading, explanation = STAGES[stage]
     studio_name = STUDIO_NAMES.get(studio, studio or "Not selected")
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    if completed is None:
+        completed = len(completed_studios())
+    completed = max(0, min(10, completed))
+    filled = round(completed * 20 / 10)
+    progress_bar = "[" + "#" * filled + "-" * (20 - filled) + "]"
+    progress_line = f"ROUND 1 PROGRESS: {progress_bar} {completed}/10 studios validated"
     lines = [
         "JARVIS — LIVE STATUS",
         "====================",
@@ -44,6 +55,7 @@ def render(stage: str, studio: str, attempt: int, note: str) -> str:
         f"LAST UPDATED: {now}",
         f"CURRENT ACTIVITY: {heading}",
         f"STUDIO: {studio_name}",
+        progress_line,
     ]
     if attempt:
         lines.append(f"ATTEMPT: {attempt} of 5")
@@ -72,15 +84,17 @@ def main() -> int:
     parser.add_argument("--studio", default="")
     parser.add_argument("--attempt", type=int, default=0)
     parser.add_argument("--note", default="")
+    parser.add_argument("--completed", type=int, default=None, help="Validated first-round studios (auto-detected when omitted).")
     parser.add_argument("--status-file", default="STATUS.txt")
     args = parser.parse_args()
-    report = render(args.stage, args.studio, args.attempt, args.note)
+    report = render(args.stage, args.studio, args.attempt, args.note, args.completed)
     Path(args.status_file).write_text(report, encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as stream:
             stream.write("## " + STAGES[args.stage][0] + "\n\n")
             stream.write(STAGES[args.stage][1] + "\n\n")
+            stream.write(f"**Round 1 progress:** {completed}/10 studios passed package validation.\n\n")
             if args.studio:
                 stream.write("**Studio:** " + STUDIO_NAMES.get(args.studio, args.studio) + "\n\n")
             if args.attempt:

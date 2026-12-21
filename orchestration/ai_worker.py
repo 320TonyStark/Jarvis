@@ -33,6 +33,7 @@ except ImportError:
     from intelligence.router import build_router
     from intelligence.content_policy import classify_content, enforce_runtime_profile
     from intelligence.multimodal_policy import inspect_embedded_media
+    from intelligence.memory import retrieve_project_memory
 
 WORKER_ROLE = """You are one specialist worker in the Jarvis creative development workshop.
 Return ONLY one valid JSON object with this exact shape:

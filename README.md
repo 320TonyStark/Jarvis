@@ -4,6 +4,10 @@ A shared home for a high-quality game-development factory: 500 registered specia
 
 > **Honest status:** The repository foundation and agent registry are being established. The 500 entries are registered role identities, not 500 active AI processes. A UE 5.9 C++ starter project now exists under `game/Unreal/`; no Unreal Editor compile, playable build, gameplay test, simulation, or performance result is claimed until evidence is recorded.
 
+## First release milestone
+
+Jarvis V1 is **The First Awakening**: a deliberately limited, local-first AI task workshop—not the completion of the long-term vision. Its release scope, demonstration workflow, verification gates, and explicit non-goals are defined in [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md). V1 is only ready to tag after the documented real-model and MCP end-to-end checks have recorded evidence.
+
 ## Mission
 
 Build an ambitious, polished, playable game through disciplined collaboration. Every feature must be designed, implemented, reviewed, tested, and integrated. Quality is measured by reproducible evidence—not promises.

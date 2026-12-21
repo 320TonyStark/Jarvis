@@ -181,7 +181,12 @@ def make_handler(queue: LocalTaskQueue, token: str):
     return Handler
 
 
-def create_server(host: str, port: int, database: str | Path, token: str) -> ThreadingHTTPServer:
+def create_server(
+    host: str, port: int, database: str | Path, token: str,
+    allow_remote: bool = False,
+) -> ThreadingHTTPServer:
+    if host not in ("127.0.0.1", "::1", "localhost") and not allow_remote:
+        raise ValueError("non-loopback bind requires allow_remote=True")
     queue = LocalTaskQueue(database)
     server = ThreadingHTTPServer((host, port), make_handler(queue, token))
     server.daemon_threads = True
@@ -206,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     if not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")
 
-    server = create_server(args.host, args.port, args.db, token)
+    server = create_server(args.host, args.port, args.db, token, allow_remote=args.allow_remote)
     print(f"Jarvis control API listening on {args.host}:{args.port}; database={args.db}")
     try:
         server.serve_forever()

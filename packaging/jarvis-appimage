@@ -20,7 +20,7 @@ if [ "${1:-}" = "--self-test" ]; then
     echo "Python 3.10 or newer is required." >&2
     exit 1
   }
-  PYTHONPATH="$APP_ROOT${PYTHONPATH:+:$PYTHONPATH}" python3 -c 'import desktop.server; import intelligence.master_brain; import orchestration.ai_worker' || {
+  PYTHONPATH="$APP_ROOT${PYTHONPATH:+:$PYTHONPATH}" APP_ROOT="$APP_ROOT" python3 -c 'import os; from pathlib import Path; import desktop.server; import intelligence.master_brain; import orchestration.ai_worker; from orchestration.ai_worker import DEFAULT_PROJECT_CONTEXT_FILES, load_project_context; from intelligence.memory import retrieve_project_memory; root = Path(os.environ["APP_ROOT"]); assert len(load_project_context(list(DEFAULT_PROJECT_CONTEXT_FILES), root)) == len(DEFAULT_PROJECT_CONTEXT_FILES); assert retrieve_project_memory("task lease cancellation artifact publication", root)' || {
     echo "Jarvis AppImage Python modules could not be imported." >&2
     exit 1
   }

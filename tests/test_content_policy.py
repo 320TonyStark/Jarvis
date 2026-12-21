@@ -1,6 +1,8 @@
 import unittest
 import json
-from orchestration.ai_worker import parse_artifact_package
+import tempfile
+from pathlib import Path
+from orchestration.ai_worker import parse_artifact_package, persist_artifact_package
 from intelligence.content_policy import classify_content, hard_block_reason, enforce_runtime_profile
 
 class ContentPolicyTests(unittest.TestCase):
@@ -47,6 +49,16 @@ class ContentPolicyTests(unittest.TestCase):
         self.assertEqual(package["content_classification"]["recommended_rating"], "Everyone")
         self.assertIn("violence_gore", package["content_classification"]["descriptors"])
 
+    def test_worker_persists_rating_metadata_for_players(self):
+        raw = json.dumps({"summary": "A psychological horror puzzle mystery",
+                          "files": [{"path": "index.html", "content": "<main>Mystery</main>"}]})
+        package = parse_artifact_package(raw)
+        with tempfile.TemporaryDirectory() as directory:
+            persist_artifact_package({"id": "content-test", "payload": {"team_id": "qa"}}, package, directory)
+            rating_path = Path(directory) / "qa" / "CONTENT_RATING.json"
+            rating = json.loads(rating_path.read_text(encoding="utf-8"))
+            self.assertEqual(rating["recommended_rating"], "Teen")
+            self.assertIn("horror_psychological", rating["descriptors"])
     def test_worker_rejects_content_outside_active_profile(self):
         raw = json.dumps({"summary": "A racing game",
                           "files": [{"path": "game.txt", "content": "The game includes combat"}]})

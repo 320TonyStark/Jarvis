@@ -236,3 +236,44 @@ class LiveGenerationGuard:
         if reason:
             raise MediaRejected("Live-generated text failed the shared hard-block policy: " + reason)
         return complete
+
+_DATA_URI = re.compile(
+    r"data:(image/(?:png|jpeg|gif|webp)|audio/(?:wav|mpeg|ogg|flac|webm)|video/(?:mp4|webm));base64,([A-Za-z0-9+/=\\r\\n]+)",
+    re.I,
+)
+
+def pipeline_from_environment() -> MediaModerationPipeline:
+    """Build a local-only pipeline from optional installed tools and model files."""
+    vision = OllamaVisionAnalyzer(
+        model=os.environ.get("JARVIS_VISION_MODEL", "moondream"),
+        base_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
+    )
+    transcriber = None
+    model_path = os.environ.get("JARVIS_WHISPER_MODEL", "").strip()
+    if model_path:
+        transcriber = WhisperCppTranscriber(
+            model_path=model_path,
+            executable=os.environ.get("JARVIS_WHISPER_EXECUTABLE", "whisper-cli"),
+        )
+    return MediaModerationPipeline(vision=vision, transcriber=transcriber)
+
+def inspect_embedded_media(text: str, pipeline: MediaModerationPipeline | None = None) -> list[dict[str, Any]]:
+    """Moderate base64 data-URI assets embedded in generated artifact text."""
+    if not isinstance(text, str):
+        raise TypeError("Artifact content must be text")
+    active = pipeline or pipeline_from_environment()
+    reports: list[dict[str, Any]] = []
+    for match in _DATA_URI.finditer(text):
+        mime, encoded = match.group(1).lower(), match.group(2)
+        try:
+            raw = base64.b64decode(re.sub(r"\\s+", "", encoded), validate=True)
+        except (ValueError, base64.binascii.Error) as exc:
+            raise MediaRejected("Embedded media has invalid base64 encoding") from exc
+        if mime.startswith("image/"):
+            report = active.inspect_image(raw)
+        elif mime.startswith("audio/"):
+            report = active.inspect_audio(raw)
+        else:
+            report = active.inspect_video(raw)
+        reports.append(report)
+    return reports

@@ -236,20 +236,23 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--ollama-url must point to local Ollama (127.0.0.1, localhost, or ::1); remote inference is disabled")
 
     token = secrets.token_urlsafe(36)
-    worker = None
-    if not args.no_worker:
-        worker_cmd = [
-            sys.executable, str(ROOT / "orchestration" / "ai_worker.py"),
-            "--db", args.db, "--workspace", args.workspace, "--model", args.model,
-            "--ollama-url", args.ollama_url, "--watch", "--max-tasks", "0",
-            "--worker-id", "jarvis-desktop",
-        ]
-        worker = subprocess.Popen(worker_cmd, cwd=ROOT)
+    # Bind the HTTP socket before starting the background worker. If the port is
+    # already occupied, startup fails without leaving an orphan worker process.
     server = ThreadingHTTPServer(
         (args.host, args.port), make_desktop_handler(args.db, token, args.model, args.ollama_url)
     )
     server.daemon_threads = True
-    print("Jarvis is running.", flush=True)
+    worker = None
+    try:
+        if not args.no_worker:
+            worker_cmd = [
+                sys.executable, str(ROOT / "orchestration" / "ai_worker.py"),
+                "--db", args.db, "--workspace", args.workspace, "--model", args.model,
+                "--ollama-url", args.ollama_url, "--watch", "--max-tasks", "0",
+                "--worker-id", "jarvis-desktop",
+            ]
+            worker = subprocess.Popen(worker_cmd, cwd=ROOT)
+        print("Jarvis is running.", flush=True)
     print(f"Open: http://{args.host}:{args.port}", flush=True)
     print(f"Control token: {token}", flush=True)
     print(f"Local AI model: {args.model} via {args.ollama_url}", flush=True)
@@ -257,8 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     def request_shutdown(_signum, _frame):
         raise KeyboardInterrupt
 
-    signal.signal(signal.SIGTERM, request_shutdown)
-    try:
+        signal.signal(signal.SIGTERM, request_shutdown)
         server.serve_forever()
     except KeyboardInterrupt:
         pass

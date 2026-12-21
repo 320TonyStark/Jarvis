@@ -186,6 +186,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python scripts/live_status.py --stage collaborating --studio "$STUDIO" --note "Four specialist identities are contributing separately; the studio lead will synthesize their work."
+          git add STATUS.txt
+          git commit -m "Status: activating $STUDIO specialist team"
+          git push origin "HEAD:$GITHUB_REF_NAME"
           echo "Activating four separate specialist tasks, then the studio lead synthesis." >> "$GITHUB_STEP_SUMMARY"
           python scripts/run_studio_team.py \
             --studio "$STUDIO" \
@@ -273,6 +277,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python scripts/live_status.py --stage peer_review --note "Ten studio leads are conducting independent cross-studio file reviews."
+          git add STATUS.txt
+          git commit -m "Status: starting independent cross-studio reviews"
+          git push origin "HEAD:$GITHUB_REF_NAME"
           python scripts/run_peer_reviews.py \
             --db "$RUNNER_TEMP/jarvis-peer-reviews.sqlite3" \
             --workspace game/contenders \

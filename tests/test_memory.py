@@ -83,8 +83,9 @@ class ProjectMemoryTests(unittest.TestCase):
                 target.symlink_to(secret)
             return real_open(path, flags, *args, **kwargs)
 
-        with patch("intelligence.memory.os.open", side_effect=swap_before_open):
-            result = retrieve_project_memory("private content", project_root=self.root)
+        with patch("intelligence.memory.os.open", side_effect=swap_before_open) as mocked_open:
+            with patch("intelligence.memory.os.supports_dir_fd", {mocked_open}):
+                result = retrieve_project_memory("private content", project_root=self.root)
         self.assertTrue(swapped)
         self.assertNotIn("Do not include this private content", result)
 

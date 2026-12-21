@@ -11,8 +11,13 @@ class LiveStatusTests(unittest.TestCase):
         self.assertIn("CURRENT ACTIVITY: Creating the game", report)
         self.assertIn("STUDIO: Direction", report)
         self.assertIn("ATTEMPT: 2 of 5", report)
-        self.assertIn("does not prove the game runs correctly in a browser", report)
+        self.assertIn("browser smoke test only checks that the page opens", report)
         self.assertIn("not 500 independently running AI agents", report)
+
+    def test_browser_testing_stage_is_available(self):
+        report = render("browser_testing", "art", 1, "Checking the generated page.")
+        self.assertIn("CURRENT ACTIVITY: Trying the game in a browser", report)
+        self.assertIn("ATTEMPT: 1 of 5", report)
 
     def test_failed_stage_does_not_expose_raw_error_as_status(self):
         report = render("failed", "qa", 0, "The run stopped.")

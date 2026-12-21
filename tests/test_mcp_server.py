@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from orchestration.ai_worker import process_one
-from orchestration.local_queue import LocalTaskQueue
+from orchestration.local_queue import LocalTaskQueue, QueueError
 from orchestration.mcp_server import JarvisMCPServer, serve
 
 
@@ -145,7 +145,7 @@ class MCPServerTests(unittest.TestCase):
             "task_id": task_id, "reason": "Stop active work",
         }))
         self.assertEqual(result["status"], "cancelled")
-        with self.assertRaisesRegex(Exception, "Only queued or leased"):
+        with self.assertRaisesRegex(QueueError, "Only queued or leased"):
             self.queue.cancel(task_id, "operator", "Too late")
 
     def test_cancel_task_validates_arguments(self):

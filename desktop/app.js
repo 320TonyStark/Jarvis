@@ -25,7 +25,7 @@ installButton.addEventListener("click",async()=>{
 });
 const $unusedInstallGuard=()=>{};
 function setNotice(id,message,error=false){const el=$(id);el.textContent=message;el.style.color=error?"#f49a9a":"#79d8ae"}
-function api(path,options={}){if(!state.token)throw new Error("Add your local control token in Settings first.");return fetch(state.base.replace(/\/$/,"")+path,{...options,headers:{"Authorization":"Bearer "+state.token,"Content-Type":"application/json",...(options.headers||{})}}).then(async r=>{const data=await r.json().catch(()=>({error:"Invalid server response"}));if(!r.ok)throw new Error(data.error||"Request failed ("+r.status+")");return data})}
+function api(path,options={}){if(!state.token)throw new Error("Add your local control token in Settings first.");return fetch(state.base.replace(/\/$/,"")+path,{...options,headers:{"Authorization":"Bearer "+state.token,"Content-Type":"application/json",...(options.headers||{})}}).then(async r=>{const data=await r.json().catch(()=>({error:"Invalid server response"}));if(!r.ok)throw new Error(data.detail||data.error||"Request failed ("+r.status+")");return data})}
 function go(view){$$(".page").forEach(p=>p.classList.toggle("hidden",p.id!=="view-"+view));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("#page-crumb").textContent=view.toUpperCase();if(view==="tasks")renderTasks("#all-tasks");if(view==="activity")renderTasks("#activity-list")}
 $$("[data-view]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));
 function statusClass(s){return ["queued","leased","completed","failed"].includes(s)?s:""}
@@ -59,3 +59,83 @@ async function bootstrap(){
 }
 bootstrap();
 setInterval(refresh,5000);
+
+
+// Local chat: the browser sends a short conversation history to the authenticated
+// Jarvis endpoint; Ollama inference stays on this Chromebook.
+const chatHistory=[];
+const chatMessages=$("#chat-messages");
+function addChatMessage(role,content){
+  const article=document.createElement("article");
+  article.className="chat-message "+role;
+  const avatar=document.createElement("div");
+  avatar.className="chat-avatar";
+  avatar.textContent=role==="assistant"?"J":"YOU";
+  const bubble=document.createElement("div");
+  bubble.className="chat-bubble";
+  const name=document.createElement("b");
+  name.textContent=role==="assistant"?"Jarvis":"You";
+  const text=document.createElement("p");
+  text.textContent=content;
+  bubble.append(name,text);
+  article.append(avatar,bubble);
+  chatMessages.append(article);
+  chatMessages.scrollTop=chatMessages.scrollHeight;
+}
+$("#chat-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const input=$("#chat-input");
+  const button=$("#chat-send");
+  const message=input.value.trim();
+  if(!message)return;
+  if(!state.token){
+    setNotice("#chat-notice","Connect Jarvis first. Open Settings and save your local control token.",true);
+    return;
+  }
+  chatHistory.push({role:"user",content:message});
+  addChatMessage("user",message);
+  input.value="";
+  button.disabled=true;
+  setNotice("#chat-notice","Jarvis is thinking…");
+  try{
+    const result=await api("/v1/chat",{method:"POST",body:JSON.stringify({messages:chatHistory.slice(-12)})});
+    const reply=String(result.reply||"");
+    chatHistory.push({role:"assistant",content:reply});
+    addChatMessage("assistant",reply);
+    if(chatHistory.length>12)chatHistory.splice(0,chatHistory.length-12);
+    setNotice("#chat-notice","Answered locally by "+(result.model||"your Ollama model")+".");
+  }catch(error){
+    chatHistory.pop();
+    setNotice("#chat-notice",error.message.includes("local_model_unavailable")
+      ?"Could not reach Ollama. Make sure Ollama is running and the selected model is installed."
+      :error.message,true);
+  }finally{
+    button.disabled=false;
+    input.focus();
+  }
+});
+$("#chat-input").addEventListener("keydown",event=>{
+  if(event.key==="Enter"&&!event.shiftKey){
+    event.preventDefault();
+    $("#chat-form").requestSubmit();
+  }
+});
+$("#clear-chat").addEventListener("click",()=>{
+  chatHistory.length=0;
+  chatMessages.replaceChildren();
+  const welcome=document.createElement("div");
+  welcome.className="chat-message assistant";
+  const avatar=document.createElement("div");
+  avatar.className="chat-avatar";
+  avatar.textContent="J";
+  const bubble=document.createElement("div");
+  bubble.className="chat-bubble";
+  const name=document.createElement("b");
+  name.textContent="Jarvis";
+  const text=document.createElement("p");
+  text.textContent="Conversation cleared. What would you like to discuss?";
+  bubble.append(name,text);
+  welcome.append(avatar,bubble);
+  chatMessages.append(welcome);
+  setNotice("#chat-notice","This browser conversation was cleared.");
+});

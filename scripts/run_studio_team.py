@@ -42,7 +42,7 @@ def run_studio(studio: str, db: str, workspace: str, ollama_url: str,
     root = Path(workspace)
     root.mkdir(parents=True, exist_ok=True)
     status_path = root / studio / "WORKFORCE_STATUS.json"
-    specialist_ids = enqueue_specialist_tasks(queue, registry, studio)
+    specialist_ids = enqueue_specialist_tasks(queue, registry, studio, root)
     worker_name = f"jarvis-{studio}-specialists"
     for task_id in specialist_ids:
         task = next(t for t in queue.list_tasks() if t["id"] == task_id)

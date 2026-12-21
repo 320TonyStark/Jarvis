@@ -5,6 +5,7 @@ The simple-English status is published in the repository's root `STATUS.txt`.
 - **Current activity** tells you what Jarvis is doing in ordinary language.
 - **Studio** tells you which of the ten independent teams is working.
 - **Attempt** shows which of up to five attempts is underway.
+- **Round 1 progress bar** shows how many of the ten studio packages have passed validation. It is deliberately labelled as Round 1, not total project completion.
 - **Latest update** explains the most recent milestone.
 - **What has not been proven** explains the limits of automated browser checks.
 

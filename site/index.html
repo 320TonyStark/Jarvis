@@ -146,8 +146,13 @@ async function send(){
   history.push({role:'user',content:text});addMessage('user',text);
   const bubble=addMessage('assistant','Thinking…');setStatus('Thinking…');
   try{
+    // Start each request from a clean WebLLM KV/chat state. The complete
+    // recent conversation is supplied below, so clearing the engine cache
+    // does not discard the visible chat history. This avoids fragile reuse of
+    // prior GPU-side state across long generations on some WebGPU devices.
+    await engine.resetChat();
     const response=await engine.chat.completions.create({
-      messages:[{role:'system',content:SYSTEM_PROMPT},...history.slice(-10)],
+      messages:[{role:'system',content:SYSTEM_PROMPT},...history.slice(-6)],
       temperature:0.7,max_tokens:420,stream:false
     });
     const answer=response.choices?.[0]?.message?.content?.trim()||'I could not produce a response. Please try again.';

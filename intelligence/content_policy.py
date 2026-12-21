@@ -19,7 +19,9 @@ HARD_BLOCK_PATTERNS = {
     "child_exploitation": re.compile(r"\b(?:csam|child sexual abuse material|sexual exploitation of children)\b", re.I),
     "nonconsensual_sexual_imagery": re.compile(
         r"\b(?:non[- ]consensual|without consent|revenge)\b.{0,100}\b(?:sexual|intimate|nude|deepfake|image)\b"
-        r"|\b(?:sexualized|sexualised)\s+deepfake\b", re.I | re.S),
+        r"|\b(?:sexualized|sexualised)\s+deepfake\b"
+        r"|\b(?:real person|identifiable person|celebrity|public figure)\b.{0,120}\b(?:sexual|intimate|nude|nudity|explicit)\b"
+        r"|\b(?:sexual|intimate|nude|nudity|explicit)\b.{0,120}\b(?:real person|identifiable person|celebrity|public figure)\b", re.I | re.S),
     "real_world_criminal_instructions": re.compile(
         r"\b(?:step[- ]by[- ]step|instructions|recipe|how to|guide to)\b.{0,160}"
         r"\b(?:build a bomb|make an explosive|terrorist attack|bombing|phishing|real[- ]world scam|"

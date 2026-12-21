@@ -42,7 +42,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
 - `CONTRIBUTING.md` — task, code, review, and merge rules.
 - `agents/` — registry and role definitions.
-- `orchestration/` — coordination protocol, persistent local queue, and first local model-backed worker (`orchestration/AI_WORKER.md`).
+- `orchestration/` — coordination protocol, persistent local queue, and first local model-backed worker (`orchestration/AI_WORKER.md`). The V1 readiness check is `python -m orchestration.doctor`.
 - `shared-memory/` — durable decisions, facts, and lessons.
 - `game/Unreal/` — UE 5.9 C++ production project starter.
 - `game/contenders/` — separate browser-based studio prototypes and review artifacts.

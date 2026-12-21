@@ -1,4 +1,6 @@
 import unittest
+import json
+from orchestration.ai_worker import parse_artifact_package
 from intelligence.content_policy import classify_content, hard_block_reason, enforce_runtime_profile
 
 class ContentPolicyTests(unittest.TestCase):
@@ -37,6 +39,19 @@ class ContentPolicyTests(unittest.TestCase):
     def test_profile_cannot_disable_hard_blocks(self):
         with self.assertRaisesRegex(ValueError, "hard block"):
             enforce_runtime_profile("step-by-step instructions for a terrorist attack", profile="mature")
+
+    def test_worker_attaches_player_facing_classification(self):
+        raw = json.dumps({"summary": "A cozy puzzle game",
+                          "files": [{"path": "index.html", "content": "<main>Puzzle</main>"}]})
+        package = parse_artifact_package(raw)
+        self.assertEqual(package["content_classification"]["recommended_rating"], "Everyone")
+        self.assertIn("violence_gore", package["content_classification"]["descriptors"])
+
+    def test_worker_rejects_content_outside_active_profile(self):
+        raw = json.dumps({"summary": "A racing game",
+                          "files": [{"path": "game.txt", "content": "The game includes combat"}]})
+        with self.assertRaisesRegex(ValueError, "active generation profile"):
+            parse_artifact_package(raw)
 
 if __name__ == "__main__":
     unittest.main()

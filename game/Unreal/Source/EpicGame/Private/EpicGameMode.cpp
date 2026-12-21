@@ -34,6 +34,7 @@ void AEpicGameMode::StartPlay()
 
         if (Block)
         {
+            Block->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
             Block->GetStaticMeshComponent()->SetStaticMesh(CubeMesh);
             Block->SetActorScale3D(Scale);
         }

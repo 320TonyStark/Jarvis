@@ -24,6 +24,7 @@ try:
     from .local_queue import LocalTaskQueue, QueueError
     from intelligence.router import build_router
     from intelligence.content_policy import classify_content, enforce_runtime_profile
+    from intelligence.multimodal_policy import inspect_embedded_media
 except ImportError:
     # Direct script execution sets sys.path to orchestration/, not the repository root.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -264,8 +265,11 @@ def parse_artifact_package(raw: str, required_paths: list[str] | None = None) ->
                 + "; received: " + received
             )
     combined_text = value["summary"] + "\n" + "\n".join(item["content"] for item in normalized)
+    # Embedded media must pass local modality-specific checks before publication.
+    media_reports = inspect_embedded_media(combined_text)
     return {"summary": value["summary"].strip(), "files": normalized, "total_bytes": total,
-            "content_classification": classify_content(combined_text)}
+            "content_classification": classify_content(combined_text),
+            "media_moderation": media_reports}
 
 
 def persist_artifact_package(

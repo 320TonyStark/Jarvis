@@ -1,31 +1,46 @@
-# Orchestration Protocol
+# Jarvis Orchestration
 
-The future orchestrator turns the registry into scheduled work. Until a runner is installed, this document is a specification—not a claim that agents are executing.
+## Implemented components
 
-## Scheduling
+- `local_queue.py`: SQLite task queue with atomic claims, leases, renewal,
+  retries, deduplication, ownership checks, and JSON results.
+- `ai_worker.py`: bounded worker process using local Ollama inference by default;
+  validates model output and persists approved artifact packages.
+- `swarm_coordinator.py`: seeds independent studio task packets from the role registry.
+- `agent_workforce.py`: schedules specialist contributions, lead synthesis,
+  peer-review tasks, and workforce activity snapshots.
+- `scripts/run_studio_team.py` and `scripts/run_peer_reviews.py`: execute
+  bounded workforce and review cycles.
+- GitHub Actions: bounded automation and CI workflows.
 
-1. Director records a prioritized objective.
-2. Studio lead decomposes it into tasks with acceptance criteria.
-3. Orchestrator checks dependencies, permissions, file ownership, and worker capacity.
-4. A worker receives a task packet containing relevant context only.
-5. Worker creates a branch, implements, and reports evidence.
-6. Independent reviewer critiques the change.
-7. QA/CI verifies acceptance criteria.
-8. Integrator merges only after required gates pass.
-9. Lessons and decisions are added to shared memory.
+The 500 registry entries are role definitions, not 500 running processes.
+Current model-backed tasks execute sequentially in the configured workflow.
 
-## Worker contract
+## Task lifecycle
 
-Input: task ID, role, scope, permitted tools, relevant files, constraints, acceptance criteria, and deadline/budget.
+The current queue supports `queued`, `leased`, `completed`, and `failed`.
+A lease has one owner and expires unless renewed. Retries are bounded. The broader
+lifecycle in `orchestration/config.json` is a target workflow specification; it is
+not fully enforced by the SQLite queue today.
 
-Output: status, summary, changed paths, commit/PR reference, tests actually executed, evidence, risks, and follow-up tasks.
+## Trust boundaries
 
-## Scheduling safeguards
+- Model output is parsed and validated before artifact persistence.
+- The model does not receive shell or repository access from the worker.
+- Generated files are written beneath a constrained workspace.
+- The worker does not execute generated code.
+- Treat task payloads and generated output as untrusted data.
+- Never place credentials in prompts, task records, logs, or generated files.
 
-- Bounded concurrency and per-task time/token budgets.
-- Idempotent task leasing with lease expiry.
-- Retry only transient failures; cap retries.
-- Detect duplicate/conflicting file ownership.
-- Human approval for protected actions.
-- Record prompt/config version and model/provider for reproducibility.
-- Never let workers modify the registry or orchestration policy without review.
+## Not yet production-complete
+
+- The SQLite database is single-host state; GitHub-hosted runner disks are ephemeral.
+- There is no always-on cloud coordinator or distributed worker pool.
+- The MCP bridge is not present in the repository's default branch at this revision.
+- Approval requirements in `config.json` are declarative and are not yet a complete
+  runtime policy-enforcement layer.
+- Queue cancellation, audit-event history, dead-letter inspection, and service-level
+  monitoring still need implementation and integration tests.
+
+Jarvis is not considered complete until the operational gaps above are either
+implemented and verified or explicitly resolved by an accepted deployment design.

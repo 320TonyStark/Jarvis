@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10141d">
+<meta name="description" content="Jarvis — private, browser-native AI that runs on your device.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<title>Jarvis — Browser AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f16;--panel:#121925;--line:#293649;--text:#edf3fb;--muted:#94a4b8;--accent:#68c7ff;--user:#18354a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b3448 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.shell{max-width:920px;margin:auto;padding:24px 18px;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 2px 18px}
+.brand{display:flex;gap:12px;align-items:center}.orb{width:42px;height:42px;border:1px solid #4b91b7;border-radius:50%;display:grid;place-items:center;color:var(--accent);font-size:22px;box-shadow:0 0 24px #3caee533}
+h1{font-size:19px;margin:0;letter-spacing:.08em}.sub{font-size:12px;color:var(--muted)}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:#d39b52}.dot.ok{background:#53d69a}
+main{flex:1;display:flex;flex-direction:column;min-height:0}.welcome{text-align:center;margin:auto auto 20px;padding:30px 12px 8px}.welcome h2{font-size:26px;margin:0 0 8px}.welcome p{color:var(--muted);max-width:570px;margin:auto}
+#messages{display:flex;flex-direction:column;gap:14px;padding:24px 2px;flex:1;overflow:auto}.msg{max-width:82%;padding:13px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;background:var(--user);border-color:#28516c}.msg.assistant{align-self:flex-start}.msg .who{font-size:11px;letter-spacing:.08em;color:var(--accent);margin-bottom:5px}
+.composer{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px;display:flex;gap:10px;align-items:flex-end}.composer textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:10px}.composer button,.action{border:0;border-radius:12px;background:var(--accent);color:#07131d;font-weight:700;padding:12px 18px;cursor:pointer}.composer button:disabled,.action:disabled{opacity:.45;cursor:wait}
+.tools{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;padding:9px 4px 0}.tools button{background:none;border:0;color:var(--muted);cursor:pointer}
+.progress-wrap{height:6px;background:#263447;border-radius:99px;overflow:hidden;margin:12px auto 0;max-width:420px}.progress{height:100%;width:0;background:var(--accent);transition:width .2s}
+.panel{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:#0f1621;padding:12px 14px;color:var(--muted);font-size:13px}.panel strong{color:var(--text)}
+.note{margin:12px 2px 0;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:600px){.shell{padding:14px 12px}.msg{max-width:94%}.welcome h2{font-size:22px}.status{max-width:150px}}
+
+[hidden]{display:none!important}
+.mode-switch{display:flex;gap:8px;margin:18px 0 4px}
+.mode-switch button{background:#121925;border:1px solid #293649;color:#94a4b8;border-radius:10px;padding:9px 15px;font:inherit;cursor:pointer}
+.mode-switch button.active{color:#edf3fb;border-color:#68c7ff;background:#18354a}
+.production{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:18px;margin:16px 0}
+.production h2{margin:0 0 6px;font-size:20px}
+.production p,.production .hint{color:var(--muted);font-size:13px}
+.production form{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.production input,.production select{flex:1;min-width:180px;background:#0b0f16;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+.production button{border:0;border-radius:10px;background:var(--accent);color:#07131d;font-weight:700;padding:11px 14px;cursor:pointer}
+.production button.secondary{background:#263447;color:var(--text);border:1px solid var(--line)}
+.production button:disabled{opacity:.5;cursor:wait}
+.studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+.studio-card{border:1px solid var(--line);border-radius:12px;background:#0b111b;padding:12px;min-width:0}
+.studio-card header{border:0;padding:0;display:flex;gap:8px;justify-content:space-between}
+.studio-card b{text-transform:capitalize}
+.studio-card small,.studio-card p{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.backend-status{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:600px){.studio-grid{grid-template-columns:1fr}.production form{display:grid}.production input,.production select{width:100%}}
+
+</style>
+</head>
+<body>
+<div class="shell">
+<header><div class="brand"><div class="orb">✧</div><div><h1>JARVIS</h1><div class="sub">PRIVATE, IN-BROWSER AI</div></div></div><div style="display:flex;align-items:center;gap:12px"><button id="install-app" class="action" type="button" hidden>Add Jarvis</button><div class="status"><span class="dot" id="dot"></span><span id="status">Starting up…</span></div></div></header>
+<main>
+<div class="mode-switch"><button id="assistant-tab" class="active" type="button">Assistant</button><button id="production-tab" type="button">Production workshop</button></div>
+<section id="assistant-content">
+<div class="welcome" id="welcome"><h2>Good to see you.</h2><p>Jarvis runs its AI model right inside this browser. No Ollama, Linux Terminal, server, or paid AI account is needed.</p><div class="progress-wrap" id="progress-wrap"><div class="progress" id="progress"></div></div><p id="progress-label" aria-live="polite" style="font-size:12px;margin-top:8px;color:var(--muted)">Checking browser support…</p></div>
+<div id="messages" aria-live="polite"></div>
+<div class="composer"><textarea id="prompt" placeholder="Message Jarvis…" rows="2" disabled></textarea><button id="send" disabled>Send</button></div>
+<div class="tools"><span id="model-label">On-device model · downloads once</span><button id="clear">Clear conversation</button></div>
+<div class="panel"><strong>First launch:</strong> Jarvis downloads its small AI model the first time you open it. This needs internet and may take a few minutes. The model is then cached by your browser. After it loads, prompts are processed locally on your device. Your chat messages are not sent to an AI server.</div>
+</section>
+<section id="production-content" hidden>
+  <div class="production"><h2>Jarvis production workshop</h2><p>Connect this browser to the real Jarvis backend to use its persistent SQLite queue and ten game-production studios.</p><div class="backend-status" id="backend-status">Checking for the local Jarvis service…</div></div>
+  <div class="production"><h2>Give Jarvis a task</h2><p>Queue an assignment for the local AI worker. Completed work is saved as validated project artifacts.</p><form id="backend-task-form"><input id="backend-task-title" maxlength="200" required placeholder="Describe what Jarvis should work on…"><button id="backend-task-submit" type="submit" disabled>Queue task</button></form><div class="backend-status" id="backend-task-status" aria-live="polite"></div></div>
+  <div class="production"><h2>Activate the game studios</h2><p>Start one studio or queue all ten independent first-round contender assignments. A single local worker processes them sequentially.</p><form id="backend-studio-form"><select id="backend-studio"><option value="direction">Direction</option><option value="engineering">Engineering</option><option value="worldbuilding">Worldbuilding</option><option value="art">Art</option><option value="gameplay">Gameplay</option><option value="ai">AI</option><option value="audio">Audio</option><option value="economy">Economy</option><option value="qa">QA</option><option value="performance">Performance</option></select><button class="secondary" id="backend-one-studio" type="submit" disabled>Queue selected</button><button id="backend-all-studios" type="button" disabled>Queue all 10 studios</button></form><div class="backend-status" id="backend-studio-status" aria-live="polite"></div><div class="studio-grid" id="backend-studio-grid"><p class="hint">Connect to Jarvis to see live studio status.</p></div></div>
+  <div class="production"><h2>Recent queue activity</h2><div id="backend-task-list" class="hint">No connection yet.</div></div>
+  <p class="note">This page uses the actual Jarvis backend only when served by the local Jarvis application. Opening the downloaded HTML directly still provides browser-local chat, but cannot start local Python workers by itself.</p>
+</section>
+</main>
+<div class="note">Jarvis · Browser-native AI · WebGPU acceleration · No Ollama required</div>
+</div>
+<script type="module">
+const $=id=>document.getElementById(id);
+const MODEL_ID='Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
+const SYSTEM_PROMPT='You are Jarvis, a helpful local AI assistant. Be honest about your capabilities and limitations. Keep responses clear, thoughtful, and age-appropriate.';
+let installPrompt=null;
+const installButton=document.getElementById('install-app');
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installButton.hidden=false;});
+window.addEventListener('appinstalled',()=>{installPrompt=null;installButton.hidden=true;});
+installButton.addEventListener('click',async()=>{if(!installPrompt)return;installButton.disabled=true;try{await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true;}finally{installButton.disabled=false;}});
+const history=[];
+let engine=null,busy=false,ready=false;
+function setStatus(text,ok=false){$('status').textContent=text;$('dot').classList.toggle('ok',ok)}
+function setProgress(text,percent){$('progress-label').textContent=text;$('progress').style.width=Math.max(0,Math.min(100,percent||0))+'%'}
+function addMessage(role,text){$('welcome').hidden=true;const el=document.createElement('div');el.className='msg '+role;const who=document.createElement('div');who.className='who';who.textContent=role==='user'?'YOU':'JARVIS';const body=document.createElement('div');body.textContent=text;el.append(who,body);$('messages').append(el);$('messages').scrollTop=$('messages').scrollHeight;return body}
+async function initialize(){
+  try{
+    if(!window.isSecureContext && location.protocol!=='file:')throw new Error('Open Jarvis in a secure Chrome tab to use its local AI engine.');
+    if(!navigator.gpu)throw new Error('This browser does not expose WebGPU. Update Chrome and check that graphics acceleration is enabled.');
+    setStatus('Checking graphics…');setProgress('Checking WebGPU graphics support…',3);
+    const adapter=await navigator.gpu.requestAdapter();
+    if(!adapter)throw new Error('No compatible graphics adapter was found. This device/browser may not support local AI acceleration.');
+    setStatus('Loading AI engine…');setProgress('Preparing the in-browser AI engine…',8);
+    const webllm=await import('https://esm.run/@mlc-ai/web-llm');
+    engine=await webllm.CreateMLCEngine(MODEL_ID,{
+      initProgressCallback:report=>{
+        const p=typeof report.progress==='number'?report.progress:0;
+        const label=report.text||'Preparing the local model…';
+        setProgress(label,10+p*88);
+        setStatus('Preparing model…');
+      },
+      logLevel:'WARN'
+    });
+    ready=true;$('prompt').disabled=false;$('send').disabled=false;
+    $('model-label').textContent='Ready · '+MODEL_ID;
+    $('progress-wrap').hidden=true;$('progress-label').textContent='Ready. Your AI is running in this browser.';
+    setStatus('Jarvis is ready',true);
+  }catch(error){
+    setStatus('Setup needs attention');
+    setProgress('Jarvis could not start: '+(error?.message||String(error)),0);
+    addMessage('assistant','I could not start the local AI engine. '+(error?.message||String(error))+'\n\nTry the latest Chrome browser. This device needs WebGPU support and enough available memory. No Ollama or terminal setup is required.');
+  }
+}
+async function send(){
+  const text=$('prompt').value.trim();if(!text||busy||!ready)return;
+  busy=true;$('send').disabled=true;$('prompt').disabled=true;$('prompt').value='';
+  history.push({role:'user',content:text});addMessage('user',text);
+  const bubble=addMessage('assistant','Thinking…');setStatus('Thinking…');
+  try{
+    const response=await engine.chat.completions.create({
+      messages:[{role:'system',content:SYSTEM_PROMPT},...history.slice(-10)],
+      temperature:0.7,max_tokens:420,stream:false
+    });
+    const answer=response.choices?.[0]?.message?.content?.trim()||'I could not produce a response. Please try again.';
+    bubble.textContent=answer;history.push({role:'assistant',content:answer});
+    setStatus('Jarvis is ready',true);
+  }catch(error){bubble.textContent='The local model ran into a problem: '+(error?.message||String(error));setStatus('Model error')}
+  finally{busy=false;$('send').disabled=false;$('prompt').disabled=false;$('prompt').focus()}
+}
+$('send').addEventListener('click',send);
+$('prompt').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}});
+$('clear').addEventListener('click',()=>{history.length=0;$('messages').replaceChildren();$('welcome').hidden=false;setStatus(ready?'Jarvis is ready':'Starting up…',ready)});
+
+const backend={base:location.origin,token:"",connected:false,busy:false};
+function backendApi(path,options={}){
+  if(!backend.token)throw new Error("Open this page from the running Jarvis local app to connect its worker.");
+  return fetch(backend.base+path,{...options,headers:{"Authorization":"Bearer "+backend.token,"Content-Type":"application/json",...(options.headers||{})}}).then(async response=>{
+    const data=await response.json().catch(()=>({error:"Invalid server response"}));
+    if(!response.ok)throw new Error(data.detail||data.error||"Request failed ("+response.status+")");
+    return data;
+  });
+}
+function showMode(mode){
+  const production=mode==="production";
+  $("assistant-content").hidden=production;$("production-content").hidden=!production;
+  $("assistant-tab").classList.toggle("active",!production);$("production-tab").classList.toggle("active",production);
+  if(production)refreshBackend();
+}
+$("assistant-tab").addEventListener("click",()=>showMode("assistant"));
+$("production-tab").addEventListener("click",()=>showMode("production"));
+async function connectBackend(){
+  if(location.protocol==="file:"){$("backend-status").textContent="Standalone file mode: browser chat works locally, but the Python worker and project queue require the Jarvis local app.";return}
+  try{
+    const config=await fetch("/app-config",{cache:"no-store"});
+    if(!config.ok)throw new Error("No Jarvis app configuration found at this address.");
+    const value=await config.json();
+    if(typeof value.token!=="string"||value.token.length<32)throw new Error("The local app token is invalid.");
+    backend.token=value.token;await backendApi("/v1/health");backend.connected=true;
+    ["backend-task-submit","backend-one-studio","backend-all-studios"].forEach(id=>$(id).disabled=false);
+    $("backend-status").textContent="Connected to the real Jarvis local queue and worker.";await refreshBackend();
+  }catch(error){backend.connected=false;$("backend-status").textContent="Backend not connected: "+error.message+" Open http://127.0.0.1:8765/Jarvis.html while Jarvis Desktop is running."}
+}
+function renderBackendTasks(items){
+  const host=$("backend-task-list");
+  if(!items.length){host.textContent="No tasks have been queued yet.";return}
+  host.replaceChildren();
+  items.slice().reverse().slice(0,12).forEach(item=>{
+    const row=document.createElement("div");row.className="studio-card";
+    const title=document.createElement("b");title.textContent=item.title;
+    const state=document.createElement("small");state.textContent=" · "+item.status+" · "+item.task_id;
+    row.append(title,state);
+    if(item.result&&item.result.summary){const summary=document.createElement("p");summary.textContent=item.result.summary;row.append(summary)}
+    if(item.result&&Array.isArray(item.result.artifact_paths)){const files=document.createElement("p");files.textContent="Artifacts: "+item.result.artifact_paths.join(", ");row.append(files)}
+    if(item.error){const error=document.createElement("p");error.textContent="Error: "+item.error;row.append(error)}
+    host.append(row);
+  });
+}
+async function refreshBackend(){
+  if(!backend.connected)return;
+  try{
+    const [workforce,tasks]=await Promise.all([backendApi("/v1/workforce"),backendApi("/v1/tasks?limit=100")]);
+    const grid=$("backend-studio-grid");grid.replaceChildren();
+    workforce.studios.forEach(studio=>{
+      const card=document.createElement("article");card.className="studio-card";
+      const header=document.createElement("header");const name=document.createElement("b");name.textContent=studio.studio;
+      const status=document.createElement("small");status.textContent=studio.status;header.append(name,status);card.append(header);
+      if(studio.result?.summary){const summary=document.createElement("p");summary.textContent=studio.result.summary;card.append(summary)}
+      if(studio.result?.artifact_paths?.length){const files=document.createElement("small");files.textContent="Files: "+studio.result.artifact_paths.join(", ");card.append(files)}
+      if(studio.error){const error=document.createElement("p");error.textContent=studio.error;card.append(error)}
+      grid.append(card);
+    });
+    renderBackendTasks(tasks.tasks||[]);
+  }catch(error){$("backend-status").textContent="Connection lost: "+error.message;backend.connected=false}
+}
+$("backend-task-form").addEventListener("submit",async event=>{
+  event.preventDefault();const input=$("backend-task-title"),button=$("backend-task-submit");
+  if(!input.value.trim()||backend.busy)return;backend.busy=true;button.disabled=true;
+  try{await backendApi("/v1/tasks",{method:"POST",body:JSON.stringify({title:input.value.trim()})});input.value="";$("backend-task-status").textContent="Task queued successfully.";await refreshBackend()}
+  catch(error){$("backend-task-status").textContent=error.message}
+  finally{backend.busy=false;button.disabled=false}
+});
+$("backend-studio-form").addEventListener("submit",async event=>{event.preventDefault();await queueStudios($("backend-studio").value)});
+$("backend-all-studios").addEventListener("click",()=>queueStudios(null));
+async function queueStudios(studio){
+  const buttons=[$("backend-one-studio"),$("backend-all-studios")];buttons.forEach(button=>button.disabled=true);
+  $("backend-studio-status").textContent=studio?"Queueing "+studio+"…":"Queueing all ten studios…";
+  try{const result=await backendApi("/v1/workforce/seed",{method:"POST",body:JSON.stringify(studio?{studio}:{})});$("backend-studio-status").textContent="Queued "+result.scheduled_studio_tasks+" studio assignment(s). The local worker will process them in order.";await refreshBackend()}
+  catch(error){$("backend-studio-status").textContent=error.message}
+  finally{buttons.forEach(button=>button.disabled=false)}
+}
+
+connectBackend();
+initialize();
+setInterval(refreshBackend,5000);
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));
+}
+</script>
+</body>
+</html>

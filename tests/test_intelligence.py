@@ -35,6 +35,10 @@ class IntelligenceTests(unittest.TestCase):
             with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "free-only"):
                 build_router("test-model", "http://127.0.0.1:11434", 10, mode)
 
+    def test_remote_model_endpoint_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "local Ollama URL"):
+            build_router("test-model", "https://api.example.com", 10, "auto")
+
     def test_invalid_provider_is_rejected(self):
         with self.assertRaises(ValueError):
             build_router("test-model", "http://127.0.0.1:11434", 10, "unknown")

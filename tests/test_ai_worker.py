@@ -15,7 +15,9 @@ class FakeResponse:
         self.payload = payload
     def __enter__(self): return self
     def __exit__(self, *args): return False
-    def read(self): return json.dumps(self.payload).encode("utf-8")
+    def read(self, size=-1):
+        raw = json.dumps(self.payload).encode("utf-8")
+        return raw if size < 0 else raw[:size]
 
 
 class WorkerTests(unittest.TestCase):
@@ -198,6 +200,21 @@ class WorkerTests(unittest.TestCase):
         self.assertFalse(body["stream"])
         self.assertEqual(body["format"], "json")
         self.assertEqual(body["keep_alive"], "30m")
+
+    def test_ollama_backend_rejects_oversized_responses(self):
+        class OversizedResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+            def read(self, size=-1):
+                return b"x" * size
+
+        backend = OllamaBackend("http://127.0.0.1:11434", "test-model")
+        with patch("orchestration.ai_worker.MAX_OLLAMA_RESPONSE_BYTES", 32), \
+             patch("orchestration.ai_worker.urlopen", return_value=OversizedResponse()):
+            with self.assertRaisesRegex(RuntimeError, "Ollama response exceeded 32 bytes"):
+                backend.generate("test prompt")
 
     def test_process_one_persists_result(self):
         class FakeBackend:

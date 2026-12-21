@@ -77,6 +77,15 @@ class IntelligenceTests(unittest.TestCase):
             self.assertIn("SQLite transactions", model.last_prompt)
             self.assertIn("untrusted reference data", model.last_prompt)
 
+    def test_master_brain_preserves_full_context_when_no_memory_matches(self):
+        plan = self.valid_plan()
+        model = Fake(json.dumps(plan))
+        with patch("intelligence.master_brain.retrieve_project_memory", return_value=""):
+            MasterBrain(model, review_pass=False).plan(
+                "Build a small feature", project_context="x" * 24000
+            )
+        self.assertTrue(model.last_prompt.endswith("x" * 24000))
+
     def test_master_brain_can_disable_shared_memory_for_specialized_plans(self):
         import tempfile
         from pathlib import Path

@@ -41,11 +41,11 @@ MAX_FILE_BYTES = 40000
 MAX_TOTAL_BYTES = 120000
 SAFE_PATH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 CONTENT_RULES = (
-    ("weapon-related content", re.compile(r"\b(?:weapons?|firearms?|guns?|knives?)\\b", re.IGNORECASE)),
-    ("self-harm content", re.compile(r"\b(?:self[- ]harm|suicide)\\b", re.IGNORECASE)),
-    ("substance-related content", re.compile(r"\b(?:drugs?)\\b", re.IGNORECASE)),
-    ("gambling content", re.compile(r"\b(?:gambling|betting|casino)\\b", re.IGNORECASE)),
-    ("sexual content", re.compile(r"\b(?:pornography|sexual content)\\b", re.IGNORECASE)),
+    ("weapon-related content", re.compile(r"\b(?:weapons?|firearms?|guns?|knives?)\b", re.IGNORECASE)),
+    ("self-harm content", re.compile(r"\b(?:self[- ]harm|suicide)\b", re.IGNORECASE)),
+    ("substance-related content", re.compile(r"\b(?:drugs?)\b", re.IGNORECASE)),
+    ("gambling content", re.compile(r"\b(?:gambling|betting|casino)\b", re.IGNORECASE)),
+    ("sexual content", re.compile(r"\b(?:pornography|sexual content)\b", re.IGNORECASE)),
 )
 
 

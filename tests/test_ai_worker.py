@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
-from orchestration.ai_worker import (OllamaBackend, make_task_input, process_one, parse_artifact_package)
+from orchestration.ai_worker import (OllamaBackend, load_project_context, make_task_input, process_one, parse_artifact_package)
 from orchestration.local_queue import LocalTaskQueue
 
 
@@ -27,6 +27,39 @@ class WorkerTests(unittest.TestCase):
         prompt = make_task_input({"id":"abc","title":"Review prototype","payload":{"team":"QA"}})
         self.assertIn('"team": "QA"', prompt)
         self.assertIn("Review prototype", prompt)
+
+    def test_project_context_is_loaded_and_added_to_prompt(self):
+        root = Path(self.temp_dir.name)
+        (root / "orchestration").mkdir()
+        (root / "orchestration" / "LOCAL_QUEUE.md").write_text(
+            "Jarvis uses a local SQLite queue.", encoding="utf-8"
+        )
+        task = {
+            "id": "context-test",
+            "title": "Document Jarvis accurately",
+            "payload": {"context_files": ["orchestration/LOCAL_QUEUE.md"]},
+        }
+        prompt = make_task_input(task, project_root=root)
+        self.assertIn("Jarvis uses a local SQLite queue.", prompt)
+        self.assertIn("project_context", prompt)
+        self.assertNotIn("context_files", prompt)
+
+    def test_project_context_rejects_sensitive_and_outside_paths(self):
+        root = Path(self.temp_dir.name)
+        (root / ".env").write_text("API_KEY=not-for-model", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Sensitive"):
+            load_project_context([".env"], project_root=root)
+        with self.assertRaisesRegex(ValueError, "Unsafe"):
+            load_project_context(["../outside.md"], project_root=root)
+
+    def test_artifact_parser_rejects_placeholder_content(self):
+        package = json.dumps({
+            "summary": "Created a documentation file.",
+            "files": [{"path": "README.md",
+                       "content": "This is a placeholder for the complete documentation."}]
+        })
+        with self.assertRaisesRegex(ValueError, "placeholder"):
+            parse_artifact_package(package)
 
     def test_retry_prompt_includes_feedback_without_full_roster(self):
         prompt = make_task_input({

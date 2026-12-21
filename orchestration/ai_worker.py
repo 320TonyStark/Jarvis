@@ -314,15 +314,20 @@ def process_one(
             "summary": package["summary"],
         }, ensure_ascii=False))
     except Exception as exc:
-        stop_heartbeat.set()
-        heartbeat.join()
         diagnostic = f"{type(exc).__name__}: {str(exc)[:300]}"
         try:
             queue.fail(task["id"], worker_id, diagnostic, retry=True, max_attempts=2)
         except QueueError as queue_exc:
             print(f"Queue settlement failed: {queue_exc}", file=sys.stderr)
         print(f"Task {task['id']} failed: {diagnostic}", file=sys.stderr)
+    finally:
+        # Also runs for KeyboardInterrupt/SystemExit. If the process is stopped
+        # abruptly by the OS, the lease expires and another worker can reclaim it.
+        stop_heartbeat.set()
+        heartbeat.join()
     return True
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default="orchestration/local_tasks.sqlite3")

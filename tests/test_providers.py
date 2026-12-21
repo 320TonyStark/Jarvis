@@ -40,10 +40,10 @@ class OllamaProviderTests(unittest.TestCase):
 
     def test_oversized_response_is_rejected_before_json_parsing(self):
         response = FakeResponse(b"x" * 33)
-        with patch("intelligence.providers.MAX_PROVIDER_RESPONSE_BYTES", 32), \\
-             patch("intelligence.providers.urlopen", return_value=response):
-            with self.assertRaisesRegex(ProviderError, "response exceeded 32 bytes"):
-                self.provider.generate("test prompt")
+        with patch("intelligence.providers.MAX_PROVIDER_RESPONSE_BYTES", 32):
+            with patch("intelligence.providers.urlopen", return_value=response):
+                with self.assertRaisesRegex(ProviderError, "response exceeded 32 bytes"):
+                    self.provider.generate("test prompt")
         self.assertEqual(response.read_size, 33)
 
     def test_invalid_json_is_reported_as_provider_error(self):

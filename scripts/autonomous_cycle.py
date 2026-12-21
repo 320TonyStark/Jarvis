@@ -50,7 +50,7 @@ def render_status(root: str | Path = "game/contenders") -> str:
             "",
             "HONEST STATUS: A passing package means required files and static checks only. It does not prove browser execution, playtesting, simulation, peer review, or revisions. The 500 specialist identities are registered role definitions, not 500 active agents.",
             "",
-            "AUTONOMY: One studio is attempted per scheduled run. Runs are sequential and bounded; GitHub schedule activation requires this workflow to be on the repository's default branch.",
+            "AUTONOMY: After a successful studio run, GitHub Actions immediately starts the next studio run. Runs are sequential and bounded; the chain stops when all ten first-round packages pass validation or a run fails.",
         ])
     else:
         lines.extend([
@@ -62,7 +62,7 @@ def render_status(root: str | Path = "game/contenders") -> str:
             "",
             "HONEST STATUS: Static package validation is not browser execution, human playtesting, simulation, peer review, or revision. The 500 specialist identities are registered role definitions, not 500 active agents.",
             "",
-            "AUTONOMY: The scheduled workflow currently covers first-round contender generation only. Further phases require implementation before Jarvis can be called complete.",
+            "AUTONOMY: The automatic first-round chain has stopped because all ten packages pass static validation. Browser playtesting, simulations, independent reviews, revisions, and judging must be implemented as later phases before Jarvis can be called complete.",
         ])
     return "\n".join(lines) + "\n"
 

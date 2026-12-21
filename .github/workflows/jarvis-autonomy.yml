@@ -39,6 +39,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - name: Select the next incomplete studio
         id: select
@@ -78,12 +79,25 @@ jobs:
 
       - name: Install local inference runtime
         if: steps.select.outputs.studio != 'complete'
-        shell: bash
-        env:
-          MODEL_NAME: qwen2.5-coder:7b
         run: |
           set -euo pipefail
           curl -fsSL https://ollama.com/install.sh | sh
+          ollama --version
+
+      - name: Restore cached local AI model
+        if: steps.select.outputs.studio != 'complete'
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama/models
+          key: jarvis-ollama-qwen2.5-coder-7b-v1
+
+      - name: Start local AI model and verify it is available
+        if: steps.select.outputs.studio != 'complete'
+        env:
+          MODEL_NAME: qwen2.5-coder:7b
+        shell: bash
+        run: |
+          set -euo pipefail
           ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
           for attempt in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
@@ -91,6 +105,13 @@ jobs:
           done
           curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull "$MODEL_NAME"
+
+      - name: Restore cached Chromium browser
+        if: steps.select.outputs.studio != 'complete'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: jarvis-playwright-chromium-ubuntu24-v1
 
       - name: Install free browser testing tools
         if: steps.select.outputs.studio != 'complete'

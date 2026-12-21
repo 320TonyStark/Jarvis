@@ -207,6 +207,24 @@ class LocalTaskQueueTests(unittest.TestCase):
         self.assertEqual(task["status"], "cancelled")
         self.assertEqual(migrated.list_events("legacy-task")[-1]["event_type"], "cancelled")
 
+
+    def test_get_task_returns_live_status_result_and_error(self):
+        task_id = self.queue.enqueue("Look up task", {"source": "mcp"})
+        queued = self.queue.get_task(task_id)
+        self.assertEqual(queued["status"], "queued")
+        self.assertEqual(queued["payload"], {"source": "mcp"})
+        self.assertIsNone(queued["result"])
+
+        self.queue.claim("worker-1")
+        self.queue.finish(task_id, "worker-1", {"answer": "ready"})
+        completed = self.queue.get_task(task_id)
+        self.assertEqual(completed["status"], "completed")
+        self.assertEqual(completed["result"], {"answer": "ready"})
+        self.assertIsNone(completed["error"])
+
+    def test_get_task_returns_none_for_unknown_id(self):
+        self.assertIsNone(self.queue.get_task("missing-task"))
+
     def test_rejects_empty_title(self):
         with self.assertRaises(QueueError):
             self.queue.enqueue("  ")

@@ -295,6 +295,9 @@ def process_one(
                 "Worker lost its task lease during inference: " + heartbeat_errors[0]
             )
         package = parse_artifact_package(output, task.get("payload", {}).get("required_deliverables"))
+        # Cancellation or lease expiry during model inference must prevent stale
+        # output from being written into the workspace.
+        queue.assert_lease(task["id"], worker_id)
         written = persist_artifact_package(task, package, workspace)
         queue.finish(task["id"], worker_id, {
             "worker_id": worker_id,

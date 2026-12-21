@@ -100,6 +100,31 @@ class WorkerTests(unittest.TestCase):
         self.assertIn("NOT RUN", (workspace / "engineering" / "PLAYTEST_REPORT.md").read_text())
         self.assertIn("PENDING", (workspace / "engineering" / "PEER_REVIEW.md").read_text())
 
+
+    def test_cancelled_task_does_not_persist_model_output(self):
+        task_id = self.queue.enqueue("Cancel during inference", {"team_id": "art"})
+
+        class CancellingBackend:
+            model = "fake-local"
+            def generate(self, prompt):
+                self.queue.cancel(task_id, "operator", "Stop before artifact persistence")
+                return json.dumps({
+                    "summary": "Generated output that must be discarded.",
+                    "files": [{"path": "index.html", "content": "<h1>Discard me</h1>"}],
+                })
+
+            def __init__(self, queue):
+                self.queue = queue
+
+        workspace = Path(self.temp_dir.name) / "contenders"
+        self.assertTrue(process_one(
+            self.queue, CancellingBackend(self.queue), "worker-cancel",
+            workspace=workspace,
+        ))
+        task = self.queue.get_task(task_id)
+        self.assertEqual(task["status"], "cancelled")
+        self.assertFalse(workspace.exists())
+
     def test_worker_repairs_invalid_first_response_using_saved_diagnostic(self):
         class RepairBackend:
             model = "fake-local-repair"

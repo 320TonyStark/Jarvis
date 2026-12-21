@@ -41,6 +41,7 @@ AI worker already maintains a heartbeat while inference is running.
 - Expired leases are returned to the queue on the next claim.
 - A worker whose lease has expired cannot complete or fail the task.
 - Queued or leased tasks can be cancelled; cancellation revokes the active lease and is recorded in event history.
+- If cancellation occurs during model inference, the worker checks its lease before writing output and discards the generated package. The in-flight model request itself may continue until it returns or times out.
 - Existing queue databases are migrated to support the cancelled terminal state.
 - Retry attempts are bounded by the caller's maximum-attempt setting.
 - Queue state survives process restarts when the same database file is reused.

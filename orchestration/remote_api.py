@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hmac
 import json
+import math
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,6 +25,19 @@ DEFAULT_DB = Path(__file__).with_name("local_tasks.sqlite3")
 MAX_BODY_BYTES = 40 * 1024
 MAX_LIST_LIMIT = 100
 MIN_TOKEN_LENGTH = 32
+
+
+def _finite_float(value: str) -> float:
+    """Parse a JSON number and reject overflow to non-standard Infinity."""
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("Non-finite JSON numbers are not permitted")
+    return number
+
+
+def _reject_json_constant(value: str) -> None:
+    """Reject JavaScript-style NaN/Infinity tokens, which JSON does not allow."""
+    raise ValueError(f"Invalid JSON numeric constant: {value}")
 
 
 def _public_task(task: dict[str, Any]) -> dict[str, Any]:
@@ -52,7 +66,11 @@ def make_handler(queue: LocalTaskQueue, token: str):
             return
 
         def _send(self, status: int, value: dict[str, Any]) -> None:
-            encoded = json.dumps(value, sort_keys=True).encode("utf-8")
+            try:
+                encoded = json.dumps(value, sort_keys=True, allow_nan=False).encode("utf-8")
+            except (TypeError, ValueError):
+                status = 500
+                encoded = b'{"error":"response_serialization_failed"}'
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(encoded)))
@@ -86,8 +104,11 @@ def make_handler(queue: LocalTaskQueue, token: str):
                 self._send(415, {"error": "application_json_required"})
                 return None
             try:
-                value = json.loads(self.rfile.read(length).decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
+                value = json.loads(
+                    self.rfile.read(length).decode("utf-8"),
+                    parse_float=_finite_float, parse_constant=_reject_json_constant,
+                )
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
                 self._send(400, {"error": "invalid_json"})
                 return None
             if not isinstance(value, dict):
@@ -146,7 +167,7 @@ def make_handler(queue: LocalTaskQueue, token: str):
                 if not isinstance(payload, dict):
                     self._send(400, {"error": "payload_must_be_object"})
                     return
-                if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > MAX_BODY_BYTES:
+                if len(json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")) > MAX_BODY_BYTES:
                     self._send(413, {"error": "payload_too_large"})
                     return
                 if dedupe_key is not None and (

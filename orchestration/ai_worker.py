@@ -486,7 +486,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workspace", default="game/contenders",
                         help="directory in which isolated studio artifact folders are written")
     parser.add_argument("--worker-id", default=f"jarvis-local-{uuid.uuid4().hex[:8]}")
-    parser.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:7b"),
+    parser.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:1.5b"),
                         help="name of a model already installed in local Ollama")
     parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_URL", "http://localhost:11434"))
     parser.add_argument("--timeout", type=int, default=180)

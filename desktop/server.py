@@ -26,6 +26,7 @@ from intelligence.multimodal_policy import LiveGenerationGuard
 ROOT = Path(__file__).resolve().parents[1]
 STATIC_ROOT = Path(__file__).resolve().parent
 DEFAULT_MODEL = "qwen2.5-coder:1.5b"
+MAX_CHAT_RESPONSE_BYTES = 8_000_000
 CHAT_SYSTEM_PROMPT = """You are Jarvis, a helpful local AI assistant inside the user's browser.
 Be clear, practical, honest, and concise. You run locally through Ollama.
 You can answer questions and help plan tasks, but do not claim you changed files,
@@ -191,7 +192,12 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
             )
             try:
                 with urlopen(request, timeout=180) as response:
-                    result = json.loads(response.read().decode("utf-8"))
+                    raw_response = response.read(MAX_CHAT_RESPONSE_BYTES + 1)
+                    if len(raw_response) > MAX_CHAT_RESPONSE_BYTES:
+                        raise RuntimeError(
+                            f"Local model response exceeded {MAX_CHAT_RESPONSE_BYTES} bytes"
+                        )
+                    result = json.loads(raw_response.decode("utf-8"))
                 reply = result.get("message", {}).get("content")
                 if not isinstance(reply, str) or not reply.strip():
                     raise RuntimeError("The local model returned an empty response.")

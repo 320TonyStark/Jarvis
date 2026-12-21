@@ -40,7 +40,7 @@ void AEpicGameMode::StartPlay()
     };
 
     // A simple engine-provided test floor and landmarks; replace with authored level art later.
-    SpawnBlock(FVector(0.0f, 0.0f, -100.0f), FVector(30.0f, 30.0f, 1.0f));
+    SpawnBlock(FVector(0.0f, 0.0f, -150.0f), FVector(30.0f, 30.0f, 1.0f));
     SpawnBlock(FVector(700.0f, 0.0f, 100.0f), FVector(2.0f, 2.0f, 2.0f));
     SpawnBlock(FVector(-700.0f, 0.0f, 100.0f), FVector(2.0f, 2.0f, 2.0f));
     SpawnBlock(FVector(0.0f, 700.0f, 100.0f), FVector(2.0f, 2.0f, 2.0f));

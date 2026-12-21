@@ -80,8 +80,6 @@ class DesktopAppTests(unittest.TestCase):
     def test_chat_uses_local_ollama_and_returns_reply(self, mocked_urlopen):
         payload = {"message": {"content": "Hello. I am Jarvis."}}
         response = io.BytesIO(json.dumps(payload).encode())
-        response.__enter__ = lambda: response
-        response.__exit__ = lambda *args: False
         mocked_urlopen.return_value = response
         request = Request(
             self.base + "/v1/chat",

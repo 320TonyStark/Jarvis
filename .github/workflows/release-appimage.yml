@@ -35,7 +35,7 @@ jobs:
       - name: Download AppImage tooling
         run: |
           curl -fL --retry 3 -o appimagetool.AppImage \
-            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool.AppImage
       - name: Build portable AppImage
         shell: bash

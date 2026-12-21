@@ -66,7 +66,7 @@ python -m venv .venv
 Activate the environment:
 
 - Linux/macOS: `source .venv/bin/activate`
-- Windows PowerShell: `.venv\\Scripts\\Activate.ps1`
+- Windows PowerShell: `.venv/Scripts/Activate.ps1`
 
 Pull the recommended small starter model:
 

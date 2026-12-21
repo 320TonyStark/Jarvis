@@ -45,10 +45,10 @@ def run_monitored_task(queue, task_id: str, agent_id: str, backend, worker: str,
             if record and record["status"] != last_state:
                 last_state = record["status"]
                 active = agent_id if last_state == "leased" else None
-                write_activity_snapshot(queue, status_path, active)
+                write_activity_snapshot(queue, status_path, active, workspace_root=root)
                 publish_activity(status_path, agent_id, last_state)
 
-    write_activity_snapshot(queue, status_path)
+    write_activity_snapshot(queue, status_path, workspace_root=root)
     watcher = threading.Thread(target=monitor, daemon=True)
     watcher.start()
     try:
@@ -58,7 +58,7 @@ def run_monitored_task(queue, task_id: str, agent_id: str, backend, worker: str,
         watcher.join(timeout=3)
         record = next((item for item in queue.list_tasks() if item["id"] == task_id), None)
         state = record["status"] if record else "unknown"
-        write_activity_snapshot(queue, status_path)
+        write_activity_snapshot(queue, status_path, workspace_root=root)
         publish_activity(status_path, agent_id, state)
 
 
@@ -66,7 +66,7 @@ def run_reviews(db: str, workspace: str, ollama_url: str, model: str, timeout: i
     queue = LocalTaskQueue(db)
     registry = load_registry(DEFAULT_REGISTRY)
     backend = OllamaBackend(ollama_url, model, timeout=timeout)
-    root = Path(workspace)
+    root = Path(workspace).resolve()
     task_ids = enqueue_peer_reviews(queue, registry, root)
     status_path = root / "workforce" / "PEER_REVIEW_ACTIVITY.json"
     for task_id in task_ids:
@@ -78,11 +78,11 @@ def run_reviews(db: str, workspace: str, ollama_url: str, model: str, timeout: i
         result = next(t for t in queue.list_tasks() if t["id"] == task_id)
         if result["status"] != "completed":
             raise RuntimeError(f"Peer review by {agent_id} failed: {result.get('error')}")
-        write_activity_snapshot(queue, status_path)
+        write_activity_snapshot(queue, status_path, workspace_root=root)
     for index, reviewer_studio in enumerate(("direction", "engineering", "worldbuilding", "art", "gameplay", "ai", "audio", "economy", "qa", "performance")):
         target_studio = ("direction", "engineering", "worldbuilding", "art", "gameplay", "ai", "audio", "economy", "qa", "performance")[(index + 1) % 10]
         review_text = read_workspace_text(
-            root, f"{target_studio}/PEER_REVIEW.md", max_chars=10_000, max_bytes=12_000
+            root, f"{target_studio}/PEER_REVIEW.md", max_chars=10_000, max_bytes=40_000
         )
         if review_text is None or "REVIEW STATUS: COMPLETED" not in review_text:
             raise RuntimeError(f"Peer review for {target_studio} is missing its completion marker")

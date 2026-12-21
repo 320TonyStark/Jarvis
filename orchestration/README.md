@@ -11,15 +11,15 @@
   trusted host; see [REMOTE_CONTROL_API.md](REMOTE_CONTROL_API.md).
 - `ai_worker.py`: bounded worker process using local Ollama inference by default;
   validates model output and persists approved artifact packages.
-- `swarm_coordinator.py`: seeds independent studio task packets from the role registry.
-- `agent_workforce.py`: schedules specialist contributions, lead synthesis,
-  peer-review tasks, and workforce activity snapshots.
-- `scripts/run_studio_team.py` and `scripts/run_peer_reviews.py`: execute
-  bounded workforce and review cycles.
+- `swarm_coordinator.py` and `agent_workforce.py`: studio scheduling,
+  specialist contributions, lead synthesis, peer-review tasks, and activity snapshots.
+- `scripts/run_production_pipeline.py`: fail-fast coordinator connecting all
+  ten studio workforces, cross-studio reviews, evidence-based revisions, QA
+  gates, and provisional judging. See [PRODUCTION_PIPELINE.md](../PRODUCTION_PIPELINE.md).
 - GitHub Actions: bounded automation and CI workflows.
 
 The 500 registry entries are role definitions, not 500 running processes.
-Current model-backed tasks execute sequentially in the configured workflow.
+Each studio cycle activates four specialist tasks and one lead task, sequentially.
 
 ## Task lifecycle
 
@@ -39,6 +39,19 @@ It supports authenticated submission, bounded listing, status/result retrieval,
 cancellation, and health snapshots. It binds to loopback by default and must
 sit behind TLS and a firewall for remote use. Both interfaces and the worker
 must share the same database file.
+
+## Coordinated studio and QA pipeline
+
+Run `python -m scripts.run_production_pipeline --db <fresh-db.sqlite3>`
+after all ten contender packages pass static validation. The runner executes
+each studio's four specialists and lead, ten cross-studio reviews, evidence-
+based revision, and automated package/syntax/Chromium/input-simulation checks.
+It stops on the first failed or timed-out stage and writes a measured JSON report.
+A fresh SQLite database is required for each run. The full procedure and limits
+are in [PRODUCTION_PIPELINE.md](../PRODUCTION_PIPELINE.md).
+
+Automated checks do not constitute human playtesting or certify target-hardware
+performance. The pipeline uses local Ollama and is not a cloud daemon.
 
 ## Trust boundaries
 

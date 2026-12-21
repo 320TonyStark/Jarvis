@@ -1,58 +1,59 @@
-# Download and run Jarvis Desktop
+# Download and install Jarvis Desktop
 
-Jarvis Desktop now has a portable x86_64 Linux AppImage, alongside the Debian package for systems that prefer package installation.
+Jarvis Desktop provides a Debian package for installation into the ChromeOS Linux environment and a portable AppImage for compatible Linux desktops.
 
-## Portable AppImage
+## Chromebook / ChromeOS: install once, then launch from the app launcher
 
-1. Open the [Jarvis GitHub Releases](https://github.com/320TonyStark/Jarvis/releases) page.
-2. Download **Jarvis-Desktop_VERSION-x86_64.AppImage** from the release assets. Do not download the source-code ZIP or TAR.GZ files.
-3. Move the downloaded file into **Linux files** on ChromeOS, or keep it in a folder on another Linux desktop.
-4. On a typical Linux desktop, open the file's Properties and enable **Allow executing file as a program** if needed, then double-click it.
+ChromeOS exposes Linux applications through its app launcher when their Debian package installs a valid desktop entry in the Linux environment. Jarvis includes that desktop entry, so after the package is installed, look for **Jarvis** in the Chromebook launcher under the Linux apps group.
 
-### Chromebook / ChromeOS notes
+1. Enable the Chromebook's Linux development environment if it is not already enabled.
+2. Download **jarvis-desktop_VERSION_amd64.deb** from the [Jarvis GitHub Releases](https://github.com/320TonyStark/Jarvis/releases) page. Do not download the source-code ZIP or TAR.GZ files.
+3. Open the ChromeOS **Terminal** app and install the downloaded package from the Downloads folder after making it available to Linux files:
 
-ChromeOS runs Linux apps inside its Linux development environment (Crostini). It does not guarantee that downloaded AppImage files can be launched by double-clicking them. The Linux Files app may not offer a **Run with Linux** action for AppImages.
+   ```bash
+   sudo apt install ./jarvis-desktop_1.0.0_amd64.deb
+   ```
 
-Also, AppImage uses FUSE to mount its bundled filesystem. The AppImage documentation notes that FUSE is not enabled out of the box in Crostini; it documents installing it with:
+4. Open the Chromebook app launcher and search for **Jarvis** in the Linux apps group.
+5. Click Jarvis. It starts the local worker and service, then opens the Jarvis interface in your browser.
 
-```bash
-sudo apt install fuse
-```
-
-If ChromeOS does not offer a launch action, the file may also need its executable permission enabled and launched from the Linux terminal. These are ChromeOS/Linux restrictions, not a missing installer feature in Jarvis. We are not claiming one-click Chromebook support until it has been tested on ChromeOS.
+The terminal is needed for the initial package installation because current ChromeOS versions do not consistently provide a graphical .deb installer. It is not needed for normal launches after installation. ChromeOS may take a short moment to refresh its Linux app list; if Jarvis does not appear immediately, close and reopen the launcher or restart the Linux environment.
 
 ## First launch requirements
 
-The AppImage bundles the Jarvis application files and launcher, but it does not bundle the operating system's Python runtime, Ollama, or model weights.
+Jarvis uses the Linux environment's Python 3.10+ runtime and a local Ollama installation. These are separate prerequisites; the package does not bundle Ollama or model weights.
 
 - Python 3.10 or newer must be available in the Linux environment.
 - Ollama must be installed and running locally.
 - Pull the default model once:
 
-```bash
-ollama pull qwen2.5-coder:1.5b
-```
+  ```bash
+  ollama pull qwen2.5-coder:1.5b
+  ```
 
 When launched, Jarvis starts its local worker and web service, then opens **http://127.0.0.1:8765** in your browser. The service binds only to loopback; do not expose it to a network.
 
 ## Stop Jarvis
 
-Run the same AppImage with the `--stop` argument:
+Use the **Stop Jarvis Desktop** entry in the Linux apps group, or run:
 
 ```bash
-./Jarvis-Desktop-VERSION-x86_64.AppImage --stop
+jarvis-stop
 ```
 
 Task data and generated workspace files are stored under `~/.local/share/jarvis/`; logs and the process ID are stored under `~/.local/state/jarvis/`.
 
-## Debian package alternative
+## Portable AppImage (other Linux desktops)
 
-The release also provides **jarvis-desktop_VERSION_amd64.deb** for compatible Debian-based Linux systems. ChromeOS has deprecated the old graphical Files-app workflow for installing `.deb` packages; on ChromeOS, install the package through the Linux package manager instead.
+1. Download **Jarvis-Desktop_VERSION-x86_64.AppImage** from GitHub Releases.
+2. Enable **Allow executing file as a program** in the file's Properties if needed.
+3. Double-click the file to launch it.
+
+AppImage requires FUSE support and executable-file permission. ChromeOS does not guarantee AppImage double-click support, so the Debian package is the recommended Chromebook route.
 
 ## Requirements and scope
 
-- x86_64 / amd64 Linux environment. ARM Chromebooks and Windows/macOS are not supported by these Linux builds.
-- AppImage requires FUSE support and executable-file permission from the host environment.
-- Python 3.10+ and Ollama are separate prerequisites; the AppImage does not bundle either or the model weights.
+- Current release packages target x86_64 / amd64 Linux. ARM Chromebooks and Windows/macOS are not supported by these Linux builds.
+- Python 3.10+ and Ollama are separate prerequisites; neither is bundled.
 - No paid API or cloud service is used.
-- Writable queue and workspace data remain in the user's home directory across AppImage upgrades.
+- Writable queue and workspace data remain in the user's home directory across upgrades.

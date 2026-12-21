@@ -39,7 +39,8 @@ jobs:
           test -s site/sw.js
           test -s site/icon.svg
           node -e "JSON.parse(require('fs').readFileSync('site/manifest.webmanifest','utf8'))"
-          node --check <(sed -n '/<script type="module">/,/<\/script>/p' site/index.html | sed '1d;$d')
+          sed -n '/<script type="module">/,/<\\/script>/p' site/index.html | sed '1d;$d' > /tmp/jarvis-module.mjs
+          node --check /tmp/jarvis-module.mjs
   deploy:
     if: github.event_name != 'pull_request'
     environment:

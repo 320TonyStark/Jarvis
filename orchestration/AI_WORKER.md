@@ -56,6 +56,35 @@ put API keys in chat, GitHub, source files, or screenshots.
 - Local inference avoids hosted per-token fees, but requires suitable hardware,
   storage, and electricity. Compute is not unlimited or literally costless.
 
+## Runtime safety policy
+
+The worker checks task metadata before calling the model. Its only permitted
+worker capability is bounded artifact writing. Unknown operations, requests
+for shell/network/GitHub/secret capabilities, and protected operations such as
+deployment, release, dependency changes, permission changes, destructive
+operations, and concurrency increases are rejected and marked failed without
+calling the model. A task cannot self-approve these operations by adding an
+approval field to its payload. The worker itself has no implementation for
+performing them.
+
+This is a local capability boundary, not an identity-backed approval system.
+Do not expose the local MCP stdio process to untrusted clients.
+
+## Real local Ollama smoke test
+
+After starting Ollama and pulling the selected model, run this opt-in check
+from the repository root:
+
+```bash
+python -m scripts.ollama_smoke_test --model qwen2.5-coder:7b
+```
+
+It creates a temporary SQLite queue and artifact folder, sends one small task
+to the local model, and verifies the completed result plus required file. It
+does not use a hosted model API and removes its temporary data afterward.
+GitHub CI uses fake backends; it cannot prove that Ollama is installed or that
+your machine has enough memory for the selected model.
+
 ## Tests
 
 Run from the repository root:

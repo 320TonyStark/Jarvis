@@ -1,77 +1,72 @@
-# $0 Cloud Architecture — Decision Record
+# Jarvis hosting and distribution decision
 
-## Decision
+## Decision: GitHub-native delivery, local-first execution
 
-Keep Jarvis local-first and do not deploy a remote worker or cloud database as
-part of this change. An optional authenticated HTTP control API now provides
-remote task-control capability for a **single trusted host**, but it does not
-make the worker or database cloud-hosted. This is not an always-on cloud service.
+Jarvis will not depend on Cloudflare. The selected alternative is GitHub for
+source control, automated builds/tests, and release downloads, paired with the
+local Jarvis Desktop application for actual execution.
 
-## Current components
+This choice keeps the normal operating path at $0 and uses the GitHub
+integration already available for repository work. It does **not** pretend
+GitHub is an always-on application server or a hosted Ollama worker.
 
-- SQLite is durable only on the host that owns the database file.
-- Ollama inference and the worker run on a computer the operator controls.
-- The local MCP bridge remains stdio-only.
-- `orchestration/remote_api.py` provides bearer-authenticated task submission,
-  listing, result retrieval, cancellation, and health endpoints. It binds to
-  loopback by default, caps request size and list limits, and omits task payloads
-  from status responses.
-- Remote API exposure requires a TLS-terminating reverse proxy and firewall.
-  Its built-in HTTP server must not be exposed directly to the public internet.
+## What runs where
 
-## Why no cloud deployment
-
-- GitHub Actions runners are temporary and do not provide a persistent Ollama
-  service or durable local disk between unrelated runs.
-- A remote control endpoint needs a reachable host, authentication, durable
-  shared state, and a worker host. The new API is only the single-host control
-  interface; it does not provide distributed storage or a cloud worker.
-- Free cloud plans have quotas and service constraints. They cannot guarantee
-  unlimited inference, continuous execution, or a permanent worker.
-- No cloud provider has been provisioned, and no deployment is claimed.
-
-## Current $0 operating shape
-
-1. Run Ollama and the Jarvis worker on an available computer.
-2. Keep the SQLite database and artifact workspace on durable storage on that
-   same host; back up the database and workspace together.
-3. Use the local MCP stdio bridge for trusted local clients, or the authenticated
-   HTTP control API behind a properly configured TLS reverse proxy.
-4. Ensure the control API and worker use the exact same database path.
-5. Use GitHub Actions for tests, validation, and bounded jobs only.
-6. Run `python -m scripts.health_check --db orchestration/local_tasks.sqlite3`
-   to inspect queue health.
-
-## Cloud option assessment
-
-| Option | Suitable role | Limitation |
+| Responsibility | Selected system | What it provides |
 | --- | --- | --- |
-| GitHub Actions free quota | CI and bounded manual tasks | Ephemeral runners; finite minutes; not always-on |
-| Cloudflare Workers/D1 free quotas | Possible future lightweight control plane | Not a persistent Ollama host; quotas and runtime limits; not deployed |
-| Local Ollama host | Model inference and worker | Requires an available computer, storage, and electricity |
-| Paid VPS/hosted model | Could support continuous cloud execution | Excluded by the $0 policy |
+| Source of truth and code review | GitHub repository | Versioned source, branches, pull requests, review history |
+| Build and regression checks | GitHub Actions | Repeatable CI and installer builds on temporary runners |
+| Distribution | GitHub Releases | Versioned Debian and x86_64 AppImage downloads |
+| Jarvis UI and control API | Local Jarvis Desktop | Local browser UI and loopback-only API |
+| Queue and task history | Local SQLite | Durable state on the computer running Jarvis |
+| Model inference and worker | Local Ollama + Jarvis worker | No hosted model fees; uses local compute |
 
-## Security boundary
+## Why this replaces Cloudflare
 
-- Never expose the stdio MCP process directly as a network service.
-- Do not expose the HTTP API directly to the public internet. Remote use
-  requires TLS termination, a firewall, a long random bearer token, and
-  protected secret storage.
-- The API is single-host and bearer-token based; it is not identity-backed
-  authorization, multi-tenant isolation, or a distributed control plane.
-- No secrets belong in task payloads, generated artifacts, logs, or Git.
-- The worker only writes validated artifact files. It does not execute generated
-  code, run shell commands, deploy, change permissions, or write GitHub.
-- Protected operations are denied by the runtime policy gate. A separate trusted
-  operator and separately authorized workflow are required for privileged work.
+- No Cloudflare account, dashboard, API token, Worker, Pages project, or D1
+  database is needed for the selected architecture.
+- GitHub Actions and GitHub Releases are accessible through the connected
+  GitHub integration for repository changes, CI inspection, and release
+  asset management.
+- The actual Jarvis application runs locally, so it does not need a public
+  web host to provide its UI or task queue.
+- GitHub Actions runners are temporary. They are for builds and tests, not
+  persistent worker processes, Ollama inference, or durable application data.
 
-## Exit criteria before any cloud deployment
+## Important limitations
 
-- Select an explicitly approved provider and verify current free-tier limits.
-- Demonstrate durable state across independent runs and worker restarts.
-- Implement and test authenticated transport and least-privilege authorization.
-- Run integration, recovery, and security tests against the actual deployment.
-- Confirm no billing or paid resources are enabled.
+- GitHub access is repository access; it does not grant access to the user's
+  Chromebook filesystem, browser session, local Ollama process, or private
+  local task database.
+- AppImage and Debian packages use the host's Python runtime and local Ollama;
+  the model weights are not bundled. First-time setup still requires the
+  documented local prerequisites.
+- A remote always-on Jarvis service would need a separately designed worker,
+  persistent database, authentication, and a hosting budget. That is not
+  part of this $0 design.
+- The existing authenticated HTTP API is a single-host control interface.
+  It must remain loopback-only unless a separately reviewed TLS, firewall,
+  authentication, and persistence design is implemented.
 
-**Status: single-host authenticated API implemented in code; no cloud service
-deployed; no paid service provisioned.**
+## Operating model
+
+1. Use GitHub branches and pull requests for every code change.
+2. Run GitHub Actions to validate code and build both Linux installers.
+3. Publish release assets only from an explicit version tag or an explicit
+   manual workflow dispatch naming the release tag.
+4. Install and run Jarvis Desktop on the local computer with Python 3.10+
+   and Ollama available.
+5. Keep SQLite and workspace data on that computer and back them up together.
+
+## Security and cost boundaries
+
+- Do not commit credentials, tokens, or model secrets.
+- Do not expose the local stdio MCP process as a network service.
+- Do not expose the built-in HTTP server directly to the public internet.
+- Do not enable paid cloud services or billing as part of this architecture.
+- Do not claim a deployment, live worker, real-model acceptance, game build,
+  playtest, or performance result without corresponding evidence.
+
+**Status:** GitHub-native CI and release delivery with local-first execution
+is the selected no-Cloudflare architecture. No Cloudflare deployment or paid
+cloud hosting is required.

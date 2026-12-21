@@ -1,4 +1,4 @@
-name: Build Jarvis Desktop installer
+name: Build Jarvis Desktop installers
 
 on:
   pull_request:
@@ -7,6 +7,7 @@ on:
       - "orchestration/**"
       - "packaging/**"
       - "scripts/build_deb.sh"
+      - "scripts/build_appimage.sh"
       - ".github/workflows/release-deb.yml"
   push:
     tags:
@@ -65,4 +66,55 @@ jobs:
           target_commitish: main
           generate_release_notes: false
           files: dist/*.deb
+          fail_on_unmatched_files: true
+
+  build-appimage:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install AppImage build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools desktop-file-utils
+      - name: Download maintained AppImage tooling
+        run: |
+          curl -fL --retry 3 -o appimagetool.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool.AppImage
+      - name: Build portable AppImage
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          elif [[ -n "${{ inputs.release_tag }}" ]]; then
+            VERSION="${{ inputs.release_tag }}"
+            VERSION="${VERSION#v}"
+          else
+            VERSION="0.0.0-ci"
+          fi
+          APPIMAGETOOL="$PWD/appimagetool.AppImage" \
+            APPIMAGE_EXTRACT_AND_RUN=1 \
+            sh ./scripts/build_appimage.sh "$VERSION"
+      - name: Inspect portable AppImage
+        run: |
+          test -s dist/*.AppImage
+          file dist/*.AppImage
+          sh -n scripts/build_appimage.sh packaging/AppRun packaging/jarvis-appimage
+          python3 -m compileall -q orchestration desktop
+      - name: Upload AppImage for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-desktop-appimage
+          path: dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish AppImage to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: main
+          generate_release_notes: false
+          files: dist/*.AppImage
           fail_on_unmatched_files: true

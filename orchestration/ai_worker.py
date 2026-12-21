@@ -71,7 +71,7 @@ def content_gate_error(label: str, text: str) -> str | None:
         f"{item['category']} at line {item['line']}" for item in findings[:8]
     )
     extra = f"; and {len(findings) - 8} more finding(s)" if len(findings) > 8 else ""
-    return f"Age-appropriate content check rejected {label}: {details}{extra}"
+    return f"age-appropriate content check rejected {label}: {details}{extra}"
 
 
 STUDIO_IDS = {"direction", "engineering", "worldbuilding", "art", "gameplay",

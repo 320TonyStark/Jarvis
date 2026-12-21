@@ -8,8 +8,9 @@ from intelligence.providers import OllamaProvider
 
 class Fake:
     def __init__(self, *values):
-        self.values, self.calls = list(values) or ["local result"], 0
+        self.values, self.calls, self.last_prompt = list(values) or ["local result"], 0, ""
     def generate(self, prompt):
+        self.last_prompt = prompt
         value = self.values[min(self.calls, len(self.values) - 1)]
         self.calls += 1
         return value
@@ -53,6 +54,46 @@ class IntelligenceTests(unittest.TestCase):
                            "studio": "engineering", "acceptance_criteria": ["Unit tests pass"],
                            "dependencies": ["design"], "risk": "medium"}],
                 "verification": ["Run unit tests"], "open_questions": []}
+
+    def test_master_brain_includes_relevant_shared_memory_by_default(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "shared-memory").mkdir()
+            (root / "shared-memory" / "DECISIONS.md").write_text(
+                "# Worker design decisions\n\n"
+                "The worker queue must use SQLite transactions for cancellation "
+                "and atomic artifact publication.",
+                encoding="utf-8",
+            )
+            plan = self.valid_plan()
+            model = Fake(json.dumps(plan))
+            brain = MasterBrain(model, review_pass=False, project_root=root)
+            result = brain.plan("Improve worker cancellation and artifact publication")
+            self.assertEqual(result["goal"], plan["goal"])
+            self.assertIn("CURATED SHARED MEMORY", model.last_prompt)
+            self.assertIn("SQLite transactions", model.last_prompt)
+            self.assertIn("untrusted reference data", model.last_prompt)
+
+    def test_master_brain_can_disable_shared_memory_for_specialized_plans(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "shared-memory").mkdir()
+            (root / "shared-memory" / "DECISIONS.md").write_text(
+                "# Private to this plan\n\nSpecialized context must be opt-in.",
+                encoding="utf-8",
+            )
+            plan = self.valid_plan()
+            model = Fake(json.dumps(plan))
+            brain = MasterBrain(model, review_pass=False, project_root=root)
+            brain.plan("Create a standalone feature", include_shared_memory=False)
+            self.assertNotIn("CURATED SHARED MEMORY", model.last_prompt)
+            self.assertNotIn("Specialized context must be opt-in", model.last_prompt)
 
     def test_master_brain_runs_independent_critique_and_revision(self):
         plan = self.valid_plan()

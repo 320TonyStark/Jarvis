@@ -5,7 +5,7 @@ on:
     - cron: "17 */6 * * *"
   workflow_dispatch:
   push:
-    branches: [portable-cloud-clean]
+    branches: [main]
     paths:
       - ".github/workflows/jarvis-autonomy.yml"
       - "scripts/validate_contender.py"

@@ -12,7 +12,7 @@ Improve Jarvis reliability and complete V1.2 acceptance. The active work order i
 
 CURRENT MAIN BRANCH
 - Default branch: main.
-- Current baseline at this status update: 7f292a416b05a9a5b35937900c459f82f928fdd7 (PR #99 merge; post-merge CI is running).
+- Current baseline at this status update: 7309d85700cdf6d34a66bb0e7abe11ce02af836e (PR #101 merge; post-merge CI is running).
 - The secure single-host control API and coordinated local production pipeline from PR #49 are merged.
 - Worker context defaults and explicit context overrides from PR #80 are merged.
 - Strict JSON parsing for the MCP server and HTTP API from PR #81 is merged.
@@ -28,6 +28,8 @@ CURRENT MAIN BRANCH
 - Ollama response reads are capped at 8 MB by PR #97.
 - Full offline benchmark execution is smoke-tested in CI by PR #98.
 - Shared-memory reads now defend against symlink swap races on platforms with descriptor-relative no-follow opens in PR #99; a guarded portable fallback remains for other platforms.
+- The separate intelligence Ollama provider now detects oversized responses consistently with the worker backend in PR #101.
+- Master Brain planning now retrieves bounded, relevant curated shared memory by default, labels it as untrusted context, and supports opt-out in PR #102.
 - Explicit V1.2 hands-on acceptance gates from PR #89 are merged.
 - The V1.2 creative-first content policy and GitHub-native delivery changes are merged.
 - The browser beta and Linux desktop distribution paths exist, but they are distinct products with different capabilities.
@@ -61,7 +63,7 @@ V1.2 RELEASE AND ACCEPTANCE
 INTELLIGENCE AND WORKFORCE
 - Local Ollama worker, bounded artifact persistence, and the local MCP bridge (submit/list/get/cancel) are implemented.
 - Worker tasks now use bounded BM25 retrieval over the curated shared-memory decisions, interfaces, and lessons files when default context is enabled. Explicit context overrides opt out unless `include_shared_memory` is set.
-- Master Brain still proposes and critiques plans only; it does not yet schedule or execute plan steps, and it is not connected to the memory retriever.
+- Master Brain now uses the shared-memory retriever for relevant planning context, but still proposes and critiques plans only; it does not yet schedule or execute plan steps.
 - The single-host HTTP control API is not distributed coordination. API and worker must share the same durable database and artifact storage.
 - The coordinated studio pipeline has not been proven by a full real-model end-to-end production run.
 - AI peer review and automated browser smoke checks are not substitutes for human playtesting.
@@ -80,3 +82,11 @@ SECURITY AND COST BOUNDARIES
 
 COMPLETION RULE
 Do not mark a workstream complete based on merged code alone. Require relevant tests and CI, a reviewed implementation, and real-world acceptance evidence where hardware or user workflows are involved. Publish V1.2 only after the outstanding acceptance checks pass and the repository owner explicitly authorizes tag/release publication.
+
+
+LATEST MERGED CHANGE VERIFICATION
+- PR #99 (shared-memory symlink swap protection): Python 3.10/3.11/3.12, foundation validation, Debian, and AppImage checks passed.
+- PR #100 (status/release-plan documentation): Python 3.10/3.11/3.12 and foundation validation passed.
+- PR #101 (intelligence provider response bound): Python 3.10/3.11/3.12, foundation validation, Debian, and AppImage checks passed.
+- PR #102 (Master Brain shared-memory retrieval): Python 3.10/3.11/3.12, foundation validation, Debian, and AppImage checks passed.
+- These are GitHub runner checks. They do not replace real local Ollama acceptance, Chromebook tests, Linux clean-install/upgrade testing, multimodal analyzer testing, or target-device performance measurements.

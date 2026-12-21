@@ -206,8 +206,12 @@ def persist_artifact_package(
         ),
     }
     existing_paths = {item["path"] for item in package["files"]}
+    existing_workspace = workspace_root / team_id
     for relative, content in pending_records.items():
-        if relative not in existing_paths:
+        # Never replace an existing review, playtest report, or revision history
+        # with a placeholder when a later specialist/revision task omits it.
+        existing_file = existing_workspace / relative
+        if relative not in existing_paths and not existing_file.is_file():
             size = len(content.encode("utf-8"))
             package["files"].append({"path": relative, "content": content, "size_bytes": size})
             package["total_bytes"] += size

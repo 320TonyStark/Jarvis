@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Jarvis uses a dependency-free SQLite queue for task submission, atomic worker claims,
-leases, heartbeats, retries, idempotent enqueue keys, and JSON results. The
-`orchestration/ai_worker.py` process consumes queued tasks and calls a local Ollama
-model through its HTTP API. This is an implemented local execution path, not a
-distributed cloud queue.
+Jarvis uses a dependency-free SQLite queue for task submission, atomic worker
+claims, leases, heartbeats, retries, idempotent enqueue keys, cancellation,
+append-only lifecycle events, and JSON results. The AI worker consumes queued
+tasks and calls a local Ollama model through its HTTP API. This is an implemented
+local execution path, not a distributed cloud queue.
 
 ## Requirements
 
@@ -29,8 +29,15 @@ python orchestration/local_queue.py cancel TASK_ID operator --reason "No longer 
 python orchestration/local_queue.py list
 ```
 
-A worker should use the Python API to renew its lease and settle the task. The
-AI worker already maintains a heartbeat while inference is running.
+A worker uses the Python API to renew its lease and settle the task. The AI
+worker maintains a heartbeat while inference is running.
+
+## MCP integration
+
+The local stdio bridge is implemented in `orchestration/mcp_server.py`.
+See [MCP_SERVER.md](MCP_SERVER.md) for client setup and tool descriptions.
+The MCP process and worker must use the same database file. MCP submission
+queues work but does not execute it.
 
 ## Reliability behavior
 
@@ -40,22 +47,24 @@ AI worker already maintains a heartbeat while inference is running.
 - A heartbeat can renew a live lease; an expired lease cannot be renewed.
 - Expired leases are returned to the queue on the next claim.
 - A worker whose lease has expired cannot complete or fail the task.
-- Queued or leased tasks can be cancelled; cancellation revokes the active lease and is recorded in event history.
-- If cancellation occurs during model inference, the worker checks its lease before writing output and discards the generated package. The in-flight model request itself may continue until it returns or times out.
+- Queued or leased tasks can be cancelled; cancellation revokes the active lease.
+- A worker checks its lease after inference and before writing output, discarding
+  output if the task was cancelled or its lease expired.
 - Existing queue databases are migrated to support the cancelled terminal state.
 - Retry attempts are bounded by the caller's maximum-attempt setting.
 - Queue state survives process restarts when the same database file is reused.
-- Append-only task events record enqueue, lease, renewal, expiry, retry, failure, and completion transitions.
-- Event history can be retrieved with `LocalTaskQueue.list_events()`.
-- A task's current status, result, and error can be retrieved by ID with `LocalTaskQueue.get_task()`.
+- Append-only events record enqueue, lease, renewal, expiry, retry, failure,
+  cancellation, and completion transitions.
+- Event history is available through `LocalTaskQueue.list_events()`.
+- Task status, result, and error are available through `LocalTaskQueue.get_task()`.
 
 ## Important deployment boundary
 
 The default database is `orchestration/local_tasks.sqlite3`. A database on a
 GitHub-hosted runner is ephemeral unless explicitly persisted. The current
 GitHub Actions workflows do not provide a continuously running coordinator,
-shared multi-run database, or permanent worker service. This queue must not be
-described as a cloud-durable distributed service.
+shared multi-run database, or permanent worker service. The MCP bridge is local
+stdio only and does not make the queue remotely accessible.
 
 No paid database, hosted model API, or paid service is required for local use.
 GitHub-hosted runner minutes and free model inference capacity remain finite.
@@ -65,6 +74,5 @@ GitHub-hosted runner minutes and free model inference capacity remain finite.
 1. Choose and verify a $0-compatible persistence and worker-hosting design, or
    explicitly accept bounded GitHub Actions runs and their finite quotas.
 2. Add cross-process integration tests for restart, lease expiry, and contention.
-3. Add authenticated task submission and result retrieval at the MCP boundary.
-4. Add task cancellation, audit events, and structured task schema validation.
-5. Add operational monitoring for queue age, retries, worker health, and dead letters.
+3. Add network authentication only if a remote MCP deployment is explicitly designed.
+4. Add operational monitoring for queue age, retries, worker health, and dead letters.

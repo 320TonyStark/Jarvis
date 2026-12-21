@@ -133,6 +133,7 @@ def enqueue_peer_reviews(queue: LocalTaskQueue, registry: dict[str, Any],
             "accessibility and usability concerns, and three actionable improvements. "
             "Separate evidence from opinion. Do not claim you ran or played the game. "
             "Save the review at PEER_REVIEW.md in the target contender's folder. "
+            "The first line must be exactly: REVIEW STATUS: COMPLETED. "
             "Identify both reviewer and target studio.\n\n"
             + "\n\n".join(evidence)
         )

@@ -61,7 +61,7 @@ class WorkerTests(unittest.TestCase):
         root = Path(self.temp_dir.name)
         (root / "shared-memory").mkdir()
         (root / "shared-memory" / "DECISIONS.md").write_text(
-            "# Decision Log\\n\\n## Queue cancellation\\n"
+            "# Decision Log\n\n## Queue cancellation\n"
             "Task cancellation and artifact publication are serialized with a SQLite write transaction.",
             encoding="utf-8",
         )
@@ -79,7 +79,7 @@ class WorkerTests(unittest.TestCase):
         root = Path(self.temp_dir.name)
         (root / "shared-memory").mkdir()
         (root / "shared-memory" / "DECISIONS.md").write_text(
-            "# Private context\\n\\nExplicit memory override test.",
+            "# Private context\n\nExplicit memory override test.",
             encoding="utf-8",
         )
         task = {
@@ -411,9 +411,9 @@ class WorkerTests(unittest.TestCase):
         workspace = Path(self.temp_dir.name) / "contenders"
         folder = workspace / "art"
         folder.mkdir(parents=True)
-        review = "REVIEW STATUS: COMPLETED\\nKeep this actual peer review."
-        playtest = "# Browser Smoke Test\\n\\n- **Result:** PASS"
-        revision = "# Revision Log\\n\\nExisting revision evidence."
+        review = "REVIEW STATUS: COMPLETED\nKeep this actual peer review."
+        playtest = "# Browser Smoke Test\n\n- **Result:** PASS"
+        revision = "# Revision Log\n\nExisting revision evidence."
         (folder / "PEER_REVIEW.md").write_text(review, encoding="utf-8")
         (folder / "PLAYTEST_REPORT.md").write_text(playtest, encoding="utf-8")
         (folder / "REVISION_LOG.md").write_text(revision, encoding="utf-8")

@@ -1,7 +1,12 @@
 # Jarvis Desktop release packaging
 
-A tagged version such as v1.0.0 triggers .github/workflows/release-deb.yml. GitHub Actions builds an x86_64 Debian package, inspects its contents, compiles the included Python sources, and attaches jarvis-desktop_1.0.0_amd64.deb to the GitHub Release for that tag.
+Each version release can include two x86_64 Linux assets:
 
-Pull requests build and upload a short-lived CI artifact for package inspection but do not publish a release.
+- **Portable AppImage:** built by `.github/workflows/release-appimage.yml` and named `Jarvis-Desktop-VERSION-x86_64.AppImage`. It contains the Jarvis application source, static web UI, and launcher in one executable file. It uses the host's Python 3.10+ runtime and local Ollama installation; neither Ollama nor model weights are bundled.
+- **Debian package:** built by `.github/workflows/release-deb.yml` and named `jarvis-desktop_VERSION_amd64.deb`. This remains available for compatible Debian-based Linux systems.
 
-The package is local-first. It contains the Jarvis Python application and desktop launchers, not Ollama or model weights. The user installs Ollama and pulls the configured model separately. The package stores writable state under the user's home directory rather than inside the read-only system installation directory.
+A tag push builds and attaches the corresponding asset to that GitHub Release. Both workflows also support manual dispatch with an existing release tag, so assets can be added to an already-published release without creating a new version. Pull requests build and upload short-lived CI artifacts but do not publish release assets.
+
+The AppImage build assembles an AppDir, checks the launcher and Python source, and packages it with the upstream AppImage tooling. CI validates package structure; it does not prove compatibility with every Linux desktop or ChromeOS file-manager behavior. AppImage requires FUSE and executable-file permission. ChromeOS Crostini does not enable FUSE by default, and its Files app may not offer a double-click launch action for AppImages.
+
+Both formats are local-first. They store writable task state and generated workspace files under the user's home directory. No paid API or cloud service is required.

@@ -73,16 +73,22 @@ def make_task_input(task: dict[str, Any]) -> str:
 class OllamaBackend:
     """Dependency-free client for Ollama's local HTTP chat API."""
 
-    def __init__(self, base_url: str, model: str, timeout: int = 180):
+    def __init__(self, base_url: str, model: str, timeout: int = 180,
+                 keep_alive: str | int | None = None):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout = timeout
+        self.keep_alive = keep_alive if keep_alive is not None else os.environ.get(
+            "OLLAMA_KEEP_ALIVE", "30m"
+        )
 
     def generate(self, prompt: str) -> str:
         body = json.dumps({
             "model": self.model,
             "stream": False,
             "format": "json",
+            # Keep the model resident across the sequential specialist tasks.
+            "keep_alive": self.keep_alive,
             "messages": [
                 {"role": "system", "content": WORKER_ROLE},
                 {"role": "user", "content": prompt},

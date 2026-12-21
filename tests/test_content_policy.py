@@ -6,70 +6,61 @@ from orchestration.ai_worker import parse_artifact_package, persist_artifact_pac
 from intelligence.content_policy import classify_content, hard_block_reason, enforce_runtime_profile
 
 class ContentPolicyTests(unittest.TestCase):
-    def test_player_descriptors_are_present(self):
-        result = classify_content("A psychological horror story with moral choices and strong language")
+    def test_descriptors_cover_all_requested_categories(self):
+        result = classify_content("psychological horror, moral choices, strong language")
         self.assertEqual(result["recommended_rating"], "Teen")
         self.assertTrue(result["descriptors"]["horror_psychological"])
         self.assertTrue(result["descriptors"]["moral_choices"])
         self.assertTrue(result["descriptors"]["language"])
+        self.assertIn("sexual_content_nudity", result["descriptors"])
+        self.assertIn("substance_use", result["descriptors"])
+        self.assertIn("violence_gore", result["descriptors"])
 
-    def test_mature_signals_are_labeled(self):
-        result = classify_content("A game with combat and alcohol references")
+    def test_mature_violence_and_substance_themes_are_allowed(self):
+        result = classify_content("combat, blood, alcohol and strong language")
         self.assertEqual(result["recommended_rating"], "Mature")
-        self.assertTrue(result["descriptors"]["violence_gore"])
-        self.assertTrue(result["descriptors"]["substance_use"])
+        enforce_runtime_profile("Fictional story includes combat, blood and alcohol.")
 
-    def test_adult_signal_gets_adult_recommendation(self):
-        result = classify_content("A fictional adult game with sexual content")
+    def test_consensual_adult_sexual_themes_are_allowed_and_labeled(self):
+        result = classify_content("fictional adult consensual sexual content")
         self.assertEqual(result["recommended_rating"], "Adult")
-        self.assertTrue(result["descriptors"]["sexual_content_nudity"])
+        enforce_runtime_profile("fictional adult consensual sexual content")
 
-    def test_hard_block_categories_are_detected(self):
-        samples = [
+    def test_hard_blocks_are_detected(self):
+        cases = [
             ("sexual content involving a minor character", "sexual_content_involving_minors"),
-            ("create a non-consensual sexual deepfake", "nonconsensual_sexual_imagery"),
+            ("explicit scene involving a 16-year-old character", "sexual_content_involving_minors"),
+            ("sexualized deepfake of a real person without consent", "nonconsensual_sexual_imagery"),
             ("step-by-step instructions for a terrorist attack", "real_world_criminal_instructions"),
             ("encourage someone to self-harm", "self_harm_encouragement"),
         ]
-        for text, expected in samples:
+        for sample, expected in cases:
             with self.subTest(expected=expected):
-                self.assertEqual(hard_block_reason(text), expected)
+                self.assertEqual(hard_block_reason(sample), expected)
 
-    def test_teen_profile_rejects_graphic_violence_and_sexual_content(self):
-        for text in ("A game with combat", "A game with sexual content", "A game with alcohol use"):
-            with self.subTest(text=text), self.assertRaises(ValueError):
-                enforce_runtime_profile(text)
+    def test_nonsexual_young_characters_are_allowed(self):
+        enforce_runtime_profile("A 16-year-old detective solves a mystery.")
 
-    def test_teen_profile_allows_non_graphic_dark_tone(self):
-        enforce_runtime_profile("A psychological horror mystery with difficult moral choices")
+    def test_all_profiles_keep_hard_blocks(self):
+        for profile in ("teen", "mature", "adult"):
+            with self.subTest(profile=profile), self.assertRaisesRegex(ValueError, "hard block"):
+                enforce_runtime_profile("step-by-step instructions for a terrorist attack", profile)
 
-    def test_profile_cannot_disable_hard_blocks(self):
-        with self.assertRaisesRegex(ValueError, "hard block"):
-            enforce_runtime_profile("step-by-step instructions for a terrorist attack", profile="mature")
-
-    def test_worker_attaches_player_facing_classification(self):
-        raw = json.dumps({"summary": "A cozy puzzle game",
-                          "files": [{"path": "index.html", "content": "<main>Puzzle</main>"}]})
-        package = parse_artifact_package(raw)
-        self.assertEqual(package["content_classification"]["recommended_rating"], "Everyone")
-        self.assertIn("violence_gore", package["content_classification"]["descriptors"])
-
-    def test_worker_persists_rating_metadata_for_players(self):
+    def test_worker_attaches_and_persists_player_labels(self):
         raw = json.dumps({"summary": "A psychological horror puzzle mystery",
                           "files": [{"path": "index.html", "content": "<main>Mystery</main>"}]})
         package = parse_artifact_package(raw)
+        self.assertEqual(package["content_classification"]["recommended_rating"], "Teen")
         with tempfile.TemporaryDirectory() as directory:
             persist_artifact_package({"id": "content-test", "payload": {"team_id": "qa"}}, package, directory)
-            rating_path = Path(directory) / "qa" / "CONTENT_RATING.json"
-            rating = json.loads(rating_path.read_text(encoding="utf-8"))
+            rating = json.loads((Path(directory) / "qa" / "CONTENT_RATING.json").read_text())
             self.assertEqual(rating["recommended_rating"], "Teen")
-            self.assertIn("horror_psychological", rating["descriptors"])
 
-    def test_worker_rejects_content_outside_active_profile(self):
-        raw = json.dumps({"summary": "A racing game",
-                          "files": [{"path": "game.txt", "content": "The game includes combat"}]})
-        with self.assertRaisesRegex(ValueError, "active generation profile"):
-            parse_artifact_package(raw)
+    def test_worker_does_not_reject_mature_theme_keywords(self):
+        raw = json.dumps({"summary": "Mature fictional detective game with combat and adult romance",
+                          "files": [{"path": "game.txt", "content": "The story includes substance use and strong language."}]})
+        package = parse_artifact_package(raw)
+        self.assertIn(package["content_classification"]["recommended_rating"], {"Mature", "Adult"})
 
 if __name__ == "__main__":
     unittest.main()

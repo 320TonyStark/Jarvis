@@ -67,6 +67,36 @@ class AgentWorkforceTests(unittest.TestCase):
         self.assertIn(("art", "gameplay"), pairs)
         self.assertIn(("performance", "direction"), pairs)
 
+    def test_specialist_intake_rejects_symlinked_contender_evidence(self):
+        folder = self.root / "art"
+        folder.mkdir(parents=True)
+        outside = self.root / "private-not-for-model.txt"
+        outside.write_text("PRIVATE MATERIAL", encoding="utf-8")
+        (folder / "CONCEPT.md").symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "symbolic-link"):
+            enqueue_specialist_tasks(self.queue, self.registry, "art", self.root)
+
+    def test_lead_synthesis_rejects_symlinked_specialist_contribution(self):
+        _, specialists = studio_roster(self.registry, "art")
+        folder = self.root / "art" / "collaboration"
+        folder.mkdir(parents=True)
+        outside = self.root / "private-not-for-model.txt"
+        outside.write_text("PRIVATE MATERIAL", encoding="utf-8")
+        for agent in specialists[1:]:
+            (folder / f"{agent['id']}.md").write_text("Safe contribution", encoding="utf-8")
+        (folder / f"{specialists[0]['id']}.md").symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "symbolic-link"):
+            enqueue_lead_synthesis(self.queue, self.registry, "art", self.root)
+
+    def test_peer_review_intake_rejects_symlinked_target_evidence(self):
+        for studio in ("direction", "engineering"):
+            (self.root / studio).mkdir(parents=True)
+        outside = self.root / "private-not-for-model.txt"
+        outside.write_text("PRIVATE MATERIAL", encoding="utf-8")
+        (self.root / "engineering" / "CONCEPT.md").symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "symbolic-link"):
+            enqueue_peer_reviews(self.queue, self.registry, self.root)
+
     def test_activity_snapshot_distinguishes_waiting_and_finished_helpers(self):
         task_id = self.queue.enqueue("Specialist work", {
             "agent_id": "agent-001", "agent_role": "systems designer",

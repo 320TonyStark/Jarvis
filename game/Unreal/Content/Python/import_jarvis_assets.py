@@ -46,6 +46,8 @@ def import_manifest(unreal_api, manifest_path, output_path):
         if not isinstance(filename, str) or Path(filename).name != filename or not filename.lower().endswith(".fbx"):
             raise ValueError("Asset entries must reference a local FBX filename only.")
         source_file = manifest_path.parent / filename
+        if source_file.resolve().parent != manifest_path.parent:
+            raise ValueError(f"Asset path escapes the Blender export folder: {filename}")
         if not source_file.is_file() or source_file.stat().st_size <= 0:
             raise ValueError(f"Referenced FBX file is missing or empty: {filename}")
 

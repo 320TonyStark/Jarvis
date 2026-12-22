@@ -11,15 +11,6 @@ const THEMES = {
   haunt:{name:"Hollow Manor",sky:"#100b20",floor:"#261d3b",wall:"#49355f",glow:"#b79cff",accent:"#f0e3ff",hazard:"#ff8da7"},
   royal:{name:"Crownlands",sky:"#171028",floor:"#342548",wall:"#644b7b",glow:"#d4a9ff",accent:"#ffe3a3",hazard:"#ff7e80"}
 };
-const TITLES = {
-  forest:["The Lumenwilds","Whispering Canopy","Verdant Echo"],
-  cyber:["Neon Afterglow","Circuit Breaker","City of Signals"],
-  ocean:["Below the Blue","Abyssal Reach","Tide of Stars"],
-  desert:["Sunfall Expedition","The Glass Dunes","Last Light Caravan"],
-  ice:["Frostfall Frontier","The Quiet Glacier","Aurora Run"],
-  ember:["Ashen Horizon","Emberwake","Cindersong"]
-};
-
 export function hashSeed(value){
   let h=2166136261;const text=String(value);
   for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619);}
@@ -32,7 +23,6 @@ export function createRandom(seed){
     return ((t^(t>>>14))>>>0)/4294967296;
   };
 }
-const pick=(rng,items)=>items[Math.floor(rng()*items.length)];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function toWorldPoint(mode,point,cellSize=32){
   return mode==="explorer"?{...point,x:point.x*cellSize+cellSize/2,y:point.y*cellSize+cellSize/2}:{...point};

@@ -36,7 +36,8 @@ binary glTF (.glb), imported by Godot's native resource pipeline.
 - Mouse: look; left click recaptures the mouse after Esc.
 - Shift: sprint.
 - Space: jump.
-- E: enter a building, use a work station, or leave an interior.
+- E: enter a building, use a work station, enter a car, or exit a vehicle/interior.
+- In a car, W/S accelerate or reverse, A/D steer, Space brakes, and E exits.
 - Esc: release the mouse.
 
 ## Setup and commands

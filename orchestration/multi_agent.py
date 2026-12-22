@@ -17,6 +17,9 @@ from pathlib import Path, PurePosixPath
 from typing import Iterable
 
 SAFE_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
+PROTECTED_PATH_NAMES = {".git", ".jarvis", ".env", ".env.local", ".env.production",
+                        ".env.development", ".env.test", ".ssh", ".aws", "secrets",
+                        "credentials", "id_rsa", "id_ed25519"}
 
 
 class CoordinationError(RuntimeError):
@@ -52,6 +55,8 @@ def normalize_scopes(scopes: Iterable[str]) -> list[str]:
             raise CoordinationError(f"Unsafe owned path: {raw[:120]}")
         if any(char in raw for char in "*?[]"):
             raise CoordinationError("Ownership scopes must be explicit paths, not glob patterns")
+        if any(part.lower() in PROTECTED_PATH_NAMES for part in raw_parts):
+            raise CoordinationError("Ownership scopes cannot include protected credential or Git paths")
         normalized.add(path.as_posix().rstrip("/"))
     if not normalized:
         raise CoordinationError("At least one owned path is required")
@@ -219,6 +224,8 @@ class MultiAgentCoordinator:
         path = PurePosixPath(relative_path)
         if path.is_absolute() or any(part in ("", ".", "..") for part in parts):
             raise CoordinationError("Unsafe relative file path")
+        if any(part.lower() in PROTECTED_PATH_NAMES for part in parts):
+            raise CoordinationError("Protected credential and Git paths cannot be accessed by agents")
         scopes = json.loads(row["scopes_json"])
         if not any(relative_path == scope or relative_path.startswith(scope.rstrip("/") + "/")
                    for scope in scopes):
@@ -254,7 +261,7 @@ class MultiAgentCoordinator:
             roots = [prefix_target]
         else:
             roots = [self._owned_file(row, scope) for scope in scopes]
-        ignored = {".git", ".jarvis", "node_modules", ".venv", "__pycache__",
+        ignored = PROTECTED_PATH_NAMES | {"node_modules", ".venv", "__pycache__",
                    "Binaries", "DerivedDataCache", "Intermediate", "Saved"}
         found: set[str] = set()
         worktree = Path(row["worktree"]).resolve()

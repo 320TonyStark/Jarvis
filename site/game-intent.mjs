@@ -28,6 +28,7 @@ const STYLE_RULES = [
   { key: "mystery", label: "Mystery", terms: ["mystery", "detective", "investigate", "investigation", "clues", "crime scene", "solve the case"] },
   { key: "rescue", label: "Rescue", terms: ["rescue", "save the", "free the", "escort", "missing crew", "survivors"] },
   { key: "survival", label: "Survival", terms: ["survive", "survival", "waves", "horde", "last stand", "defend", "hold out"] },
+  { key: "evasion", label: "Evasion", terms: ["dodge", "dodging", "evade", "evading", "avoid attacks"] },
   { key: "parkour", label: "Parkour", terms: ["platformer", "platforming", "parkour", "jumping", "jump across", "side scrolling", "climb"] },
   { key: "exploration", label: "Exploration", terms: ["explore", "exploration", "discover", "expedition", "adventure", "ancient ruins"] }
 ];
@@ -126,7 +127,7 @@ export function interpretGamePrompt(description, requestedMode = "auto") {
   const mode = ["explorer", "platformer", "arena"].includes(requestedMode)
     ? requestedMode
     : detectedStyle === "parkour" ? "platformer"
-    : detectedStyle === "survival" || contains(text, "arena") || contains(text, "dodge") ? "arena"
+    : detectedStyle === "survival" || detectedStyle === "evasion" || contains(text, "arena") || contains(text, "dodge") ? "arena"
     : "explorer";
   const setting = inferSetting(text, themeKey);
   const theme = THEMES[themeKey];
@@ -167,6 +168,7 @@ export function buildPromptObjective(intent, itemCount) {
   if (intent.style === "rescue") return "Prototype approximation: collect all " + items + " and reach the " + intent.exitName + ". NPC rescue and escort interactions are not implemented yet.";
   if (intent.style === "survival" && intent.mode !== "arena") return "Prototype approximation: avoid the " + intent.enemyName + ", collect all " + items + ", and reach the " + intent.exitName + ". Survival-arena behavior is not implemented in this mode.";
   if (intent.style === "survival") return "Survive the roaming " + intent.enemyName + ", gather all " + items + ", and activate the " + intent.exitName + ". Timed waves are not implemented.";
+  if (intent.style === "evasion") return "Dodge the roaming " + intent.enemyName + ", gather all " + items + ", and reach the " + intent.exitName + ".";
   if (intent.style === "parkour" && intent.mode !== "platformer") return "Prototype approximation: collect all " + items + " and reach the " + intent.exitName + ". Precision platforming is not implemented in this mode.";
   if (intent.style === "parkour") return "Leap across the course, collect all " + items + ", and reach the " + intent.exitName + ".";
   return "Explore " + intent.setting + ", collect all " + items + ", and reach the " + intent.exitName + ".";

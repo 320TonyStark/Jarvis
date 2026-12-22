@@ -459,6 +459,61 @@ export function mountGameStudio(){
     for(let i=0;i<54;i++){const x=(i*173+Math.sin(time*.14+i)*22)%W,y=(i*97)%H;ctx.beginPath();ctx.arc(x,y,(i%3)+.7,0,TAU);ctx.fill();}
     ctx.restore();
   }
+  function drawFloorDetail(x,y,cell,key,seed){
+    const code=(seed^Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;
+    if(code%17!==0)return;
+    ctx.save();ctx.translate(x+cell/2,y+cell/2);ctx.globalAlpha=.28;ctx.lineWidth=1.4;
+    if(key==="forest"){
+      ctx.fillStyle=game.blueprint.theme.glow;
+      for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse((i-1)*5,Math.abs(i-1)*2,4,2.5,(i-1)*.65,0,TAU);ctx.fill();}
+      ctx.strokeStyle=game.blueprint.theme.accent;ctx.beginPath();ctx.moveTo(-5,4);ctx.lineTo(5,-4);ctx.stroke();
+    }else if(key==="ocean"){
+      ctx.strokeStyle=game.blueprint.theme.glow;
+      for(let i=0;i<3;i++){ctx.beginPath();ctx.arc((i-1)*4,(i%2)*3,2+i*.5,0,TAU);ctx.stroke();}
+    }else if(key==="desert"){
+      ctx.fillStyle=game.blueprint.theme.accent;ctx.beginPath();ctx.moveTo(-7,4);ctx.lineTo(-3,-3);ctx.lineTo(2,-1);ctx.lineTo(7,4);ctx.closePath();ctx.fill();
+    }else if(key==="ice"){
+      ctx.fillStyle=game.blueprint.theme.accent;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(4,1);ctx.lineTo(1,6);ctx.lineTo(-4,1);ctx.closePath();ctx.fill();
+    }else if(key==="ember"){
+      ctx.strokeStyle=game.blueprint.theme.glow;ctx.beginPath();ctx.moveTo(-7,-2);ctx.lineTo(-2,1);ctx.lineTo(1,-4);ctx.lineTo(7,3);ctx.stroke();
+    }else if(key==="cosmic"){
+      ctx.fillStyle=game.blueprint.theme.accent;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(2,-1);ctx.lineTo(7,0);ctx.lineTo(2,2);ctx.lineTo(0,7);ctx.lineTo(-2,2);ctx.lineTo(-7,0);ctx.lineTo(-2,-1);ctx.closePath();ctx.fill();
+    }else if(key==="haunt"){
+      ctx.fillStyle=game.blueprint.theme.glow;ctx.fillRect(-3,-5,6,10);ctx.fillStyle="#fff1c8";ctx.beginPath();ctx.arc(0,-6,2,0,TAU);ctx.fill();
+    }else if(key==="royal"){
+      ctx.strokeStyle=game.blueprint.theme.accent;ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(0,-1);ctx.lineTo(6,-4);ctx.lineTo(4,5);ctx.lineTo(-4,5);ctx.closePath();ctx.stroke();
+    }else{
+      ctx.strokeStyle=game.blueprint.theme.glow;ctx.strokeRect(-5,-5,10,10);ctx.fillRect(-1,-1,2,2);
+    }
+    ctx.restore();
+  }
+  function drawPlatformBackdrop(worldWidth,theme,key,time){
+    ctx.save();ctx.globalAlpha=.19;ctx.fillStyle=theme.wall;ctx.strokeStyle=theme.glow;ctx.lineWidth=3;
+    for(let x=0,index=0;x<worldWidth+420;x+=420,index++){
+      const base=320+(index%3)*20;
+      if(key==="forest"){
+        for(let i=0;i<3;i++){const tx=x+i*86+30,h=100+(i%2)*56;ctx.fillRect(tx,base-h*.58,12,h*.58);ctx.beginPath();ctx.arc(tx+6,base-h*.58,h*.38,0,TAU);ctx.fill();}
+      }else if(key==="ocean"){
+        for(let i=0;i<3;i++){const tx=x+i*105+20;ctx.beginPath();ctx.moveTo(tx,base);ctx.bezierCurveTo(tx-22,base-70,tx+24,base-100,tx+5,base-155);ctx.stroke();}
+        ctx.globalAlpha=.1;for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(x+35+i*80,90+i%2*48,8+i%3*4,0,TAU);ctx.fill();}ctx.globalAlpha=.19;
+      }else if(key==="desert"||key==="royal"){
+        ctx.beginPath();ctx.moveTo(x,base);ctx.lineTo(x+90,base-145-(index%2)*40);ctx.lineTo(x+180,base);ctx.closePath();ctx.fill();
+        if(key==="royal"){ctx.fillRect(x+215,base-110,78,110);ctx.fillRect(x+230,base-150,18,40);ctx.fillRect(x+258,base-135,18,25);}
+      }else if(key==="ice"||key==="ember"){
+        ctx.beginPath();ctx.moveTo(x,base);ctx.lineTo(x+80,base-100-(index%2)*45);ctx.lineTo(x+150,base);ctx.closePath();ctx.fill();
+        if(key==="ember"){ctx.strokeStyle=theme.glow;ctx.beginPath();ctx.moveTo(x+75,base-95);ctx.lineTo(x+82,base-58);ctx.lineTo(x+90,base-25);ctx.stroke();}
+      }else if(key==="cosmic"){
+        ctx.beginPath();ctx.arc(x+150,115+(index%2)*60,45+(index%3)*12,0,TAU);ctx.fill();
+        ctx.beginPath();ctx.ellipse(x+150,115+(index%2)*60,72,17,-.25,0,TAU);ctx.stroke();
+      }else if(key==="haunt"){
+        ctx.fillRect(x+40,base-150,45,150);ctx.beginPath();ctx.moveTo(x+24,base-150);ctx.lineTo(x+62,base-218);ctx.lineTo(x+101,base-150);ctx.closePath();ctx.fill();
+        ctx.fillRect(x+130,base-100,28,100);ctx.beginPath();ctx.arc(x+144,base-100,14,Math.PI,TAU);ctx.fill();
+      }else{
+        ctx.beginPath();ctx.arc(x+150,base-80,55,Math.PI,TAU);ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
   function drawWorld(time){
     const b=game.blueprint,w=b.world,t=b.theme,p=game.player;let camX=0,camY=0;
     if(b.mode==="explorer"){camX=clamp(p.x-W/2,0,w.map[0].length*32-W);camY=clamp(p.y-H/2,0,w.map.length*32-H);}
@@ -475,7 +530,7 @@ export function mountGameStudio(){
         }else{
           const floor=ctx.createLinearGradient(px,py,px+cell,py+cell);floor.addColorStop(0,t.floor);floor.addColorStop(1,"#09121a");ctx.fillStyle=floor;ctx.fillRect(px,py,cell,cell);
           ctx.strokeStyle="rgba(255,255,255,.045)";ctx.strokeRect(px+.5,py+.5,cell-1,cell-1);
-          const detail=(b.seed+x*73856093+y*19349663)>>>0;if(detail%17===0){ctx.fillStyle=t.glow;ctx.globalAlpha=.15;ctx.beginPath();ctx.arc(px+8+(detail%16),py+8+((detail>>>4)%16),1.5,0,TAU);ctx.fill();ctx.globalAlpha=1;}
+          drawFloorDetail(px,py,cell,b.themeKey,b.seed);
         }
       }
       portal(w.exit.x*cell+16,w.exit.y*cell+16,time,game.collected>=w.relics.length);
@@ -486,13 +541,34 @@ export function mountGameStudio(){
       for(let y=0;y<w.height;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w.width,y);ctx.stroke();}
       for(const o of w.obstacles){
         const prop=ctx.createLinearGradient(o.x,o.y,o.x+o.w,o.y+o.h);prop.addColorStop(0,t.wall);prop.addColorStop(1,"#080d18");
-        rounded(o.x,o.y,o.w,o.h,12,prop,"rgba(255,255,255,.2)");ctx.fillStyle="rgba(255,255,255,.11)";ctx.fillRect(o.x+12,o.y+9,o.w-24,4);
-        ctx.fillStyle=t.glow;ctx.globalAlpha=.42;ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h/2,Math.min(o.w,o.h)*.12,0,TAU);ctx.fill();ctx.globalAlpha=1;
+        if(b.themeKey==="forest"){
+          rounded(o.x+o.w*.2,o.y+o.h*.25,o.w*.6,o.h*.72,8,"#302b23","rgba(220,240,190,.25)");
+          ctx.fillStyle=t.glow;ctx.globalAlpha=.52;
+          for(const part of [[.25,.25,.31],[.5,.1,.36],[.75,.27,.29]]){ctx.beginPath();ctx.arc(o.x+o.w*part[0],o.y+o.h*part[1],Math.min(o.w,o.h)*part[2],0,TAU);ctx.fill();}
+          ctx.globalAlpha=1;
+        }else if(b.themeKey==="ocean"){
+          ctx.fillStyle=prop;rounded(o.x+o.w*.22,o.y+o.h*.22,o.w*.56,o.h*.78,9,prop,"rgba(180,255,255,.25)");
+          ctx.strokeStyle=t.glow;ctx.lineWidth=4;
+          for(let i=0;i<3;i++){const xx=o.x+o.w*(.35+i*.15);ctx.beginPath();ctx.moveTo(xx,o.y+o.h*.8);ctx.quadraticCurveTo(xx-9,o.y+o.h*.4,xx+4,o.y+o.h*.16);ctx.stroke();}
+        }else if(b.themeKey==="desert"||b.themeKey==="ice"||b.themeKey==="ember"){
+          ctx.fillStyle=prop;ctx.beginPath();ctx.moveTo(o.x,o.y+o.h);ctx.lineTo(o.x+o.w*.18,o.y+o.h*.3);ctx.lineTo(o.x+o.w*.48,o.y);ctx.lineTo(o.x+o.w*.78,o.y+o.h*.25);ctx.lineTo(o.x+o.w,o.y+o.h);ctx.closePath();ctx.fill();
+          ctx.strokeStyle=b.themeKey==="ember"?t.glow:"rgba(255,255,255,.3)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(o.x+o.w*.5,o.y+o.h*.22);ctx.lineTo(o.x+o.w*.43,o.y+o.h*.58);ctx.lineTo(o.x+o.w*.57,o.y+o.h*.8);ctx.stroke();
+        }else if(b.themeKey==="haunt"||b.themeKey==="royal"){
+          rounded(o.x+o.w*.17,o.y+o.h*.1,o.w*.66,o.h*.9,5,prop,"rgba(255,255,255,.24)");
+          ctx.fillStyle="#10101a";ctx.fillRect(o.x+o.w*.37,o.y+o.h*.48,o.w*.26,o.h*.52);
+          ctx.strokeStyle=t.accent;ctx.strokeRect(o.x+o.w*.37,o.y+o.h*.48,o.w*.26,o.h*.52);
+        }else{
+          rounded(o.x,o.y,o.w,o.h,12,prop,"rgba(255,255,255,.2)");
+          ctx.fillStyle=t.glow;ctx.globalAlpha=.42;ctx.fillRect(o.x+o.w*.14,o.y+o.h*.16,o.w*.72,4);ctx.globalAlpha=1;
+          ctx.strokeStyle=t.accent;ctx.strokeRect(o.x+o.w*.22,o.y+o.h*.3,o.w*.56,o.h*.42);
+        }
       }
       portal(w.exit.x,w.exit.y,time,game.collected>=w.relics.length);
       for(const r of game.relics)if(r.active)crystal(r.x,r.y,10,t.accent,time+r.phase);
     }else{
-      ctx.fillStyle=t.floor;ctx.fillRect(0,0,w.width,H);ctx.fillStyle="rgba(255,255,255,.06)";
+      ctx.fillStyle=t.floor;ctx.fillRect(0,0,w.width,H);
+      drawPlatformBackdrop(w.width,t,b.themeKey,time);
+      ctx.fillStyle="rgba(255,255,255,.06)";
       for(let i=0;i<9;i++){const x=i*420+80;ctx.beginPath();ctx.arc(x,170+(i%3)*55,70+(i%2)*25,Math.PI,TAU);ctx.fill();}
       for(const q of w.platforms){
         const slab=ctx.createLinearGradient(q.x,q.y,q.x,q.y+q.h);slab.addColorStop(0,t.glow);slab.addColorStop(.18,t.wall);slab.addColorStop(1,"#090f1a");

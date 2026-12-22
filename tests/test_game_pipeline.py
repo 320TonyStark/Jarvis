@@ -88,6 +88,27 @@ class GamePipelineTests(unittest.TestCase):
                                 with patch.object(game_pipeline, "run", side_effect=fake_run):
                                     self.assertEqual(game_pipeline.generate_assets(SimpleNamespace(blender=None)), 0)
 
+
+    def test_build_tool_resolves_all_supported_platforms(self):
+        layouts = {
+            "Windows": ("Engine/Build/BatchFiles/Build.bat", "Win64"),
+            "Linux": ("Engine/Build/BatchFiles/Linux/Build.sh", "Linux"),
+            "Darwin": ("Engine/Build/BatchFiles/Mac/Build.sh", "Mac"),
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            for system, (relative, target) in layouts.items():
+                with self.subTest(system=system):
+                    script = Path(temp) / relative
+                    script.parent.mkdir(parents=True, exist_ok=True)
+                    script.write_text("stub", encoding="utf-8")
+                    with patch.dict(os.environ, {"UE_ROOT": temp}, clear=True):
+                        self.assertEqual(game_pipeline.build_tool(system), str(script))
+                        self.assertEqual(game_pipeline.platform_config(system)["ue_platform"], target)
+
+    def test_unsupported_platform_has_no_build_tool(self):
+        with patch.dict(os.environ, {"UE_ROOT": "/fake/engine"}, clear=True):
+            self.assertIsNone(game_pipeline.build_tool("FreeBSD"))
+
     def test_import_requires_unreal_completion_marker(self):
         with tempfile.TemporaryDirectory() as temp:
             fbx = Path(temp) / "city.fbx"

@@ -23,6 +23,7 @@ REQUIRED = (
     "Source/EpicGame/Private/PrototypeInteractableActor.cpp",
     "Source/EpicGame/Public/JarvisGameSpecSubsystem.h",
     "Source/EpicGame/Private/JarvisGameSpecSubsystem.cpp",
+    "Content/Python/import_jarvis_assets.py",
 )
 
 

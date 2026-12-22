@@ -23,6 +23,14 @@ class GamePipelineTests(unittest.TestCase):
             with patch.dict(os.environ, {"BLENDER_EXECUTABLE": str(executable)}):
                 self.assertEqual(game_pipeline.find_blender(), str(executable))
 
+    def test_blender_manifest_drives_unreal_level_assembly(self):
+        blender_source = game_pipeline.BLENDER_SCRIPT.read_text(encoding="utf-8")
+        importer_source = game_pipeline.IMPORT_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("location_m", blender_source)
+        self.assertIn("rotation_deg", blender_source)
+        self.assertIn("new_level(level_path)", importer_source)
+        self.assertIn("unreal.PlayerStart", importer_source)
+
     def test_unreal_editor_resolution_prefers_explicit_override(self):
         with tempfile.TemporaryDirectory() as temp:
             executable = Path(temp) / "UnrealEditor-Cmd"

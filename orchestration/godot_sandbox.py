@@ -62,7 +62,9 @@ def _check_project_tree(project: Path) -> None:
                 raise GodotSandboxError(f"Generated or repository metadata is not accepted: {name}")
         for name in files:
             path = base / name
-            if path.is_symlink() or not path.is_file():
+            if path.is_symlink():
+                raise GodotSandboxError(f"Symbolic links are not allowed: {path.relative_to(project)}")
+            if not path.is_file():
                 raise GodotSandboxError(f"Only regular files are allowed: {path.relative_to(project)}")
             count += 1
             total += path.stat().st_size

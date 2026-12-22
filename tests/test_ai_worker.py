@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 from unittest.mock import patch
 
-from orchestration.ai_worker import (OllamaBackend, load_project_context, make_task_input, process_one, parse_artifact_package)
+from orchestration.ai_worker import (DEFAULT_PROJECT_CONTEXT_FILES, OllamaBackend, load_project_context, make_task_input, process_one, parse_artifact_package)
 from orchestration.local_queue import LocalTaskQueue, QueueError
 
 
@@ -25,6 +25,14 @@ class WorkerTests(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.queue = LocalTaskQueue(Path(self.temp_dir.name) / "tasks.sqlite3")
     def tearDown(self): self.temp_dir.cleanup()
+
+    def test_default_context_files_stay_within_worker_size_budgets(self):
+        self.assertNotIn("README.md", DEFAULT_PROJECT_CONTEXT_FILES)
+        loaded = load_project_context(DEFAULT_PROJECT_CONTEXT_FILES, project_root=Path(__file__).resolve().parents[1])
+        self.assertEqual(
+            [item["path"] for item in loaded],
+            list(DEFAULT_PROJECT_CONTEXT_FILES),
+        )
 
     def test_task_prompt_serializes_task_data(self):
         prompt = make_task_input({"id":"abc","title":"Review prototype","payload":{"team":"QA"}})

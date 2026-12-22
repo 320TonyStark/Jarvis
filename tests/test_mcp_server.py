@@ -55,7 +55,7 @@ class MCPServerTests(unittest.TestCase):
         tools = self.request("tools/list")["result"]["tools"]
         self.assertEqual(
             [tool["name"] for tool in tools],
-            ["submit_task", "list_tasks", "get_task", "cancel_task"],
+            ["submit_task", "list_tasks", "get_task", "create_agent_workspace", "validate_agent_workspace", "release_agent_workspace", "cancel_task"],
         )
 
     def test_tools_call_rejects_falsey_non_object_arguments(self):

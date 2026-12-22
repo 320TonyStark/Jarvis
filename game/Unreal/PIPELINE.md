@@ -29,7 +29,7 @@ python scripts/game_pipeline.py generate-assets
 
 This launches Blender in background mode, creates a deterministic modular city asset pack (low-rise, mid-rise, and corner building exemplars), saves the editable `.blend`, exports FBX, and writes a JSON manifest under:
 
-`game/Unreal/Content/Generated/Exports/`
+`game/Unreal/Artifacts/BlenderExports/`
 
 The generated geometry is starter art for pipeline validation. It is not represented as a finished environment or a substitute for a human art pass.
 

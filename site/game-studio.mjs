@@ -1,0 +1,345 @@
+const TAU = Math.PI * 2;
+const THEMES = {
+  forest:{name:"Lumenwood",sky:"#071b1b",floor:"#12372f",wall:"#1c5848",glow:"#78f0b2",accent:"#d4ff9b",hazard:"#ff8d72"},
+  cyber:{name:"Neon Circuit",sky:"#080b25",floor:"#151b42",wall:"#343c82",glow:"#62dcff",accent:"#f79aff",hazard:"#ff6fae"},
+  ocean:{name:"Abyssal Reach",sky:"#061c32",floor:"#0e4260",wall:"#176587",glow:"#61e6ed",accent:"#b5fff5",hazard:"#ff987d"},
+  desert:{name:"Solar Wastes",sky:"#281528",floor:"#76502f",wall:"#a96b3a",glow:"#ffd36b",accent:"#fff0a1",hazard:"#ff766e"},
+  ice:{name:"Frostfall",sky:"#101d36",floor:"#34587b",wall:"#5a82a8",glow:"#a8e6ff",accent:"#efffff",hazard:"#ff9bb6"},
+  ember:{name:"Emberwild",sky:"#220d16",floor:"#5c2528",wall:"#963d38",glow:"#ffb45e",accent:"#ffe19b",hazard:"#ff6c61"}
+};
+const TITLES = {
+  forest:["The Lumenwilds","Whispering Canopy","Verdant Echo"],
+  cyber:["Neon Afterglow","Circuit Breaker","City of Signals"],
+  ocean:["Below the Blue","Abyssal Reach","Tide of Stars"],
+  desert:["Sunfall Expedition","The Glass Dunes","Last Light Caravan"],
+  ice:["Frostfall Frontier","The Quiet Glacier","Aurora Run"],
+  ember:["Ashen Horizon","Emberwake","Cindersong"]
+};
+
+export function hashSeed(value){
+  let h=2166136261;const text=String(value);
+  for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619);}
+  return h>>>0;
+}
+export function createRandom(seed){
+  let a=seed>>>0;
+  return function(){
+    a+=0x6D2B79F5;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+const pick=(rng,items)=>items[Math.floor(rng()*items.length)];
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function chooseTheme(prompt){
+  const p=prompt.toLowerCase();
+  if(/forest|wood|jungle|nature|mushroom|plant|fairy/.test(p))return "forest";
+  if(/cyber|neon|robot|space|sci.?fi|future|computer|alien|galaxy/.test(p))return "cyber";
+  if(/ocean|underwater|sea|water|island|pirate|submarine/.test(p))return "ocean";
+  if(/desert|sand|egypt|dune|western|sun/.test(p))return "desert";
+  if(/ice|snow|frost|winter|glacier/.test(p))return "ice";
+  if(/lava|volcano|fire|ember|dragon|ash/.test(p))return "ember";
+  return ["forest","cyber","ocean","desert","ice","ember"][hashSeed(prompt)%6];
+}
+function chooseMode(prompt,requested){
+  if(["explorer","platformer","arena"].includes(requested))return requested;
+  const p=prompt.toLowerCase();
+  if(/platform|jump|side.?scroll|climb|parkour/.test(p))return "platformer";
+  if(/arena|surviv|dodge|waves|horde|avoid/.test(p))return "arena";
+  return "explorer";
+}
+function reachable(map,start){
+  const h=map.length,w=map[0].length,seen=Array.from({length:h},()=>Array(w).fill(false)),queue=[start],out=[];
+  seen[start.y][start.x]=true;
+  for(let i=0;i<queue.length;i++){
+    const p=queue[i];out.push(p);
+    for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const x=p.x+d[0],y=p.y+d[1];
+      if(x<0||y<0||x>=w||y>=h||map[y][x]===0||seen[y][x])continue;
+      seen[y][x]=true;queue.push({x,y});
+    }
+  }
+  return out;
+}
+export function buildMaze(rng,width=31,height=21){
+  width=Math.max(9,(width|1));height=Math.max(9,(height|1));
+  const map=Array.from({length:height},()=>Array(width).fill(0));
+  const start={x:1,y:1},stack=[start];map[1][1]=1;
+  while(stack.length){
+    const cur=stack[stack.length-1];
+    const choices=[[2,0],[-2,0],[0,2],[0,-2]].map(d=>({x:cur.x+d[0],y:cur.y+d[1],dx:d[0],dy:d[1]}))
+      .filter(p=>p.x>0&&p.y>0&&p.x<width-1&&p.y<height-1&&map[p.y][p.x]===0);
+    if(!choices.length){stack.pop();continue;}
+    const n=pick(rng,choices);map[cur.y+n.dy/2][cur.x+n.dx/2]=1;map[n.y][n.x]=1;stack.push({x:n.x,y:n.y});
+  }
+  const points=reachable(map,start);
+  const exit=points.reduce((best,p)=>Math.abs(p.x-start.x)+Math.abs(p.y-start.y)>Math.abs(best.x-start.x)+Math.abs(best.y-start.y)?p:best,start);
+  const candidates=points.filter(p=>dist(p,start)>4&&dist(p,exit)>2);
+  for(let i=candidates.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
+  const relics=candidates.slice(0,6);
+  const occupied=new Set([start.x+","+start.y,exit.x+","+exit.y].concat(relics.map(p=>p.x+","+p.y)));
+  const enemies=points.filter(p=>Math.abs(p.x-start.x)+Math.abs(p.y-start.y)>10&&!occupied.has(p.x+","+p.y)).slice(0,3);
+  return {map,start,exit,relics,enemies};
+}
+export function buildArena(rng){
+  const width=1800,height=1180,center={x:900,y:590},obstacles=[];
+  for(let i=0;i<23;i++){
+    const w=55+rng()*95,h=48+rng()*90;let x=0,y=0,tries=0;
+    do{x=100+rng()*(width-w-200);y=100+rng()*(height-h-200);tries++;}
+    while(tries<50&&Math.hypot(x+w/2-center.x,y+h/2-center.y)<220);
+    obstacles.push({x,y,w,h});
+  }
+  function freePoint(avoid){
+    for(let i=0;i<100;i++){
+      const p={x:80+rng()*(width-160),y:80+rng()*(height-160)};
+      if(obstacles.some(o=>p.x>o.x-28&&p.x<o.x+o.w+28&&p.y>o.y-28&&p.y<o.y+o.h+28))continue;
+      if(avoid.some(a=>dist(a,p)<100))continue;
+      return p;
+    }
+    return {x:center.x+(rng()-.5)*300,y:center.y+(rng()-.5)*300};
+  }
+  const relics=[];for(let i=0;i<9;i++)relics.push(freePoint([center].concat(relics)));
+  const enemies=[];for(let i=0;i<4;i++)enemies.push(freePoint([center].concat(relics,enemies)));
+  return {width,height,center,obstacles,relics,enemies,exit:{x:width-130,y:height-130}};
+}
+export function buildPlatformer(rng){
+  const platforms=[];let x=0,y=470;
+  for(let i=0;i<18;i++){
+    const w=i===0?300:190+rng()*90;
+    if(i>0){x+=w+55+rng()*45;y=Math.max(320,Math.min(510,y+(rng()-.5)*95));}
+    platforms.push({x,y,w,h:26});
+  }
+  const relics=platforms.slice(1,-1).filter((p,i)=>i%2===0).map((p,i)=>({x:p.x+p.w*(.35+(i%2)*.3),y:p.y-45-(i%3)*12}));
+  const enemies=platforms.slice(3,-1).filter((p,i)=>i%3===0).map((p,i)=>({x:p.x+p.w/2,y:p.y-24,minX:p.x+22,maxX:p.x+p.w-22,dir:i%2?-1:1}));
+  return {width:x+platforms[platforms.length-1].w+300,height:700,platforms,relics,enemies,exit:{x:x+platforms[platforms.length-1].w+120,y:500}};
+}
+export function generateGameBlueprint(description,serial=1,requestedMode="auto"){
+  const prompt=String(description||"A mysterious adventure").trim().slice(0,500),seed=hashSeed(prompt+"|"+serial),rng=createRandom(seed);
+  const themeKey=chooseTheme(prompt),mode=chooseMode(prompt,requestedMode),theme=THEMES[themeKey];
+  const world=mode==="explorer"?buildMaze(rng):mode==="arena"?buildArena(rng):buildPlatformer(rng);
+  const objectives={
+    explorer:"Find all 6 ancient sigils, then reach the awakened gate.",
+    arena:"Gather all 9 energy sparks while avoiding the roaming seekers.",
+    platformer:"Collect every sky shard and reach the beacon."
+  };
+  return {id:seed.toString(16).padStart(8,"0"),seed,prompt,mode,themeKey,theme,title:pick(rng,TITLES[themeKey]),objective:objectives[mode],world};
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function circleRect(x,y,r,o){
+  const px=clamp(x,o.x,o.x+o.w),py=clamp(y,o.y,o.y+o.h);
+  return Math.hypot(x-px,y-py)<r;
+}
+
+export function mountGameStudio(){
+  const $=id=>document.getElementById(id),canvas=$("game-canvas");
+  if(!canvas)return;
+  const ctx=canvas.getContext("2d");if(!ctx)throw new Error("This browser cannot create a 2D canvas context.");
+  const W=960,H=540,keys=new Set(),touch=new Set();let mode="auto",serial=0,game=null,last=0,jumpQueued=false;
+  function status(text){$("game-status").textContent=text;}
+  function hud(){
+    if(!game)return;
+    $("hud-title").textContent=game.blueprint.title;
+    $("hud-mode").textContent=game.blueprint.mode.toUpperCase();
+    $("hud-relics").textContent=game.collected+"/"+game.blueprint.world.relics.length;
+    $("hud-lives").textContent="♥".repeat(Math.max(0,game.player.lives))+"♡".repeat(Math.max(0,3-game.player.lives));
+    $("hud-objective").textContent=game.blueprint.objective;
+  }
+  function forge(){
+    const prompt=$("game-prompt").value.trim()||"A mysterious adventure through an ancient world";
+    serial++;
+    const b=generateGameBlueprint(prompt,serial,mode),w=b.world;
+    const player=b.mode==="platformer"
+      ?{x:70,y:w.platforms[0].y-34,w:23,h:34,vx:0,vy:0,grounded:false,lives:3,invuln:0}
+      :{x:b.mode==="explorer"?w.start.x*32+16:w.center.x,y:b.mode==="explorer"?w.start.y*32+16:w.center.y,r:12,lives:3,invuln:0,dash:0};
+    game={blueprint:b,player,playerStart:{x:player.x,y:player.y},collected:0,state:"playing",enemies:w.enemies.map((e,i)=>({...e,r:b.mode==="platformer"?13:12,speed:b.mode==="arena"?80+i*8:b.mode==="explorer"?42+i*7:50})),
+      relics:w.relics.map((e,i)=>({...e,active:true,phase:i*1.7})),particles:[],camera:{x:0,y:0},dashCooldown:0,hitFlash:0,paused:false,message:""};
+    $("game-placeholder").hidden=true;$("game-hud").hidden=false;$("game-actions").hidden=false;$("touch-controls").hidden=false;
+    $("game-title").textContent=b.title;$("forge-button").textContent="FORGE ANOTHER";$("game-stage").classList.add("active");
+    hud();status("WORLD FORGED · SEED "+b.id.toUpperCase());$("game-stage").scrollIntoView({behavior:"smooth",block:"nearest"});last=0;render(0);
+  }
+  function solid(x,y,r){
+    const w=game.blueprint.world;
+    if(game.blueprint.mode==="explorer"){
+      const cell=32,map=w.map;
+      for(const d of [[-r,-r],[r,-r],[-r,r],[r,r]]){
+        const tx=Math.floor((x+d[0])/cell),ty=Math.floor((y+d[1])/cell);
+        if(!map[ty]||map[ty][tx]!==1)return true;
+      }
+      return false;
+    }
+    if(game.blueprint.mode==="arena"){
+      if(x<r||y<r||x>w.width-r||y>w.height-r)return true;
+      return w.obstacles.some(o=>circleRect(x,y,r,o));
+    }
+    return false;
+  }
+  function hurt(){
+    if(game.player.invuln>0||game.state!=="playing")return;
+    const p=game.player;p.lives--;p.invuln=1.2;game.hitFlash=.18;
+    if(p.lives<=0){game.state="lost";game.message="The world got the better of you. Forge a new run and try a different route.";}
+    else{p.x=game.playerStart.x;p.y=game.playerStart.y;if(game.blueprint.mode==="platformer"){p.vx=0;p.vy=0;}}
+    hud();
+  }
+  function collectItems(p){
+    for(const item of game.relics){
+      if(!item.active)continue;
+      const dx=game.blueprint.mode==="platformer"?p.x+p.w/2-item.x:p.x-item.x;
+      const dy=game.blueprint.mode==="platformer"?p.y+p.h/2-item.y:p.y-item.y;
+      if(Math.hypot(dx,dy)<(game.blueprint.mode==="platformer"?28:23)){
+        item.active=false;game.collected++;hud();
+        if(game.particles.length<100)for(let i=0;i<7;i++)game.particles.push({x:item.x,y:item.y,vx:(Math.random()-.5)*110,vy:(Math.random()-.5)*110,life:.5});
+      }
+    }
+  }
+  function update(dt){
+    if(!game||game.state!=="playing"||game.paused)return;
+    const p=game.player,w=game.blueprint.world,m=game.blueprint.mode;
+    p.invuln=Math.max(0,p.invuln-dt);game.hitFlash=Math.max(0,game.hitFlash-dt);
+    const dx=(keys.has("ArrowRight")||keys.has("KeyD")||touch.has("right")?1:0)-(keys.has("ArrowLeft")||keys.has("KeyA")||touch.has("left")?1:0);
+    const dy=(keys.has("ArrowDown")||keys.has("KeyS")||touch.has("down")?1:0)-(keys.has("ArrowUp")||keys.has("KeyW")||touch.has("up")?1:0);
+    if(m!=="platformer"){
+      const length=Math.hypot(dx,dy)||1, dashing=(keys.has("ShiftLeft")||keys.has("ShiftRight")||touch.has("dash"));
+      if(dashing&&game.dashCooldown<=0){p.dash=.16;game.dashCooldown=1.1;}
+      const speed=(m==="arena"?220:190)*(p.dash>0?3.1:1),step=speed*dt;
+      if(!solid(p.x+dx/length*step,p.y,p.r))p.x+=dx/length*step;
+      if(!solid(p.x,p.y+dy/length*step,p.r))p.y+=dy/length*step;
+      p.dash=Math.max(0,(p.dash||0)-dt);game.dashCooldown=Math.max(0,game.dashCooldown-dt);
+      for(const enemy of game.enemies){
+        const vx=p.x-enemy.x,vy=p.y-enemy.y,len=Math.hypot(vx,vy)||1,ex=vx/len*enemy.speed*dt,ey=vy/len*enemy.speed*dt;
+        if(!solid(enemy.x+ex,enemy.y,enemy.r))enemy.x+=ex;
+        if(!solid(enemy.x,enemy.y+ey,enemy.r))enemy.y+=ey;
+        if(Math.hypot(p.x-enemy.x,p.y-enemy.y)<p.r+enemy.r)hurt();
+      }
+      collectItems(p);
+      const exit=m==="explorer"?{x:w.exit.x*32+16,y:w.exit.y*32+16}:w.exit;
+      if(Math.hypot(p.x-exit.x,p.y-exit.y)<32){
+        if(game.collected>=w.relics.length){game.state="won";game.message="Gate unlocked. You made it through this world.";}
+        else game.message="The gate needs "+(w.relics.length-game.collected)+" more spark(s).";
+      }else game.message="";
+    }else{
+      p.vx=dx*250;if(jumpQueued&&p.grounded){p.vy=-650;p.grounded=false;}jumpQueued=false;
+      const previousBottom=p.y+p.h;p.x=clamp(p.x+p.vx*dt,0,w.width-p.w);p.vy=Math.min(900,p.vy+1650*dt);p.y+=p.vy*dt;p.grounded=false;
+      for(const platform of w.platforms){
+        if(p.vy>=0&&previousBottom<=platform.y+8&&p.y+p.h>=platform.y&&p.x+p.w>platform.x+3&&p.x<platform.x+platform.w-3){
+          p.y=platform.y-p.h;p.vy=0;p.grounded=true;
+        }
+      }
+      for(const enemy of game.enemies){
+        enemy.x+=enemy.dir*enemy.speed*dt;
+        if(enemy.x<enemy.minX){enemy.x=enemy.minX;enemy.dir=1;}
+        if(enemy.x>enemy.maxX){enemy.x=enemy.maxX;enemy.dir=-1;}
+        if(Math.abs(p.x+p.w/2-enemy.x)<24&&Math.abs(p.y+p.h/2-enemy.y)<26)hurt();
+      }
+      collectItems(p);
+      if(p.y>w.height+120)hurt();
+      if(p.x+p.w>w.exit.x-16&&p.y+p.h<w.exit.y+60&&p.y+p.h>w.exit.y-90){
+        if(game.collected>=w.relics.length){game.state="won";game.message="Beacon reached. The sky is yours.";}
+        else game.message="Find "+(w.relics.length-game.collected)+" more sky shard(s).";
+      }else game.message="";
+    }
+    game.particles=game.particles.filter(q=>q.life>0);
+    for(const q of game.particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt;}
+    hud();
+  }
+  function rounded(x,y,w,h,r,fill,stroke){
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
+  }
+  function crystal(x,y,size,color,time){
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time*2+y)*.15);ctx.shadowColor=color;ctx.shadowBlur=18;ctx.fillStyle=color;
+    ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(size*.7,0);ctx.lineTo(0,size);ctx.lineTo(-size*.7,0);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.moveTo(0,-size*.55);ctx.lineTo(size*.25,0);ctx.lineTo(0,size*.35);ctx.lineTo(-size*.25,0);ctx.closePath();ctx.fill();ctx.restore();
+  }
+  function actor(x,y,r,time,enemy){
+    const c=enemy?game.blueprint.theme.hazard:game.blueprint.theme.glow;
+    ctx.save();ctx.translate(x,y);if(enemy)ctx.rotate(time*1.4);ctx.shadowColor=c;ctx.shadowBlur=enemy?14:20;
+    if(enemy){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r*.85,0);ctx.lineTo(0,r);ctx.lineTo(-r*.85,0);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#341c2d";ctx.fillRect(-r*.42,-2,r*.84,4);}
+    else{const g=ctx.createRadialGradient(-r*.3,-r*.35,2,0,0,r*1.25);g.addColorStop(0,"#fff");g.addColorStop(.3,game.blueprint.theme.accent);g.addColorStop(1,c);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();}
+    ctx.restore();
+  }
+  function portal(x,y,time,open){
+    ctx.save();ctx.translate(x,y);ctx.rotate(time*.5);ctx.strokeStyle=open?game.blueprint.theme.accent:"rgba(180,195,220,.35)";
+    ctx.lineWidth=5;ctx.shadowColor=game.blueprint.theme.accent;ctx.shadowBlur=open?24:5;ctx.beginPath();ctx.ellipse(0,0,17,25,0,0,TAU);ctx.stroke();
+    ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,9,18,0,0,TAU);ctx.stroke();ctx.restore();
+  }
+  function background(theme,time){
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,theme.sky);g.addColorStop(1,"#080d18");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.globalAlpha=.3;ctx.fillStyle=theme.glow;
+    for(let i=0;i<54;i++){const x=(i*173+Math.sin(time*.14+i)*22)%W,y=(i*97)%H;ctx.beginPath();ctx.arc(x,y,(i%3)+.7,0,TAU);ctx.fill();}
+    ctx.restore();
+  }
+  function drawWorld(time){
+    const b=game.blueprint,w=b.world,t=b.theme,p=game.player;let camX=0,camY=0;
+    if(b.mode==="explorer"){camX=clamp(p.x-W/2,0,w.map[0].length*32-W);camY=clamp(p.y-H/2,0,w.map.length*32-H);}
+    if(b.mode==="arena"){camX=clamp(p.x-W/2,0,w.width-W);camY=clamp(p.y-H/2,0,w.height-H);}
+    if(b.mode==="platformer")camX=clamp(p.x-W*.35,0,w.width-W);
+    game.camera={x:camX,y:camY};ctx.save();ctx.translate(-camX,-camY);
+    if(b.mode==="explorer"){
+      const cell=32;
+      for(let y=0;y<w.map.length;y++)for(let x=0;x<w.map[y].length;x++){
+        const px=x*cell,py=y*cell;
+        if(w.map[y][x]===0){ctx.fillStyle=t.wall;ctx.fillRect(px,py,cell,cell);ctx.fillStyle="rgba(255,255,255,.045)";ctx.fillRect(px+3,py+3,cell-6,3);}
+        else{ctx.fillStyle=t.floor;ctx.fillRect(px,py,cell,cell);ctx.fillStyle="rgba(255,255,255,.025)";ctx.fillRect(px+2,py+2,cell-4,cell-4);}
+      }
+      portal(w.exit.x*cell+16,w.exit.y*cell+16,time,game.collected>=w.relics.length);
+      for(const r of game.relics)if(r.active)crystal(r.x*cell+16,r.y*cell+16,9,t.accent,time+r.phase);
+    }else if(b.mode==="arena"){
+      ctx.fillStyle=t.floor;ctx.fillRect(0,0,w.width,w.height);ctx.strokeStyle="rgba(255,255,255,.06)";
+      for(let x=0;x<w.width;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,w.height);ctx.stroke();}
+      for(let y=0;y<w.height;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w.width,y);ctx.stroke();}
+      for(const o of w.obstacles){rounded(o.x,o.y,o.w,o.h,12,t.wall,"rgba(255,255,255,.13)");ctx.fillStyle="rgba(255,255,255,.08)";ctx.fillRect(o.x+12,o.y+9,o.w-24,4);}
+      portal(w.exit.x,w.exit.y,time,game.collected>=w.relics.length);
+      for(const r of game.relics)if(r.active)crystal(r.x,r.y,10,t.accent,time+r.phase);
+    }else{
+      ctx.fillStyle=t.floor;ctx.fillRect(0,0,w.width,H);ctx.fillStyle="rgba(255,255,255,.06)";
+      for(let i=0;i<9;i++){const x=i*420+80;ctx.beginPath();ctx.arc(x,170+(i%3)*55,70+(i%2)*25,Math.PI,TAU);ctx.fill();}
+      for(const q of w.platforms){rounded(q.x,q.y,q.w,q.h,8,t.wall,"rgba(255,255,255,.22)");ctx.fillStyle=t.glow;ctx.fillRect(q.x+8,q.y+3,q.w-16,4);}
+      portal(w.exit.x,w.exit.y,time,game.collected>=w.relics.length);
+      for(const r of game.relics)if(r.active)crystal(r.x,r.y,10,t.accent,time+r.x);
+    }
+    for(const e of game.enemies)actor(e.x,e.y,e.r,time,true);
+    if(b.mode==="platformer")actor(p.x+p.w/2,p.y+p.h/2,14,time,false);else actor(p.x,p.y,p.r,time,false);
+    ctx.restore();
+    if(game.particles.length){ctx.save();for(const q of game.particles){ctx.globalAlpha=clamp(q.life*2,0,1);ctx.fillStyle=t.accent;ctx.beginPath();ctx.arc(q.x-camX,q.y-camY,3,0,TAU);ctx.fill();}ctx.restore();}
+    if(game.message){rounded(250,18,460,38,12,"rgba(4,10,18,.82)");ctx.fillStyle="#fff";ctx.font="600 15px system-ui";ctx.textAlign="center";ctx.fillText(game.message,480,43);}
+    if(game.hitFlash>0){ctx.fillStyle="rgba(255,70,100,"+(game.hitFlash*.55)+")";ctx.fillRect(0,0,W,H);}
+    if(game.state!=="playing"||game.paused){
+      ctx.fillStyle="rgba(4,8,16,.76)";ctx.fillRect(0,0,W,H);ctx.textAlign="center";
+      if(game.paused){ctx.fillStyle="#fff";ctx.font="800 42px system-ui";ctx.fillText("PAUSED",480,270);}
+      else{ctx.fillStyle=game.state==="won"?t.accent:"#fff";ctx.font="800 46px system-ui";ctx.fillText(game.state==="won"?"WORLD CLEARED":"RUN COMPLETE",480,220);
+        ctx.fillStyle="#d7e6f2";ctx.font="18px system-ui";ctx.fillText(game.message,480,264);ctx.font="14px system-ui";ctx.fillStyle="#9eb2c7";ctx.fillText("Forge another world to keep exploring.",480,310);
+        status(game.state==="won"?"WORLD CLEARED · READY FOR YOUR NEXT CREATION":"RUN OVER · TRY A NEW WORLD");}
+    }
+  }
+  function render(time){
+    ctx.clearRect(0,0,W,H);
+    if(!game){background({sky:"#081322",glow:"#5ddcff"},time);return;}
+    background(game.blueprint.theme,time);drawWorld(time);
+  }
+  function frame(now){
+    if(!last)last=now;const dt=Math.min(.04,(now-last)/1000||0);last=now;update(dt);render(now/1000);requestAnimationFrame(frame);
+  }
+  function resize(){
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);render(0);
+  }
+  function setMode(value){
+    mode=value;document.querySelectorAll("[data-game-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.gameMode===value));
+  }
+  function pause(){if(game&&game.state==="playing"){game.paused=!game.paused;status(game.paused?"GAME PAUSED":"BACK IN THE WORLD");}}
+  document.querySelectorAll("[data-game-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.gameMode)));
+  $("forge-button").addEventListener("click",forge);$("new-seed-button").addEventListener("click",forge);$("restart-button").addEventListener("click",forge);$("pause-button").addEventListener("click",pause);
+  $("assistant-link").addEventListener("click",()=>{location.href="./assistant.html";});
+  window.addEventListener("keydown",e=>{
+    if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();
+    if(e.code==="Escape"||e.code==="KeyP"){pause();return;}if(e.code==="Space")jumpQueued=true;keys.add(e.code);
+  },{passive:false});
+  window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>{keys.clear();touch.clear();});
+  document.querySelectorAll("[data-touch]").forEach(b=>{
+    const key=b.dataset.touch;
+    const down=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch{}touch.add(key);if(key==="jump")jumpQueued=true;};
+    const up=e=>{e.preventDefault();touch.delete(key);};
+    b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("lostpointercapture",up);
+  });
+  setMode("auto");resize();window.addEventListener("resize",resize);status("READY · DESCRIBE A GAME AND FORGE IT");render(0);requestAnimationFrame(frame);
+}

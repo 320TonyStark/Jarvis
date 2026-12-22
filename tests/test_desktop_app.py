@@ -273,7 +273,7 @@ class DesktopAppTests(unittest.TestCase):
         script = (
             "global.window = {}; require(" + json.dumps(str(renderer)) + "); "
             "process.stdout.write(window.renderJarvisMarkdown("
-            + json.dumps("# Heading\\n\\n- First\\n- Second\\n\\n**bold** and <script>alert(1)</script>")
+            + json.dumps("# Heading\\n\\n- First\\n- Second\\n\\n**bold** and <script>alert(1)</script>\\n\\n| Name | Status |\\n| --- | --- |\\n| Chat | Ready |")
             + "));"
         )
         result = subprocess.run([node, "-e", script], check=True, capture_output=True, text=True)
@@ -282,6 +282,8 @@ class DesktopAppTests(unittest.TestCase):
         self.assertIn("<strong>bold</strong>", result.stdout)
         self.assertIn("&lt;script&gt;", result.stdout)
         self.assertNotIn("<script>", result.stdout)
+        self.assertIn("<th>Name</th>", result.stdout)
+        self.assertIn("<td>Ready</td>", result.stdout)
     def test_chat_rejects_invalid_message_roles(self):
         request = Request(
             self.base + "/v1/chat",

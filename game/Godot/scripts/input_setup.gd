@@ -6,6 +6,7 @@ func _ready() -> void:
 	_bind_key("move_left", KEY_A)
 	_bind_key("move_right", KEY_D)
 	_bind_key("jump", KEY_SPACE)
+	_bind_key("sprint", KEY_SHIFT)
 	_bind_key("interact", KEY_E)
 
 func _bind_key(action: StringName, key: int) -> void:

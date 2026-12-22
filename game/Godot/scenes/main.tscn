@@ -29,7 +29,8 @@ shadow_enabled = true
 script = ExtResource("1_world")
 
 [node name="Player" type="CharacterBody3D" parent="."]
-position = Vector3(0, 1.1, 5)
+position = Vector3(17, 1.1, 4.4)
+rotation = Vector3(0, 3.141593, 0)
 script = ExtResource("2_player")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]

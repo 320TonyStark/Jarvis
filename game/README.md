@@ -6,7 +6,10 @@ part of the game-factory toolchain, project templates, validation, or MCP tools.
 ## Production game
 - [Godot game factory pipeline](GODOT_PIPELINE.md)
 - `game/Godot/project.godot` — authoritative project.
-- `game/Godot/scenes/main.tscn` — first-person 3D city starter scene.
+- `game/Godot/scenes/main.tscn` — first-person 3D city scene.
+- `game/Godot/scenes/interior_room.tscn` — enterable starter interior.
+- `game/Godot/scenes/city_hud.tscn` — cash and interaction HUD.
+- `game/Godot/scripts/` — player, city, pedestrian, traffic, interior, and economy systems.
 - `scripts/game_pipeline.py` — Godot doctor, Blender asset generation, GLB
   import, validation, runtime smoke test, inspection, and export.
 - `scripts/blender/generate_godot_assets.py` — deterministic Blender city

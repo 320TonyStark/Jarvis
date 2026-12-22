@@ -1,0 +1,68 @@
+extends Node3D
+## Temporary enterable interior; the player is returned to the exact entrance.
+@export var room_title: String = "Neighborhood Office"
+var _player: Node3D
+var _exit_position: Vector3
+
+func enter(player: Node3D) -> void:
+	_player = player
+	_exit_position = global_position + Vector3(0, 1.1, -1.5)
+	_player.global_position = global_position + Vector3(0, 1.1, 2.0)
+	_build_room()
+	_show_message("%s — find the work desk and press E." % room_title)
+
+func leave(player: Node3D) -> void:
+	player.global_position = _exit_position
+	queue_free()
+
+func _build_room() -> void:
+	_solid_box("Floor", Vector3(0,-0.15,0), Vector3(12,0.3,12), Color("#8d8270"))
+	_solid_box("BackWall", Vector3(0,1.7,-6), Vector3(12,3.4,0.25), Color("#d8d0bd"))
+	_solid_box("LeftWall", Vector3(-6,1.7,0), Vector3(0.25,3.4,12), Color("#c7c0b0"))
+	_solid_box("RightWall", Vector3(6,1.7,0), Vector3(0.25,3.4,12), Color("#c7c0b0"))
+	_solid_box("Desk", Vector3(0,0.9,-2.8), Vector3(3.2,0.15,1.2), Color("#704b32"))
+	var workstation := Area3D.new()
+	workstation.name = "WorkStation"
+	workstation.position = Vector3(0,1.0,-1.2)
+	var work_shape_node := CollisionShape3D.new()
+	var work_shape := BoxShape3D.new()
+	work_shape.size = Vector3(2.5,2.0,2.2)
+	work_shape_node.shape = work_shape
+	workstation.add_child(work_shape_node)
+	workstation.set_script(load("res://scripts/work_station.gd"))
+	add_child(workstation)
+	var exit := Area3D.new()
+	exit.name = "ExitDoor"
+	exit.position = Vector3(0,1.0,5.15)
+	var exit_shape_node := CollisionShape3D.new()
+	var exit_shape := BoxShape3D.new()
+	exit_shape.size = Vector3(2.8,2.0,1.5)
+	exit_shape_node.shape = exit_shape
+	exit.add_child(exit_shape_node)
+	exit.set_script(load("res://scripts/exit_door.gd"))
+	add_child(exit)
+
+func _solid_box(label: String, position: Vector3, size: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.position = position
+	var mesh_node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_node.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.86
+	mesh_node.material_override = material
+	body.add_child(mesh_node)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
+
+func _show_message(message: String) -> void:
+	var hud := get_tree().get_first_node_in_group("city_hud")
+	if hud and hud.has_method("show_message"):
+		hud.show_message(message)

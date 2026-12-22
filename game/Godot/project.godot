@@ -14,6 +14,7 @@ window/size/window_height_override=720
 
 [autoload]
 InputSetup="*res://scripts/input_setup.gd"
+GameState="*res://scripts/game_state.gd"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

@@ -1,14 +1,16 @@
 extends CharacterBody3D
 class_name JarvisPlayer
 
-@export var walk_speed: float = 6.0
-@export var acceleration: float = 18.0
-@export var jump_velocity: float = 4.5
+signal interaction_message(message: String)
+@export var walk_speed: float = 5.8
+@export var sprint_speed: float = 9.0
+@export var acceleration: float = 20.0
+@export var jump_velocity: float = 4.7
 @export var mouse_sensitivity: float = 0.0022
-@export var interaction_distance: float = 3.2
-
+@export var interaction_distance: float = 3.6
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var look_pitch: float = 0.0
+var _mouse_captured := true
 @onready var ray: RayCast3D = $Head/Camera3D/InteractionRay
 
 func _ready() -> void:
@@ -16,15 +18,17 @@ func _ready() -> void:
 	ray.target_position = Vector3(0.0, 0.0, -interaction_distance)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and _mouse_captured:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		look_pitch = clampf(look_pitch - event.relative.y * mouse_sensitivity, deg_to_rad(-85.0), deg_to_rad(85.0))
 		$Head.rotation.x = look_pitch
 	elif event.is_action_pressed("ui_cancel"):
+		_mouse_captured = false
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_captured = true
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event.is_action_pressed("interact"):
+	elif event.is_action_pressed("interact") and _mouse_captured:
 		_interact()
 
 func _physics_process(delta: float) -> void:
@@ -34,14 +38,18 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	var input_2d := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish := (transform.basis * Vector3(input_2d.x, 0.0, input_2d.y)).normalized()
-	var target := wish * walk_speed
+	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var target := wish * speed
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	move_and_slide()
 
 func _interact() -> void:
 	ray.force_raycast_update()
-	if ray.is_colliding():
-		var target := ray.get_collider()
-		if target and target.has_method("interact"):
-			target.interact(self)
+	if not ray.is_colliding():
+		return
+	var target := ray.get_collider()
+	if target and target.has_method("interact"):
+		target.interact(self)
+	elif target and target.get_parent() and target.get_parent().has_method("interact"):
+		target.get_parent().interact(self)

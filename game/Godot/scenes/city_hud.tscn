@@ -1,0 +1,39 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city_hud.gd" id="1_hud"]
+
+[node name="CityHUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Panel" type="PanelContainer" parent="."]
+offset_left = 22.0
+offset_top = 22.0
+offset_right = 390.0
+offset_bottom = 124.0
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+
+[node name="Money" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "CASH  $250"
+
+[node name="Status" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "Explore the city"
+
+[node name="Hint" type="Label" parent="."]
+offset_left = 22.0
+offset_top = 672.0
+offset_right = 1000.0
+offset_bottom = 704.0
+theme_override_font_sizes/font_size = 15
+text = "WASD move  •  Shift sprint  •  Space jump  •  E interact/drive"

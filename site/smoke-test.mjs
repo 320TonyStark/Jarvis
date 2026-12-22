@@ -39,7 +39,7 @@ assert.equal(manifest.display,"standalone","PWA remains installable");
 assert.ok(sw.includes("game-studio.mjs"),"service worker pre-caches the game runtime");
 assert.ok(sw.includes("game-intent.mjs"),"service worker pre-caches the prompt interpreter");
 assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary assistant");
-assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v6"),"PWA cache was invalidated for the new prompt-aware game runtime");
+assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v7"),"PWA cache was invalidated for the new prompt-aware game runtime");
 assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");
 assert.ok(forge.includes("function hasLineOfSight"),"stealth gameplay uses obstacle-aware line of sight");
 assert.ok(forge.includes("function findMazePathWaypoint"),"maze enemy movement has corridor-aware pathfinding");

@@ -87,6 +87,12 @@ assert.equal(medievalIntent.themeKey,"royal","castle and medieval prompts use th
 const racingIntent=interpretGamePrompt("Make a car racing game in a neon city", "auto");
 assert.ok(racingIntent.unsupported.length>0,"unsupported gameplay is explicitly identified");
 assert.ok(racingIntent.preview.includes("Not implemented yet"),"unsupported systems are disclosed before forging");
+const puzzleIntent=interpretGamePrompt("An underwater puzzle temple", "auto");
+assert.ok(puzzleIntent.unsupported.some(value=>value.includes("puzzle logic")),"puzzle prompts disclose missing multi-step puzzle mechanics");
+const mysteryIntent=interpretGamePrompt("A detective mystery in a haunted mansion", "auto");
+assert.ok(mysteryIntent.unsupported.some(value=>value.includes("case-solving")),"mystery prompts disclose missing investigative logic");
+const rescueIntent=interpretGamePrompt("Rescue the crew in a derelict space station", "auto");
+assert.ok(rescueIntent.unsupported.some(value=>value.includes("rescue")),"rescue prompts disclose missing NPC interactions");
 assert.equal(interpretGamePrompt("A parkour adventure", "arena").mode,"arena","a manual mode choice overrides automatic intent");
 
 const maze=buildMaze(createRandom(12345),31,21);

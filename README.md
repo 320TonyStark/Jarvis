@@ -195,4 +195,4 @@ The first real local-model and MCP stdio acceptance run passed. The recorded mod
 
 ## Multi-AI collaboration (experimental)
 
-The `feat/multi-ai-coordination` work adds exclusive file-scope reservations and per-agent Git worktrees. See [orchestration/MULTI_AI_COORDINATION.md](orchestration/MULTI_AI_COORDINATION.md). Claude is not connected by this code yet; a provider adapter and authenticated smoke test remain required. Changes are isolated on this feature branch and are not merged into `main`.
+The `feat/multi-ai-coordination` work adds exclusive file-scope reservations, per-agent Git worktrees, and MCP tools for scoped file reading, writing, and diff review. Claude can connect through a local MCP-capable client; the optional Anthropic API provider is separately billed and requires explicit opt-in. A live Claude API authentication test remains pending. See [orchestration/MULTI_AI_COORDINATION.md](orchestration/MULTI_AI_COORDINATION.md). Changes are isolated on this feature branch and are not merged into `main`.

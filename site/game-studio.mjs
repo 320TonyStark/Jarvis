@@ -152,8 +152,62 @@ export function mountGameStudio(){
   const $=id=>document.getElementById(id),canvas=$("game-canvas");
   if(!canvas)return;
   const ctx=canvas.getContext("2d");if(!ctx)throw new Error("This browser cannot create a 2D canvas context.");
-  const W=960,H=540,keys=new Set(),touch=new Set();let mode="auto",serial=0,game=null,last=0,jumpQueued=false;
+  const W=960,H=540,keys=new Set(),touch=new Set(),SAVE_KEY="jarvis-game-studio-worlds-v1";
+  let mode="auto",serial=0,game=null,last=0,jumpQueued=false;
+  const validModes=new Set(["auto","explorer","platformer","arena"]);
   function status(text){$("game-status").textContent=text;}
+  function readSavedWorlds(){
+    try{
+      const parsed=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");
+      if(!Array.isArray(parsed))return [];
+      return parsed.filter(item=>item&&typeof item.prompt==="string"&&item.prompt.length<=500&&
+        /^[a-f0-9]{8}$/i.test(item.id)&&Number.isSafeInteger(item.serial)&&item.serial>0&&
+        validModes.has(item.requestedMode)).slice(0,30);
+    }catch{return [];}
+  }
+  function refreshSavedWorlds(){
+    const select=$("saved-worlds"),selected=select.value,worlds=readSavedWorlds();
+    select.replaceChildren();
+    if(!worlds.length){
+      const option=document.createElement("option");option.value="";option.textContent="No saved worlds yet";select.append(option);
+    }else{
+      for(const world of worlds){
+        const option=document.createElement("option");option.value=world.id;
+        option.textContent=world.title+" · "+world.id.toUpperCase();select.append(option);
+      }
+      select.value=worlds.some(world=>world.id===selected)?selected:worlds[0].id;
+    }
+    $("load-world-button").disabled=!worlds.length;
+  }
+  function saveCurrentWorld(){
+    if(!game)return;
+    const record={id:game.blueprint.id,prompt:game.blueprint.prompt,serial:game.serial,
+      requestedMode:game.requestedMode,title:game.blueprint.title,savedAt:Date.now()};
+    try{
+      const worlds=readSavedWorlds().filter(world=>world.id!==record.id);
+      worlds.unshift(record);localStorage.setItem(SAVE_KEY,JSON.stringify(worlds.slice(0,30)));
+      refreshSavedWorlds();$("saved-worlds").value=record.id;status("WORLD SAVED ON THIS DEVICE");
+    }catch{status("SAVE UNAVAILABLE · BROWSER STORAGE IS BLOCKED");}
+  }
+  function loadSavedWorld(){
+    const id=$("saved-worlds").value,record=readSavedWorlds().find(world=>world.id===id);
+    if(!record){status("CHOOSE A SAVED WORLD FIRST");return;}
+    $("game-prompt").value=record.prompt;setMode(record.requestedMode);forge(false,record);
+  }
+  async function shareCurrentWorld(){
+    if(!game)return;
+    const url=new URL(location.href);
+    url.search="";url.searchParams.set("prompt",game.blueprint.prompt);
+    url.searchParams.set("mode",game.requestedMode);url.searchParams.set("serial",String(game.serial));
+    try{
+      if(typeof navigator.share==="function"){
+        await navigator.share({title:game.blueprint.title,text:"Play this Jarvis-created world:",url:url.href});
+        status("WORLD SHARE LINK READY");
+      }else if(navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
+        await navigator.clipboard.writeText(url.href);status("WORLD LINK COPIED");
+      }else status("COPY THIS PAGE URL TO SHARE YOUR WORLD");
+    }catch(error){if(error?.name!=="AbortError")status("SHARE UNAVAILABLE · COPY THE PAGE URL");}
+  }
   function hud(){
     if(!game)return;
     $("hud-title").textContent=game.blueprint.title;
@@ -162,10 +216,12 @@ export function mountGameStudio(){
     $("hud-lives").textContent="♥".repeat(Math.max(0,game.player.lives))+"♡".repeat(Math.max(0,3-game.player.lives));
     $("hud-objective").textContent=game.blueprint.objective;
   }
-  function forge(restartCurrent=false){
-    const prompt=restartCurrent&&game?game.blueprint.prompt:($("game-prompt").value.trim()||"A mysterious adventure through an ancient world");
-    const requestedMode=restartCurrent&&game?game.requestedMode:mode;
-    const worldSerial=restartCurrent&&game?game.serial:++serial;
+  function forge(restartCurrent=false,savedWorld=null){
+    const prompt=restartCurrent&&game?game.blueprint.prompt:(savedWorld?.prompt||$("game-prompt").value.trim()||"A mysterious adventure through an ancient world");
+    const requestedMode=restartCurrent&&game?game.requestedMode:(savedWorld?.requestedMode||mode);
+    const savedSerial=Number.isSafeInteger(savedWorld?.serial)&&savedWorld.serial>0?savedWorld.serial:null;
+    const worldSerial=restartCurrent&&game?game.serial:(savedSerial??(serial+1));
+    serial=Math.max(serial,worldSerial);
     const b=generateGameBlueprint(prompt,worldSerial,requestedMode),w=b.world;
     const player=b.mode==="platformer"
       ?{x:70,y:w.platforms[0].y-34,w:23,h:34,vx:0,vy:0,grounded:false,lives:3,invuln:0}
@@ -350,6 +406,9 @@ export function mountGameStudio(){
   function pause(){if(game&&game.state==="playing"){game.paused=!game.paused;status(game.paused?"GAME PAUSED":"BACK IN THE WORLD");}}
   document.querySelectorAll("[data-game-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.gameMode)));
   $("forge-button").addEventListener("click",()=>forge(false));$("new-seed-button").addEventListener("click",()=>forge(false));$("restart-button").addEventListener("click",()=>forge(true));$("pause-button").addEventListener("click",pause);
+  $("save-world-button").addEventListener("click",saveCurrentWorld);
+  $("share-world-button").addEventListener("click",shareCurrentWorld);
+  $("load-world-button").addEventListener("click",loadSavedWorld);
   $("assistant-link").addEventListener("click",()=>{location.href="./assistant.html";});
   window.addEventListener("keydown",e=>{
     if(isTextInputTarget(e.target))return;
@@ -363,5 +422,11 @@ export function mountGameStudio(){
     const up=e=>{e.preventDefault();touch.delete(key);};
     b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("lostpointercapture",up);
   });
-  setMode("auto");resize();window.addEventListener("resize",resize);status("READY · DESCRIBE A GAME AND FORGE IT");render(0);requestAnimationFrame(frame);
+  setMode("auto");refreshSavedWorlds();resize();window.addEventListener("resize",resize);
+  const shared=new URLSearchParams(location.search),sharedPrompt=shared.get("prompt"),sharedMode=shared.get("mode"),sharedSerial=Number(shared.get("serial"));
+  if(sharedPrompt&&sharedPrompt.length<=500&&validModes.has(sharedMode)&&Number.isSafeInteger(sharedSerial)&&sharedSerial>0){
+    $("game-prompt").value=sharedPrompt;setMode(sharedMode);
+    forge(false,{prompt:sharedPrompt,requestedMode:sharedMode,serial:sharedSerial});
+  }else status("READY · DESCRIBE A GAME AND FORGE IT");
+  render(0);requestAnimationFrame(frame);
 }

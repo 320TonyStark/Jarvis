@@ -277,6 +277,7 @@ export function mountGameStudio(){
     const b=generateGameBlueprint(prompt,worldSerial,requestedMode),w=b.world;
     const specOutput=$("game-spec-output");if(specOutput)specOutput.textContent=JSON.stringify(b.planningSpec||b.spec,null,2);
     const exportButton=$("export-game-spec-button");if(exportButton)exportButton.disabled=false;
+    const planButton=$("export-build-plan-button");if(planButton)planButton.disabled=false;
     const player=b.mode==="platformer"
       ?{x:70,y:w.platforms[0].y-34,w:23,h:34,vx:0,vy:0,grounded:false,lives:3,invuln:0}
       :{x:b.mode==="explorer"?w.start.x*32+16:w.center.x,y:b.mode==="explorer"?w.start.y*32+16:w.center.y,r:12,lives:3,invuln:0,dash:0};

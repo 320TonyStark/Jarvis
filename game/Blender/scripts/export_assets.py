@@ -46,7 +46,7 @@ def object_metadata(obj):
     }
 
 
-def export_collection(bpy, collection, output_dir, scale, bake_animation):
+def export_collection(bpy, collection, output_dir, scale, bake_animation, filename):
     objects = sorted(
         (obj for obj in collection.objects if obj.type in {"MESH", "ARMATURE", "EMPTY"}),
         key=lambda obj: obj.name.casefold(),
@@ -59,7 +59,6 @@ def export_collection(bpy, collection, output_dir, scale, bake_animation):
         obj.select_set(True)
     bpy.context.view_layer.objects.active = objects[0]
 
-    filename = safe_name(collection.name) + ".fbx"
     destination = output_dir / filename
     bpy.ops.export_scene.fbx(
         filepath=str(destination),
@@ -72,6 +71,8 @@ def export_collection(bpy, collection, output_dir, scale, bake_animation):
         bake_anim=bake_animation,
         path_mode="AUTO",
     )
+    if not destination.is_file():
+        raise RuntimeError(f"Blender did not create the expected FBX: {destination}")
     return {
         "name": collection.name,
         "file": filename,
@@ -96,8 +97,20 @@ def main(argv=None):
             raise SystemExit(f"Collection not found: {args.collection}")
 
     exported = []
+    used_filenames = set()
     for collection in collections:
-        record = export_collection(bpy, collection, output_dir, args.scale, not args.no_animation)
+        if not any(obj.type in {"MESH", "ARMATURE", "EMPTY"} for obj in collection.objects):
+            continue
+        base = safe_name(collection.name)
+        filename = base + ".fbx"
+        suffix = 2
+        while filename.casefold() in used_filenames:
+            filename = f"{base}_{suffix:02d}.fbx"
+            suffix += 1
+        used_filenames.add(filename.casefold())
+        record = export_collection(
+            bpy, collection, output_dir, args.scale, not args.no_animation, filename
+        )
         if record is not None:
             exported.append(record)
 
@@ -113,7 +126,7 @@ def main(argv=None):
     }
     manifest_path = output_dir / "jarvis-assets.json"
     manifest_path.write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+        json.dumps(manifest, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     print(f"Jarvis exported {len(exported)} assets to {output_dir}")

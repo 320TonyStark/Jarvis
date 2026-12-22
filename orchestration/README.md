@@ -6,8 +6,8 @@
   retries, deduplication, ownership checks, task cancellation, append-only
   lifecycle events, and task lookup.
 - `mcp_server.py`: dependency-free MCP stdio server exposing queue operations,
-  isolated Git worktree creation, scoped file reads/writes, diff review, and
-  assignment validation for connected AI clients.
+  a shared agent workspace board, isolated Git worktree creation, scoped file
+  reads/writes, diff review, and assignment validation for connected AI clients.
 - `remote_api.py`: optional bearer-authenticated HTTP control API for one
   trusted host; see [REMOTE_CONTROL_API.md](REMOTE_CONTROL_API.md).
 - `ai_worker.py`: bounded worker process using local Ollama inference by default
@@ -96,7 +96,9 @@ performance. The pipeline uses local Ollama and is not a cloud daemon.
 - The worker does not execute generated code.
 - Runtime policy defaults to artifact writing only; protected operations and
   unapproved capabilities are rejected before model inference.
-- The MCP bridge only submits and reads queue records; it cannot execute commands.
+- The MCP bridge exposes queue records and bounded file operations inside
+  explicitly assigned Git worktrees; it does not expose a shell, execute generated
+  code, push branches, or merge into the default branch.
 - The HTTP API requires a bearer token, caps request bodies and list sizes, and
   omits submitted payloads from task status responses.
 - Treat task payloads and generated output as untrusted data.
@@ -130,7 +132,7 @@ python -m scripts.health_check --db orchestration/local_tasks.sqlite3
 The command prints JSON and exits with code 0 when healthy, 1 when attention is needed, or 2 when the check cannot run. It checks SQLite integrity, expired leases, terminal failures, and the age of the oldest queued task. Set `--max-queue-age-seconds` to change the queue-age threshold. The report intentionally excludes task titles, payloads, results, and error text.
 
 
-See [MULTI_AI_COORDINATION.md](MULTI_AI_COORDINATION.md) for the multi-agent isolation protocol and the still-required Claude provider connection.
+See [MULTI_AI_COORDINATION.md](MULTI_AI_COORDINATION.md) for the multi-agent isolation protocol, shared assignment workflow, and Claude connection options.
 
 
 See [MCP_SERVER.md](MCP_SERVER.md) for connecting multiple local MCP clients to the same queue and scoped workspaces. See [MULTI_AI_COORDINATION.md](MULTI_AI_COORDINATION.md) for branch isolation, review, and integration gates.

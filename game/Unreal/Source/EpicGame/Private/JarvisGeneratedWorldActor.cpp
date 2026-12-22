@@ -125,8 +125,8 @@ bool AJarvisGeneratedWorldActor::BuildFromGameSpecJson(const FString& JsonText)
         AddBlock(EnvironmentInstances, Center + FVector(-RegionHalfExtent, 0.0f, 125.0f), FVector(0.15f, 12.0f, 2.5f));
 
         // Simple raised landmarks provide visible region identity in the first construction slice.
-        AddBlock(EnvironmentInstances, Center + FVector(-3500.0f, 2500.0f, 80.0f), FVector(12.0f, 12.0f, 1.6f));
-        AddBlock(EnvironmentInstances, Center + FVector(3000.0f, -2500.0f, 55.0f), FVector(8.0f, 8.0f, 1.1f));
+        AddBlock(EnvironmentInstances, Center + FVector(-3500.0f, 2500.0f, 80.0f), FVector(1.2f, 1.2f, 1.6f));
+        AddBlock(EnvironmentInstances, Center + FVector(3000.0f, -2500.0f, 55.0f), FVector(0.8f, 0.8f, 1.1f));
         ++GeneratedRegionCount;
     }
 
@@ -148,8 +148,8 @@ bool AJarvisGeneratedWorldActor::BuildFromGameSpecJson(const FString& JsonText)
         const int32 RegionIndex = Index % RegionCount;
         const FVector Center((RegionIndex % 3) * RegionSpacing, (RegionIndex / 3) * RegionSpacing, 0.0f);
         const float Angle = static_cast<float>(Index) * 2.39996323f;
-        const FVector Offset(FMath::Cos(Angle) * 2600.0f, FMath::Sin(Angle) * 2600.0f, 70.0f);
-        AddBlock(EntityInstances, Center + Offset, FVector(4.5f, 4.5f, 7.0f));
+        const FVector Offset(FMath::Cos(Angle) * 2600.0f, FMath::Sin(Angle) * 2600.0f, 35.0f);
+        AddBlock(EntityInstances, Center + Offset, FVector(0.45f, 0.45f, 0.7f));
         ++GeneratedEntityCount;
     }
 
@@ -176,7 +176,7 @@ bool AJarvisGeneratedWorldActor::BuildFromGameSpecJson(const FString& JsonText)
             const FVector Center((RegionIndex % 3) * RegionSpacing, (RegionIndex / 3) * RegionSpacing, 0.0f);
             const float Angle = static_cast<float>(LocalIndex) * 2.39996323f;
             const float Radius = 700.0f + static_cast<float>(LocalIndex % 4) * 900.0f;
-            const FVector Location = Center + FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 70.0f);
+            const FVector Location = Center + FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 50.0f);
             FActorSpawnParameters SpawnParameters;
             SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
             APrototypeInteractableActor* ObjectiveActor = GetWorld()->SpawnActor<APrototypeInteractableActor>(

@@ -49,10 +49,7 @@ const UNSUPPORTED_RULES = [
   { label: "sports rules and teams", terms: ["soccer", "football", "basketball", "baseball", "tennis match"] },
   { label: "building and crafting systems", terms: ["city builder", "base building", "crafting", "farming", "build a village"] },
   { label: "branching dialogue and RPG progression", terms: ["rpg", "role playing", "branching dialogue", "dialogue choices", "conversation system"] },
-  { label: "ranged weapon combat", terms: ["shooter", "shooting", "gunplay", "first person shooter"] },
-  { label: "wave-based enemy progression", terms: ["waves", "horde", "endless waves"] },
-  { label: "NPC rescue and escort interactions", terms: ["escort", "escort the crew", "rescue survivors", "save the crew"] },
-  { label: "interactive switches and multi-step puzzles", terms: ["switches", "levers", "riddle", "escape room"] }
+  { label: "ranged weapon combat", terms: ["shooter", "shooting", "gunplay", "first person shooter"] }
 ];
 
 function normalize(value) {

@@ -82,3 +82,13 @@ test("reports malformed specs and unsupported registry references", () => {
   assert.equal(validateDetailedGameSpec(spec).valid, false);
   assert.equal(validateDetailedGameSpec(null).valid, false);
 });
+
+test("registry reports the new Unreal construction slice as partial, not unsupported", () => {
+  const registry = createCapabilityRegistry();
+  assert.equal(registry["world.environment"].status, "partial");
+  assert.equal(registry["interaction.use"].status, "partial");
+  assert.equal(registry["mission.graph"].status, "partial");
+  const spec = createDetailedGameSpec("Explore a city and complete a delivery mission.");
+  const plan = createBuildPlan(spec, registry);
+  assert.equal(plan.unresolved.some(item => item.capabilityId === "world.environment"), false);
+});

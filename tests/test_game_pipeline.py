@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -41,6 +42,28 @@ class GamePipelineTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             self.assertIsNone(game_pipeline.build_tool())
 
+    def test_build_tool_resolves_macos_build_script(self):
+        with tempfile.TemporaryDirectory() as temp:
+            script = Path(temp) / "Engine" / "Build" / "BatchFiles" / "Mac" / "Build.sh"
+            script.parent.mkdir(parents=True)
+            script.write_text("stub", encoding="utf-8")
+            with patch.dict(os.environ, {"UE_ROOT": temp}, clear=True):
+                with patch("scripts.game_pipeline.platform.system", return_value="Darwin"):
+                    self.assertEqual(game_pipeline.build_tool(), str(script))
+
+    def test_import_requires_unreal_completion_marker(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fbx = Path(temp) / "city.fbx"
+            manifest = Path(temp) / "manifest.json"
+            fbx.write_bytes(b"fbx")
+            manifest.write_text('{"objects": []}', encoding="utf-8")
+            with patch.object(game_pipeline, "FBX_PATH", fbx):
+                with patch.object(game_pipeline, "MANIFEST_PATH", manifest):
+                    with patch.object(game_pipeline, "PROJECT", Path(temp) / "EpicGame.uproject"):
+                        with patch.object(game_pipeline, "find_editor", return_value="UnrealEditor-Cmd"):
+                            with patch.object(game_pipeline, "run", return_value="LogInit: Engine exit requested"):
+                                with self.assertRaisesRegex(RuntimeError, "JARVIS_UNREAL_IMPORT_OK"):
+                                    game_pipeline.import_assets(SimpleNamespace(destination="/Game/Generated/City", unreal_editor=None))
 
 if __name__ == "__main__":
     unittest.main()

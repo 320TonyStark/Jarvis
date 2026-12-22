@@ -17,6 +17,7 @@ class GodotProjectStructureTests(unittest.TestCase):
             "game/Godot/scripts/game_state.gd",
             "game/Godot/scripts/pedestrian.gd",
             "game/Godot/scripts/traffic_car.gd",
+            "game/Godot/scripts/driveable_car.gd",
             "scripts/game_pipeline.py",
             "scripts/blender/generate_godot_assets.py",
         ]
@@ -40,6 +41,11 @@ class GodotProjectStructureTests(unittest.TestCase):
     def test_city_has_buildings_traffic_and_pedestrians(self):
         source=(ROOT/"game/Godot/scripts/city_world.gd").read_text(encoding="utf-8")
         for token in ("generate_city()","_spawn_traffic","_spawn_pedestrians","_make_building","_make_sidewalks"):
+            self.assertIn(token,source)
+
+    def test_drivable_car_has_enter_drive_and_exit(self):
+        source=(ROOT/"game/Godot/scripts/driveable_car.gd").read_text(encoding="utf-8")
+        for token in ("func interact(","func _physics_process(","func _exit_vehicle(","move_and_slide()"):
             self.assertIn(token,source)
 
     def test_enterable_interiors_and_work_economy_are_wired(self):

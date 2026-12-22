@@ -75,6 +75,57 @@ def create_building(name, width, depth, height, wall, trim, glass, accent, floor
     return made
 
 
+
+def create_preview(out, assets):
+    """Render a deterministic 16:9 preview of the modular city assets."""
+    from mathutils import Vector
+
+    ground = material("M_PreviewGround", (0.075, 0.095, 0.11), 0.9)
+    cube("Preview_Ground", (0, 0, -0.28), (100, 70, 0.45), ground, 0.0)
+
+    camera_data = bpy.data.cameras.new("Jarvis_Preview_Camera")
+    camera = bpy.data.objects.new("Jarvis_Preview_Camera", camera_data)
+    bpy.context.scene.collection.objects.link(camera)
+    camera.location = (43, -67, 38)
+    target = Vector((0, 0, 8))
+    camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera_data.lens = 48
+    bpy.context.scene.camera = camera
+
+    key_data = bpy.data.lights.new("Jarvis_Preview_Key", "AREA")
+    key = bpy.data.objects.new("Jarvis_Preview_Key", key_data)
+    bpy.context.scene.collection.objects.link(key)
+    key.location = (-18, -28, 42)
+    key_data.energy = 5200
+    key_data.shape = "DISK"
+    key_data.size = 24
+    key.rotation_euler = (Vector((0, 0, 5)) - key.location).to_track_quat("-Z", "Y").to_euler()
+
+    fill_data = bpy.data.lights.new("Jarvis_Preview_Fill", "AREA")
+    fill = bpy.data.objects.new("Jarvis_Preview_Fill", fill_data)
+    bpy.context.scene.collection.objects.link(fill)
+    fill.location = (28, 12, 26)
+    fill_data.energy = 2600
+    fill_data.size = 18
+    fill.rotation_euler = (Vector((0, 0, 7)) - fill.location).to_track_quat("-Z", "Y").to_euler()
+
+    scene = bpy.context.scene
+    engines = {item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
+    scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else "BLENDER_EEVEE"
+    scene.render.resolution_x = 1280
+    scene.render.resolution_y = 720
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.film_transparent = False
+    scene.world.color = (0.055, 0.07, 0.09)
+    scene.view_settings.view_transform = "Standard"
+    camera.data.dof.use_dof = False
+    preview_path = out / "Jarvis_Modular_City_Preview.png"
+    scene.render.filepath = str(preview_path)
+    bpy.ops.render.render(write_still=True)
+    return preview_path
+
+
 def main():
     opts = arguments()
     out = Path(opts.output_dir).resolve()
@@ -116,6 +167,9 @@ def main():
                              object_types={"MESH"}, apply_unit_scale=True,
                              bake_space_transform=False, path_mode="COPY",
                              embed_textures=False, axis_forward="-Z", axis_up="Y")
+    preview_path = create_preview(out, assets)
+    # Persist the camera, lighting, ground staging, and render settings in the blend.
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
 
     manifest = {
         "generator": "Jarvis Blender City Asset Generator",
@@ -135,6 +189,7 @@ def main():
         ],
         "blend": blend_path.name,
         "fbx": fbx_path.name,
+        "preview": preview_path.name,
         "units": "meters",
         "note": "Procedural starter art; inspect and art-direct before production use."
     }

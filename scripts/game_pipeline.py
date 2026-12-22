@@ -28,11 +28,36 @@ IMPORT_SCRIPT = ROOT / "game" / "Unreal" / "Scripts" / "import_blender_assets.py
 EXPORT_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "BlenderExports"
 FBX_PATH = EXPORT_DIR / "Jarvis_Modular_City.fbx"
 MANIFEST_PATH = EXPORT_DIR / "asset_manifest.json"
+PREVIEW_PATH = EXPORT_DIR / "Jarvis_Modular_City_Preview.png"
 
 
 def find_blender(explicit: str | None = None) -> str | None:
     candidate = explicit or os.environ.get("BLENDER_EXECUTABLE") or shutil.which("blender")
     return candidate if candidate and (Path(candidate).exists() or shutil.which(candidate)) else None
+
+
+PLATFORM_CONFIG = {
+    "Windows": {
+        "build_script": Path("Engine/Build/BatchFiles/Build.bat"),
+        "ue_platform": "Win64",
+        "editor_binary": Path("Engine/Binaries/Win64/UnrealEditor-Cmd.exe"),
+    },
+    "Linux": {
+        "build_script": Path("Engine/Build/BatchFiles/Linux/Build.sh"),
+        "ue_platform": "Linux",
+        "editor_binary": Path("Engine/Binaries/Linux/UnrealEditor-Cmd"),
+    },
+    "Darwin": {
+        "build_script": Path("Engine/Build/BatchFiles/Mac/Build.sh"),
+        "ue_platform": "Mac",
+        "editor_binary": Path("Engine/Binaries/Mac/UnrealEditor-Cmd"),
+    },
+}
+
+
+def platform_config(system: str | None = None) -> dict[str, str | Path] | None:
+    """Return the supported Unreal paths and target name for a host OS."""
+    return PLATFORM_CONFIG.get(system or platform.system())
 
 
 def find_editor(explicit: str | None = None) -> str | None:
@@ -41,31 +66,26 @@ def find_editor(explicit: str | None = None) -> str | None:
         return candidate
     root = os.environ.get("UE_ROOT")
     if root:
+        config = platform_config()
+        candidates = [Path(root) / config["editor_binary"]] if config else []
         binary_dir = Path(root) / "Engine" / "Binaries"
-        candidates = (
+        candidates.extend((
             binary_dir / "Win64" / "UnrealEditor-Cmd.exe",
             binary_dir / "Linux" / "UnrealEditor-Cmd",
             binary_dir / "Mac" / "UnrealEditor-Cmd",
-        )
-        for path in candidates:
+        ))
+        for path in dict.fromkeys(candidates):
             if path.is_file():
                 return str(path)
     return shutil.which("UnrealEditor-Cmd") or shutil.which("UnrealEditor-Cmd.exe")
 
 
-def build_tool() -> str | None:
+def build_tool(system: str | None = None) -> str | None:
     root = os.environ.get("UE_ROOT")
-    if not root:
+    config = platform_config(system)
+    if not root or not config:
         return None
-    build_scripts = {
-        "Windows": "Engine/Build/BatchFiles/Build.bat",
-        "Linux": "Engine/Build/BatchFiles/Linux/Build.sh",
-        "Darwin": "Engine/Build/BatchFiles/Mac/Build.sh",
-    }
-    relative = build_scripts.get(platform.system())
-    if not relative:
-        return None
-    path = Path(root) / relative
+    path = Path(root) / config["build_script"]
     return str(path) if path.is_file() else None
 
 
@@ -137,9 +157,9 @@ def generate_assets(args: argparse.Namespace) -> int:
                   "--output-dir", str(EXPORT_DIR)])
     if "JARVIS_BLENDER_EXPORT_OK " not in output:
         raise RuntimeError("Blender exited without its JARVIS_BLENDER_EXPORT_OK completion marker.")
-    if not FBX_PATH.is_file() or not MANIFEST_PATH.is_file():
-        raise RuntimeError("Blender did not produce both the expected FBX and asset manifest.")
-    print("PASS: Blender generated", FBX_PATH)
+    if not FBX_PATH.is_file() or not MANIFEST_PATH.is_file() or not PREVIEW_PATH.is_file():
+        raise RuntimeError("Blender did not produce the expected FBX, asset manifest, and preview PNG.")
+    print("PASS: Blender generated", FBX_PATH, "and preview", PREVIEW_PATH)
     return 0
 
 
@@ -168,8 +188,13 @@ def build(args: argparse.Namespace) -> int:
     if not tool:
         raise RuntimeError("UE_ROOT must point to an installed UE 5.9 directory containing the platform Build script.")
     target = "EpicGameEditor"
-    platform_name = {"Windows": "Win64", "Darwin": "Mac", "Linux": "Linux"}.get(platform.system(), "Linux")
-    run([tool, target, platform_name, "Development", "-Project=" + str(PROJECT), "-WaitMutex"])
+    config = platform_config()
+    if not config:
+        raise RuntimeError(
+            f"Unsupported host platform {platform.system()!r}; supported: Windows, Linux, Darwin (macOS)."
+        )
+    run([tool, target, str(config["ue_platform"]), "Development",
+         "-Project=" + str(PROJECT), "-WaitMutex"])
     print("PASS: Unreal build command exited successfully. Launch and gameplay tests are still separate gates.")
     return 0
 

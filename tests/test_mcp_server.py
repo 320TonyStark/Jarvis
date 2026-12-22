@@ -41,7 +41,7 @@ class MCPServerTests(unittest.TestCase):
         })["result"]
         self.assertEqual(result["protocolVersion"], "2024-11-05")
         self.assertIn("tools", result["capabilities"])
-        self.assertEqual(result["serverInfo"]["name"], "jarvis-task-queue")
+        self.assertEqual(result["serverInfo"]["name"], "jarvis-engine-bridge")
 
     def test_initialize_rejects_non_object_params(self):
         response = self.request("initialize", ["invalid"])
@@ -55,7 +55,9 @@ class MCPServerTests(unittest.TestCase):
         tools = self.request("tools/list")["result"]["tools"]
         self.assertEqual(
             [tool["name"] for tool in tools],
-            ["submit_task", "list_tasks", "get_task", "cancel_task"],
+            ["submit_task", "list_tasks", "get_task", "engine_doctor",
+             "generate_city_assets", "import_city_assets", "build_unreal_editor",
+             "inspect_engine_project", "read_city_manifest", "get_city_preview", "cancel_task"],
         )
 
     def test_tools_call_rejects_falsey_non_object_arguments(self):
@@ -178,6 +180,64 @@ class MCPServerTests(unittest.TestCase):
         }))
         self.assertTrue(self.server.initialized)
 
+
+
+    def test_engine_pipeline_uses_fixed_allowlisted_command(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        self.server.pipeline = self.root / "game_pipeline.py"
+        self.server.pipeline.write_text("# test stub", encoding="utf-8")
+        with patch("orchestration.mcp_server.subprocess.run",
+                   return_value=SimpleNamespace(returncode=0, stdout="doctor passed")) as run:
+            result = self.text_result(self.tool("engine_doctor"))
+        self.assertTrue(result["success"])
+        self.assertEqual(result["operation"], "doctor")
+        self.assertEqual(run.call_args.args[0][-1], "doctor")
+        self.assertEqual(run.call_args.kwargs["timeout"], 45)
+
+    def test_engine_tool_rejects_caller_supplied_arguments(self):
+        result = self.tool("generate_city_assets", {"command": "arbitrary"})
+        self.assertTrue(result["isError"])
+
+    def test_engine_pipeline_timeout_is_reported_as_tool_error(self):
+        from unittest.mock import patch
+        import subprocess
+        self.server.pipeline = self.root / "game_pipeline.py"
+        self.server.pipeline.write_text("# test stub", encoding="utf-8")
+        with patch("orchestration.mcp_server.subprocess.run",
+                   side_effect=subprocess.TimeoutExpired("python", 1200)):
+            result = self.tool("generate_city_assets")
+        self.assertTrue(result["isError"])
+        self.assertIn("timed out", result["content"][0]["text"])
+
+    def test_inspect_engine_project_reads_only_repository_descriptor(self):
+        project = self.root / "game" / "Unreal"
+        project.mkdir(parents=True)
+        (project / "EpicGame.uproject").write_text(json.dumps({
+            "EngineAssociation": "5.9",
+            "Plugins": [{"Name": "PythonScriptPlugin", "Enabled": True}],
+        }), encoding="utf-8")
+        self.server.project_root = self.root
+        result = self.text_result(self.tool("inspect_engine_project"))
+        self.assertTrue(result["project_exists"])
+        self.assertEqual(result["engine_association"], "5.9")
+        self.assertEqual(result["enabled_plugins"], ["PythonScriptPlugin"])
+
+
+    def test_get_city_preview_returns_mcp_image_content(self):
+        import base64
+        from unittest.mock import patch
+        export_dir = self.root / "game" / "Unreal" / "Artifacts" / "BlenderExports"
+        export_dir.mkdir(parents=True)
+        preview = export_dir / "Jarvis_Modular_City_Preview.png"
+        preview.write_bytes(b"png-test")
+        self.server.project_root = self.root
+        with patch("orchestration.mcp_server.base64.b64encode",
+                   return_value=b"cG5nLXRlc3Q="):
+            result = self.tool("get_city_preview")
+        self.assertEqual(result["content"][0]["type"], "image")
+        self.assertEqual(result["content"][0]["mimeType"], "image/png")
+        self.assertEqual(result["content"][0]["data"], "cG5nLXRlc3Q=")
 
     def test_stdio_rejects_non_finite_json_numbers_without_queueing_tasks(self):
         incoming = "\n".join([

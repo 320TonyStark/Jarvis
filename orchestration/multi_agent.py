@@ -106,6 +106,9 @@ class MultiAgentCoordinator:
         task = _safe_id(task_id, "task_id")
         owned = normalize_scopes(scopes)
         branch = f"agents/{agent}/{task}"
+        if not isinstance(base_ref, str) or not base_ref.strip() or len(base_ref) > 255:
+            raise CoordinationError("base_ref must be a non-empty Git ref or commit")
+        base_sha = _run_git(self.root, "rev-parse", "--verify", base_ref + "^{commit}")
         worktree = (self.root / ".jarvis" / "worktrees" / f"{agent}-{task}").resolve()
         if self.root not in worktree.parents:
             raise CoordinationError("Worktree path escaped repository")
@@ -123,13 +126,28 @@ class MultiAgentCoordinator:
                 raise CoordinationError("task_id has already been assigned; use a new task ID")
             if worktree.exists():
                 raise CoordinationError("Worktree directory already exists; inspect it before reuse")
-            _run_git(self.root, "worktree", "add", "-b", branch, str(worktree), base_sha)
-            db.execute(
-                "INSERT INTO assignments(agent_id,task_id,branch,worktree,base_ref,scopes_json,status) "
-                "VALUES(?,?,?,?,?,?, 'active')",
-                (agent, task, branch, str(worktree), base_sha, json.dumps(owned)),
-            )
-            db.commit()
+            worktree.parent.mkdir(parents=True, exist_ok=True)
+            created = False
+            try:
+                _run_git(self.root, "worktree", "add", "-b", branch, str(worktree), base_sha)
+                created = True
+                db.execute(
+                    "INSERT INTO assignments(agent_id,task_id,branch,worktree,base_ref,scopes_json,status) "
+                    "VALUES(?,?,?,?,?,?, 'active')",
+                    (agent, task, branch, str(worktree), base_sha, json.dumps(owned)),
+                )
+                db.commit()
+            except Exception:
+                if created:
+                    subprocess.run(
+                        ["git", "-C", str(self.root), "worktree", "remove", "--force", str(worktree)],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60,
+                    )
+                    subprocess.run(
+                        ["git", "-C", str(self.root), "branch", "-D", branch],
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60,
+                    )
+                raise
         return {"agent_id": agent, "task_id": task, "branch": branch,
                 "worktree": str(worktree), "base_sha": base_sha, "owned_paths": owned}
 

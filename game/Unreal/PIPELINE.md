@@ -9,7 +9,9 @@ This directory is the production 3D path. The browser Game Studio remains a fast
 - **FBX** — interchange format for the starter asset pipeline.
 - **Python** — deterministic orchestration and validation glue.
 
-No paid API, cloud build service, or auto-billing is introduced. Install Blender and UE 5.9 locally using their official installers. Set `BLENDER_EXECUTABLE` and `UE_ROOT` (or `UNREAL_EDITOR_CMD`) when executables are not on PATH.
+The host-platform resolver explicitly supports Windows (`Win64`), Linux (`Linux`), and macOS (`Mac`). It selects the matching Unreal Build Tool wrapper and editor command binary from `UE_ROOT`; unsupported hosts are reported instead of silently falling back to a different target.
+
+No paid API, cloud build service, or auto-billing is introduced. Install Blender and UE 5.9 locally using their official installers. Set `BLENDER_EXECUTABLE` and `UE_ROOT` (or `UNREAL_EDITOR_CMD`) when executables are not on PATH. The same repository and commands are used on all three supported desktop operating systems.
 
 ## One-command readiness check
 

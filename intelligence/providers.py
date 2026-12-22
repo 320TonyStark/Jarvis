@@ -93,7 +93,7 @@ class AnthropicProvider:
                 block.get("text", "") for block in blocks
                 if isinstance(block, dict) and block.get("type") == "text"
             ] if isinstance(blocks, list) else []
-            output = "\\n".join(value for value in text_blocks if isinstance(value, str)).strip()
+            output = "\n".join(value for value in text_blocks if isinstance(value, str)).strip()
         except (UnicodeDecodeError, json.JSONDecodeError, TypeError, AttributeError) as exc:
             raise ProviderError("Claude API returned an invalid response") from exc
         if not output:

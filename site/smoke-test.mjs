@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import {
   buildArena, buildMaze, buildPlatformer, createRandom,
-  generateGameBlueprint, hashSeed, toWorldPoint
+  generateGameBlueprint, hashSeed, toWorldPoint, isTextInputTarget
 } from "./game-studio.mjs";
 
 const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");
@@ -30,6 +30,11 @@ assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary
 assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v5"),"PWA cache was invalidated for the new home screen");
 assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");
 assert.ok(forge.includes("pointerdown"),"mobile controls use pointer input");
+assert.equal(isTextInputTarget({tagName:"TEXTAREA"}),true,"keyboard controls do not consume prompt text entry");
+assert.equal(isTextInputTarget({tagName:"INPUT"}),true,"keyboard controls do not consume input text entry");
+assert.equal(isTextInputTarget({tagName:"DIV",isContentEditable:true}),true,"keyboard controls respect editable content");
+assert.equal(isTextInputTarget({tagName:"BUTTON"}),false,"game controls still work when buttons are focused");
+assert.ok(forge.includes("if(isTextInputTarget(e.target))return;"),"global game controls ignore text-entry focus");
 assert.ok(forge.includes("buildMaze"),"procedural explorer generator exists");
 assert.ok(forge.includes("buildPlatformer"),"procedural platformer generator exists");
 assert.ok(forge.includes("buildArena"),"procedural arena generator exists");

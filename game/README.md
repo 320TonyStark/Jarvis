@@ -1,16 +1,39 @@
 # Game Project Integration
 
-Jarvis now has two deliberately separate game paths:
+Jarvis has two deliberately separate game paths:
 
-- **Browser Game Studio:** the mobile-first procedural game creator at [the site root](../site/index.html), with its engine in [game-studio.mjs](../site/game-studio.mjs). It currently forges immediately playable 2D Explorer, Platformer, and Arena worlds from a prompt and a fresh seed. This is the fast, phone-friendly creation surface—not the production 3D engine.
-- **Production game:** the Unreal Engine 5.9 C++ starter project in [Unreal](Unreal/README.md). This is the target for the eventual integrated 3D game, but Unreal Editor compilation, packaged builds, real playtesting, and performance testing remain pending.
+- **Browser Game Studio:** the mobile-first procedural 2D prototype surface. It is useful for fast mechanic experiments, but it is not the production 3D engine.
+- **Production game:** the Unreal Engine 5.9 C++ project in [Unreal](Unreal/README.md). This is the authoritative production runtime target.
 
-The browser Game Studio is a procedural prototype using a fixed set of reusable game systems. Prompt interpretation is currently rule-based; it does not yet synthesize arbitrary new game code or export UE5 projects. Each playthrough does create a new deterministic world layout, and the browser engine has no paid APIs or remote inference dependency.
+## UE5 + Blender are now connected in the production workflow
 
-The `contenders/` directory contains independent studio prototypes and research artifacts. They are not automatically production-ready.
+Jarvis now includes an executable local pipeline for generating Blender assets, importing them into Unreal, and compiling the UE editor target:
 
-See:
-- [Browser Game Studio design and verification](../site/GAME_STUDIO.md)
-- [UE5 project instructions](Unreal/README.md)
-- [Engine decision and acceptance gates](../ENGINE_DECISION.md)
-- [Factory production plan](../GAME_FACTORY_PLAN.md)
+- [UE5 + Blender pipeline guide](Unreal/PIPELINE.md)
+- `scripts/game_pipeline.py` — readiness, Blender generation, Unreal import, and C++ build driver.
+- `scripts/blender/generate_city_assets.py` — deterministic modular low-rise, mid-rise, and corner-building asset generator.
+- `game/Unreal/Scripts/import_blender_assets.py` — Unreal Editor Python FBX importer.
+
+The asset pipeline is real integration code, not an assertion that this environment has the user's local Blender or Unreal installation. Install Blender and UE 5.9 locally, then run:
+
+```bash
+python scripts/game_pipeline.py doctor
+python scripts/game_pipeline.py generate-assets
+python scripts/game_pipeline.py import-assets
+python scripts/game_pipeline.py build
+```
+
+The Unreal Python Editor Script Plugin must be enabled before importing. The driver fails with a useful error when a required tool is missing; it never downloads software, changes the pinned engine version, or pretends a build passed.
+
+## Production verification gates
+
+The following remain separate, required gates:
+
+1. Blender must actually create the editable `.blend`, FBX, and manifest.
+2. Unreal must import and save the generated static meshes.
+3. The UE 5.9 editor target must compile.
+4. The project must launch and pass its player, camera, collision, and interaction checklist.
+5. A packaged build and human playtest must be recorded.
+6. Performance must be profiled on declared reference hardware. No 60 FPS claim is valid without measured minimum FPS and 1% lows.
+
+The `contenders/` directory remains a separate idea/prototype workspace; generated browser artifacts are not automatically production-ready UE assets.

@@ -28,7 +28,7 @@ class WorkerTests(unittest.TestCase):
 
     def test_default_context_files_stay_within_worker_size_budgets(self):
         self.assertNotIn("README.md", DEFAULT_PROJECT_CONTEXT_FILES)
-        loaded = load_project_context(DEFAULT_PROJECT_CONTEXT_FILES, project_root=Path(__file__).resolve().parents[1])
+        loaded = load_project_context(list(DEFAULT_PROJECT_CONTEXT_FILES), project_root=Path(__file__).resolve().parents[1])
         self.assertEqual(
             [item["path"] for item in loaded],
             list(DEFAULT_PROJECT_CONTEXT_FILES),

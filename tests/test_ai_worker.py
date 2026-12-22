@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 from unittest.mock import patch
 
-from orchestration.ai_worker import (DEFAULT_PROJECT_CONTEXT_FILES, OllamaBackend, load_project_context, make_task_input, process_one, parse_artifact_package)
+from orchestration.ai_worker import (ARTIFACT_PACKAGE_SCHEMA, DEFAULT_PROJECT_CONTEXT_FILES, OllamaBackend, load_project_context, make_task_input, process_one, parse_artifact_package)
 from orchestration.local_queue import LocalTaskQueue, QueueError
 
 
@@ -206,7 +206,17 @@ class WorkerTests(unittest.TestCase):
         body = json.loads(request.data.decode("utf-8"))
         self.assertEqual(body["model"], "test-model")
         self.assertFalse(body["stream"])
-        self.assertEqual(body["format"], "json")
+        self.assertEqual(body["format"], ARTIFACT_PACKAGE_SCHEMA)
+        self.assertEqual(body["format"]["type"], "object")
+        self.assertEqual(body["format"]["required"], ["summary", "files"])
+        self.assertFalse(body["format"]["additionalProperties"])
+        file_schema = body["format"]["properties"]["files"]
+        self.assertEqual(file_schema["minItems"], 1)
+        self.assertEqual(file_schema["maxItems"], 12)
+        self.assertEqual(
+            file_schema["items"]["required"], ["path", "content"]
+        )
+        self.assertFalse(file_schema["items"]["additionalProperties"])
         self.assertEqual(body["keep_alive"], "30m")
 
     def test_ollama_backend_rejects_oversized_responses(self):

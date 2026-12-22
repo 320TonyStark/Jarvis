@@ -27,9 +27,11 @@ Each exported collection becomes one FBX. A scene-level fallback collection is u
 1. Open `game/Unreal/EpicGame.uproject` in Unreal Engine 5.9.
 2. Import the FBX files from `Content/JarvisGenerated/Incoming` using the Content Browser.
 3. Review scale, forward/up orientation, collision, material assignments, skeleton compatibility, and LODs before use.
-4. Move approved assets into the generated game's content folder and reference them from the generated level/Blueprints.
+4. Copy the export folder into `game/Unreal/Saved/Jarvis/BlenderExport` in the project.
+5. In Unreal Editor, enable the **Python Editor Script Plugin**, then run `Content/Python/import_jarvis_assets.py`.
+6. The importer writes `Saved/Jarvis/ImportedAssets.json` with the resulting Unreal object paths. Review the imported assets before using them in generated levels.
 
-The exporter deliberately does not auto-import or execute generated scripts in Unreal. Import remains an explicit editor operation so creators can inspect assets and settings.
+The exporter does not auto-import into Unreal. Import is a separate, explicit Unreal Editor Python operation; the importer validates the manifest, confines source paths to the export folder, and records the resulting Unreal object paths. Review assets and import settings before using them.
 
 ## Asset conventions
 

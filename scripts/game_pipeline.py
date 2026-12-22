@@ -57,33 +57,66 @@ def build_tool() -> str | None:
     root = os.environ.get("UE_ROOT")
     if not root:
         return None
-    relative = ("Engine/Build/BatchFiles/Build.bat" if platform.system() == "Windows"
-                else "Engine/Build/BatchFiles/Linux/Build.sh")
+    build_scripts = {
+        "Windows": "Engine/Build/BatchFiles/Build.bat",
+        "Linux": "Engine/Build/BatchFiles/Linux/Build.sh",
+        "Darwin": "Engine/Build/BatchFiles/Mac/Build.sh",
+    }
+    relative = build_scripts.get(platform.system())
+    if not relative:
+        return None
     path = Path(root) / relative
     return str(path) if path.is_file() else None
 
 
-def run(command: list[str], env: dict[str, str] | None = None) -> None:
+def run(command: list[str], env: dict[str, str] | None = None) -> str:
+    """Run a tool, stream its captured output, and return the complete log text."""
     print("+", subprocess.list2cmdline(command), flush=True)
-    subprocess.run(command, cwd=ROOT, env=env, check=True)
+    completed = subprocess.run(
+        command,
+        cwd=ROOT,
+        env=env,
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    output = completed.stdout or ""
+    if output:
+        print(output, end="" if output.endswith("\\n") else "\\n", flush=True)
+    return output
 
 
 def doctor(args: argparse.Namespace) -> int:
     blender = find_blender(args.blender)
     editor = find_editor(args.unreal_editor)
     builder = build_tool()
+    descriptor = json.loads(PROJECT.read_text(encoding="utf-8")) if PROJECT.is_file() else {}
+    enabled_plugins = {
+        plugin.get("Name") for plugin in descriptor.get("Plugins", [])
+        if plugin.get("Enabled")
+    }
+    python_plugins_enabled = {
+        "PythonScriptPlugin", "EditorScriptingUtilities"
+    }.issubset(enabled_plugins)
     report = {
         "project": str(PROJECT),
         "project_exists": PROJECT.is_file(),
-        "engine_association": "5.9" if PROJECT.is_file() and '"EngineAssociation": "5.9"' in PROJECT.read_text(encoding="utf-8") else "unknown",
+        "engine_association": descriptor.get("EngineAssociation", "unknown"),
         "blender": blender,
         "unreal_editor_cmd": editor,
         "unreal_build_tool": builder,
         "fbx_export_exists": FBX_PATH.is_file(),
         "asset_manifest_exists": MANIFEST_PATH.is_file(),
         "import_script_exists": IMPORT_SCRIPT.is_file(),
+        "unreal_python_plugins_enabled": python_plugins_enabled,
         "ready_for_asset_generation": bool(blender),
-        "ready_for_unreal_import": bool(editor and FBX_PATH.is_file() and MANIFEST_PATH.is_file()),
+        "ready_for_unreal_import": bool(
+            editor and python_plugins_enabled and FBX_PATH.is_file()
+            and MANIFEST_PATH.is_file() and IMPORT_SCRIPT.is_file()
+        ),
         "ready_for_ue_build": bool(builder and PROJECT.is_file()),
         "limitations": [
             "A detected executable is not proof of a successful build.",
@@ -100,8 +133,10 @@ def generate_assets(args: argparse.Namespace) -> int:
     if not blender:
         raise RuntimeError("Blender not found. Install Blender and set BLENDER_EXECUTABLE or add blender to PATH.")
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
-    run([blender, "--background", "--python", str(BLENDER_SCRIPT), "--",
-         "--output-dir", str(EXPORT_DIR)])
+    output = run([blender, "--background", "--python", str(BLENDER_SCRIPT), "--",
+                  "--output-dir", str(EXPORT_DIR)])
+    if "JARVIS_BLENDER_EXPORT_OK " not in output:
+        raise RuntimeError("Blender exited without its JARVIS_BLENDER_EXPORT_OK completion marker.")
     if not FBX_PATH.is_file() or not MANIFEST_PATH.is_file():
         raise RuntimeError("Blender did not produce both the expected FBX and asset manifest.")
     print("PASS: Blender generated", FBX_PATH)

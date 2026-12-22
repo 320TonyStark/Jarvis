@@ -4,6 +4,8 @@
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Engine/GameInstance.h"
+#include "JarvisMissionSubsystem.h"
 
 APrototypeInteractableActor::APrototypeInteractableActor()
 {
@@ -35,16 +37,29 @@ void APrototypeInteractableActor::Interact()
         return;
     }
 
+    if (ObjectiveIndex != INDEX_NONE)
+    {
+        UJarvisMissionSubsystem* Mission = GetWorld() && GetWorld()->GetGameInstance()
+            ? GetWorld()->GetGameInstance()->GetSubsystem<UJarvisMissionSubsystem>()
+            : nullptr;
+        if (!Mission || !Mission->CompleteObjective(ObjectiveIndex))
+        {
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(-1, 2.5f, FColor::Yellow,
+                    TEXT("Complete the previous objective first."));
+            }
+            return;
+        }
+    }
+
     bActivated = true;
     SetActorHiddenInGame(true);
     SetActorEnableCollision(false);
 
     if (GEngine)
     {
-        GEngine->AddOnScreenDebugMessage(
-            -1,
-            4.0f,
-            FColor::Green,
-            *InteractionDescription);
+        GEngine->AddOnScreenDebugMessage(-1, 4.0f, FColor::Green,
+            *FString::Printf(TEXT("Objective complete: %s"), *InteractionDescription));
     }
 }

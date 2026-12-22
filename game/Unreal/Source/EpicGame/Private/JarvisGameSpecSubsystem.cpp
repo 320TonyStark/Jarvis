@@ -72,7 +72,8 @@ bool UJarvisGameSpecSubsystem::LoadGameSpec(const FString& FileName)
     FString Prompt;
 
     if (!Parsed->TryGetNumberField(TEXT("schemaVersion"), SchemaVersion) ||
-        (SchemaVersion < MinSupportedSchemaVersion || SchemaVersion > MaxSupportedSchemaVersion) ||
+        (SchemaVersion < MinSupportedSchemaVersion || SchemaVersion > MaxSupportedSchemaVersion ||
+            (SchemaVersion != 1.0 && SchemaVersion != 2.0)) ||
         !Parsed->TryGetObjectField(TEXT("source"), Source) ||
         !Source || !Source->IsValid() ||
         !(*Source)->TryGetStringField(TEXT("prompt"), Prompt) || Prompt.TrimStartAndEnd().IsEmpty() ||

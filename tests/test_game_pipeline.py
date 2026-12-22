@@ -63,7 +63,7 @@ class GamePipelineTests(unittest.TestCase):
                         with patch.object(game_pipeline, "find_editor", return_value="UnrealEditor-Cmd"):
                             with patch.object(game_pipeline, "run", return_value="LogInit: Engine exit requested"):
                                 with self.assertRaisesRegex(RuntimeError, "JARVIS_UNREAL_IMPORT_OK"):
-                                    game_pipeline.import_assets(SimpleNamespace(destination="/Game/Generated/City"))
+                                    game_pipeline.import_assets(SimpleNamespace(destination="/Game/Generated/City", unreal_editor=None))
 
 if __name__ == "__main__":
     unittest.main()

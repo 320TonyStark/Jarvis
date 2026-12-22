@@ -27,6 +27,17 @@ test("keeps different requested mechanics distinct", () => {
   assert.notDeepEqual(farming.design.systems, mystery.design.systems);
 });
 
+test("recognizes inflected verbs and capitalized prompt words", () => {
+  const spec = createGameSpec("DRIVING through a CITY, building neighborhoods, harvesting crops, investigating clues, and sneaking past guards.");
+  const byId = new Map(spec.design.systems.map(system => [system.id, system.verbs]));
+  assert.ok(byId.get("move")?.includes("driving"));
+  assert.ok(byId.get("build")?.includes("building"));
+  assert.ok(byId.get("build")?.includes("harvesting"));
+  assert.ok(byId.get("investigate")?.includes("investigating"));
+  assert.ok(byId.get("survive")?.includes("sneaking"));
+  assert.ok(spec.design.world.environment.some(item => item.id === "urban"));
+});
+
 test("reports capabilities not registered by the runtime instead of hiding them", () => {
   const spec = createGameSpec("Sneak through a guarded building, investigate the archive, and escape.", {
     capabilityRegistry: { move: true }

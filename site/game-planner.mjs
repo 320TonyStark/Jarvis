@@ -283,7 +283,7 @@ export function createBuildPlan(spec, registry = createCapabilityRegistry()) {
   for (const id of [...closure].sort()) {
     const cap = registry[id];
     const taskId = `capability.${id}`;
-    const dependencies = cap.dependencies.map(dep => `capability.${dep}`).filter(dep => closure.has(dep));
+    const dependencies = cap.dependencies.filter(dep => closure.has(dep)).map(dep => `capability.${dep}`);
     if (id.startsWith("asset.")) dependencies.push("assets.blender.prepare");
     if (!id.startsWith("test.")) dependencies.push("unreal.project.prepare");
     add(taskId, cap.name, "capability", spec.requirements.filter(r => r.capabilityIds.includes(id)).map(r => r.id), dependencies);

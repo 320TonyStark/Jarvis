@@ -70,8 +70,10 @@ SAFE_PATH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 STUDIO_IDS = {"direction", "engineering", "worldbuilding", "art", "gameplay",
               "ai", "audio", "economy", "qa", "performance"}
 # Default read-only context grounds model tasks without per-submission configuration.
+# Keep default context focused and within the worker's strict per-file/total
+# byte budgets. README.md is intentionally omitted because it is a broad,
+# frequently growing index; the engine and factory plans carry the useful detail.
 DEFAULT_PROJECT_CONTEXT_FILES = (
-    "README.md",
     "ENGINE_DECISION.md",
     "GAME_FACTORY_PLAN.md",
     "orchestration/agent_workforce.py",

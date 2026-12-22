@@ -1,4 +1,5 @@
 import { interpretGamePrompt, buildPromptObjective } from "./game-intent.mjs";
+import { createGameSpec } from "./game-spec.mjs";
 const TAU = Math.PI * 2;
 const THEMES = {
   forest:{name:"Lumenwood",sky:"#071b1b",floor:"#12372f",wall:"#1c5848",glow:"#78f0b2",accent:"#d4ff9b",hazard:"#ff8d72"},

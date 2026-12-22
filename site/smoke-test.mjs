@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import {
+import { interpretGamePrompt, buildPromptObjective } from "./game-intent.mjs";
+import {
   buildArena, buildMaze, buildPlatformer, createRandom,
   generateGameBlueprint, hashSeed, toWorldPoint, isTextInputTarget
 } from "./game-studio.mjs";
@@ -14,6 +16,7 @@ const manifest=JSON.parse(readFileSync(new URL("./manifest.webmanifest",import.m
 
 assert.ok(html.includes("Dream it."),"Game Studio is the browser home screen");
 assert.ok(html.includes('id="game-prompt"'),"game prompt input exists");
+assert.ok(html.includes('id="prompt-understanding"'),"the studio shows its prompt interpretation before generation");
 assert.ok(html.includes('id="forge-button"'),"Forge action exists");
 assert.ok(html.includes('id="game-canvas"'),"playable canvas exists");
 assert.ok(html.includes('data-game-mode="platformer"'),"platformer selector exists");
@@ -34,8 +37,9 @@ assert.ok(assistant.includes('href="./index.html"'),"the secondary assistant lin
 assert.ok(assistant.includes('id="send"'),"the assistant message composer remains available");
 assert.equal(manifest.display,"standalone","PWA remains installable");
 assert.ok(sw.includes("game-studio.mjs"),"service worker pre-caches the game runtime");
+assert.ok(sw.includes("game-intent.mjs"),"service worker pre-caches the prompt interpreter");
 assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary assistant");
-assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v5"),"PWA cache was invalidated for the new home screen");
+assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v6"),"PWA cache was invalidated for the new prompt-aware game runtime");
 assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");
 assert.ok(forge.includes("pointerdown"),"mobile controls use pointer input");
 assert.equal(isTextInputTarget({tagName:"TEXTAREA"}),true,"keyboard controls do not consume prompt text entry");
@@ -61,12 +65,28 @@ assert.equal(a.seed,same.seed,"same prompt and serial produce a deterministic se
 assert.equal(a.title,same.title,"same seed produces the same title");
 assert.deepEqual(a.world,same.world,"same seed produces the same playable layout");
 assert.notEqual(a.id,different.id,"new forge serial produces a fresh world seed");
-assert.equal(a.themeKey,"cyber","theme follows prompt intent");
+assert.equal(a.themeKey,"ocean","specific underwater setting wins over a generic neon style");
 assert.equal(a.mode,"platformer","parkour prompts choose platformer mode");
 assert.equal(generateGameBlueprint("a forest maze",1,"auto").themeKey,"forest");
 assert.equal(generateGameBlueprint("an ice arena survival game",1,"auto").mode,"arena");
 assert.equal(generateGameBlueprint("a dungeon adventure",1,"auto").mode,"explorer");
 assert.equal(generateGameBlueprint("anything",1,"arena").mode,"arena");
+
+const stealthIntent=interpretGamePrompt("A stealth mystery inside a haunted mansion", "auto");
+assert.equal(stealthIntent.themeKey,"haunt","haunted settings receive their own art direction");
+assert.equal(stealthIntent.mode,"explorer","stealth missions use the exploration runtime");
+assert.equal(stealthIntent.style,"stealth","stealth intent is not discarded");
+assert.equal(stealthIntent.setting,"Haunted Mansion","the named setting is retained");
+assert.ok(buildPromptObjective(stealthIntent,6).includes("hollow spirits"),"mission objective names the prompt-matched threat");
+const cosmicIntent=interpretGamePrompt("Explore a derelict space station", "auto");
+assert.equal(cosmicIntent.themeKey,"cosmic","space settings are distinct from generic cyberpunk");
+assert.equal(cosmicIntent.setting,"Derelict Space Station","specific space setting is retained");
+const medievalIntent=interpretGamePrompt("A dragon adventure in a medieval castle", "auto");
+assert.equal(medievalIntent.themeKey,"royal","castle and medieval prompts use the fantasy setting");
+const racingIntent=interpretGamePrompt("Make a car racing game in a neon city", "auto");
+assert.ok(racingIntent.unsupported.length>0,"unsupported gameplay is explicitly identified");
+assert.ok(racingIntent.preview.includes("Not implemented yet"),"unsupported systems are disclosed before forging");
+assert.equal(interpretGamePrompt("A parkour adventure", "arena").mode,"arena","a manual mode choice overrides automatic intent");
 
 const maze=buildMaze(createRandom(12345),31,21);
 function mazeReachable(map,start){
@@ -91,6 +111,10 @@ function circleHitsRect(x,y,r,o){
   return Math.hypot(x-px,y-py)<r;
 }
 assert.equal(arena.relics.length,9,"arena has nine objectives");
+for(let i=0;i<arena.obstacles.length;i++)for(let j=i+1;j<arena.obstacles.length;j++){
+  const a=arena.obstacles[i],b=arena.obstacles[j];
+  assert.ok(!(a.x<b.x+b.w+26&&a.x+a.w+26>b.x&&a.y<b.y+b.h+26&&a.y+a.h+26>b.y),"arena props do not overlap or crowd each other");
+}
 for(const point of [arena.center,arena.exit,...arena.relics,...arena.enemies]){
   assert.ok(!arena.obstacles.some(o=>circleHitsRect(point.x,point.y,18,o)),"arena spawn/objective/exit avoids solid obstacles");
 }
@@ -138,6 +162,22 @@ for(let seed=1;seed<=40;seed++){
   }
 }
 assert.equal(hashSeed("jarvis"),hashSeed("jarvis"),"seed hashing is stable");
+for(const description of [
+  "A stealth mystery in a haunted mansion",
+  "A platformer across floating sky islands",
+  "An underwater puzzle temple",
+  "A survival arena in a volcanic island",
+  "Explore a derelict space station",
+  "A medieval castle adventure"
+]){
+  const first=generateGameBlueprint(description,3,"auto");
+  const second=generateGameBlueprint(description,3,"auto");
+  assert.equal(first.seed,second.seed,"prompt interpretation and seed remain deterministic");
+  assert.ok(first.title.length>3,"every generated concept receives a readable title");
+  assert.ok(first.objective.includes(first.intent.collectibleName),"mission objective reflects the selected setting");
+  assert.ok(first.intent.preview.length>10,"the prompt interpretation is inspectable");
+  assert.ok(["forest","cyber","ocean","desert","ice","ember","cosmic","haunt","royal"].includes(first.themeKey),"theme is a supported art direction");
+}
 
 async function simulateServiceWorker(){
   const handlers={},stored=new Map(),cacheNames=new Set(["jarvis-old-cache"]);

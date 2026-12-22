@@ -5,6 +5,8 @@ import threading
 import unittest
 import io
 import json
+import shutil
+import subprocess
 from unittest.mock import Mock, patch
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -263,6 +265,23 @@ class DesktopAppTests(unittest.TestCase):
         self.assertIn("renderJarvisMarkdown", source)
         app = (Path(__file__).resolve().parents[1] / "desktop" / "app.js").read_text()
         self.assertIn("window.renderJarvisMarkdown(content)", app)
+    def test_markdown_renderer_formats_content_and_escapes_html(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is unavailable")
+        renderer = Path(__file__).resolve().parents[1] / "desktop" / "markdown.js"
+        script = (
+            "global.window = {}; require(" + json.dumps(str(renderer)) + "); "
+            "process.stdout.write(window.renderJarvisMarkdown("
+            + json.dumps("# Heading\\n\\n- First\\n- Second\\n\\n**bold** and <script>alert(1)</script>")
+            + "));"
+        )
+        result = subprocess.run([node, "-e", script], check=True, capture_output=True, text=True)
+        self.assertIn("<h1>Heading</h1>", result.stdout)
+        self.assertIn("<ul><li>First</li><li>Second</li></ul>", result.stdout)
+        self.assertIn("<strong>bold</strong>", result.stdout)
+        self.assertIn("&lt;script&gt;", result.stdout)
+        self.assertNotIn("<script>", result.stdout)
     def test_chat_rejects_invalid_message_roles(self):
         request = Request(
             self.base + "/v1/chat",

@@ -96,7 +96,7 @@ export function createDetailedGameSpec(prompt, options = {}) {
   if (/\b(?:music|sound|audio|ambience|soundtrack)\b/i.test(text)) use("audio.feedback");
 
   const regions = [];
-  const regionPattern = /\b(?:(?:in|inside|through|across|around|within)\s+)?(?:(?:the|a|an)\s+)?(city|town|village|forest|jungle|mountains?|desert|island|cave|dungeon|space station|spaceship|farm|school|hospital|office|castle|suburb)\b/gi;
+  const regionPattern = /\b(city|town|village|forest|jungle|mountains?|desert|island|cave|dungeon|space station|spaceship|farm|school|hospital|office|castle|suburb)\b/gi;
   for (const match of text.matchAll(regionPattern)) {
     const name = match[1].toLowerCase();
     if (!regions.some(r => r.name === name)) regions.push({ id: `region-${regions.length + 1}`, name, role: "prompt-derived", sourceText: match[0] });

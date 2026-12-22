@@ -13,6 +13,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sqlite3
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -125,7 +127,7 @@ class JarvisMCPServer:
             try:
                 result = self._call_tool(name, arguments)
                 return self._response(request_id, result)
-            except (QueueError, CoordinationError, ValueError, TypeError, OSError) as exc:
+            except (QueueError, CoordinationError, ValueError, TypeError, OSError, sqlite3.Error, subprocess.SubprocessError) as exc:
                 return self._response(request_id, {
                     "content": [{"type": "text", "text": str(exc)}],
                     "isError": True,

@@ -35,7 +35,7 @@ The generated geometry is starter art for pipeline validation. It is not represe
 
 ## Import into Unreal
 
-Enable Unreal's **Python Editor Script Plugin** in the project, restart the editor if requested, then run:
+The project descriptor enables Unreal's **Python Script Plugin** and **Editor Scripting Utilities**. On first open, accept any plugin activation/restart prompt, then run:
 
 ```bash
 python scripts/game_pipeline.py import-assets

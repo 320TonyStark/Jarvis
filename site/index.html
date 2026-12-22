@@ -122,19 +122,21 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
       <button class="example" data-example="A secret forest temple full of puzzles and hidden relics">Forest temple</button>
     </div>
     <div class="saved-world-row"><select id="saved-worlds" aria-label="Saved worlds"><option value="">No saved worlds yet</option></select><button class="secondary" id="load-world-button" type="button">Load</button></div>
-    <div class="panel-title">02 / Game design</div>
-    <p class="prompt-understanding" id="prompt-understanding" aria-live="polite">Jarvis will interpret your brief and plan the game automatically.</p>
-    <details class="spec-inspector">
-      <summary>Inspect generated game specification</summary>
-      <pre id="game-spec-output" aria-live="polite">Your structured game design will appear here after generation.</pre>
-    </details>
+    <div class="panel-title">02 / Choose the gameplay</div>
+    <div class="mode-row">
+      <button class="mode-chip selected" data-game-mode="auto">Auto</button>
+      <button class="mode-chip" data-game-mode="explorer">Explorer</button>
+      <button class="mode-chip" data-game-mode="platformer">Platformer</button>
+      <button class="mode-chip" data-game-mode="arena">Arena</button>
+    </div>
+    <p class="prompt-understanding" id="prompt-understanding" aria-live="polite">Jarvis will interpret your game idea here.</p>
     <button class="primary" id="forge-button">✧ FORGE MY GAME</button>
     <p class="fineprint">Every forge creates a new seed, layout, collectible placement, and challenge. The preview shows what the current prototype can represent. Unsupported systems are flagged instead of silently presented as finished mechanics.</p>
   </section>
 </main>
 <section class="features" aria-label="Game studio capabilities">
   <div class="feature"><b>Fresh worlds</b><span>Procedural maps and layouts on every generation.</span></div>
-  <div class="feature"><b>Prompt-driven design</b><span>Jarvis derives the world, camera, systems, objectives, and progression from your brief.</span></div>
+  <div class="feature"><b>Three game styles</b><span>Explore, platform, or survive an arena.</span></div>
   <div class="feature"><b>Play immediately</b><span>Real movement, collision, objectives, enemies, and win states.</span></div>
 </section>
 <footer class="footer"><span>JARVIS GAME STUDIO · LOCAL-FIRST PLAYABLE PROTOTYPE</span><span>Built to expand into a full game-generation factory.</span></footer>

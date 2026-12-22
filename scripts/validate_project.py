@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate the GAME FACTORY 500 repository foundation without external dependencies."""
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +40,8 @@ def main():
     config = json.loads((ROOT / "orchestration/config.json").read_text(encoding="utf-8"))
     assert config["worker_pool"]["initial_concurrency"] >= 1
     assert config["worker_pool"]["initial_concurrency"] <= config["worker_pool"]["maximum"]
-    print("PASS: repository foundation, 500 identities, 10 studios, and orchestration config are valid.")
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "validate_unreal_project.py")], cwd=ROOT, check=True)
+    print("PASS: repository foundation, 500 identities, 10 studios, orchestration config, and UE5 project structure are valid.")
 
 
 if __name__ == "__main__":

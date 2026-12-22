@@ -10,7 +10,7 @@ The browser Game Forge is a phone-friendly playable prototyping surface. It turn
 - **Platformer:** side-view course, jump physics, reachable platforms, collectibles, patrolling sentinels, lives, and a final beacon.
 - **Arena:** open generated map, spaced obstacles, collectibles, roaming seekers, exit portal, dash movement, collision, and three lives.
 - **Prompt interpretation:** a deterministic local interpreter identifies supported settings, a closest gameplay style, and an objective. The current environment library has nine directions: forest, cyber city, ocean, desert, ice, volcanic, space, haunted, and fantasy kingdom.
-- **Stealth prototype:** top-down stealth prompts use patrol behavior and line-of-sight detection. This is a small stealth mechanic, not a complete stealth simulation with sound, hiding, alert phases, or complex guard routines.
+- **Evasion and stealth:** evasion prompts select the arena runtime and a dodge-focused objective; top-down stealth prompts use patrol behavior and line-of-sight detection. Stealth remains a small mechanic, not a complete simulation with sound, hiding, alert phases, or complex guard routines.
 - **Themed presentation:** environments use different palettes, tile treatments, collectible symbols, and character/enemy silhouettes.
 - **Device-local continuity:** worlds can be saved in browser storage and recreated from deterministic share links.
 

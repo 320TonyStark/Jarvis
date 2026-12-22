@@ -27,7 +27,24 @@ const ENVIRONMENT_HINTS = [
   ["space", /\b(?:space|planet|moon|orbital|spaceship|station|galaxy)\b/gi],
   ["underground", /\b(?:underground|sewer|mine|dungeon|cavern|subway)\b/gi]
 ];
-const LIMITS = Object.freeze({ promptLength: 2000, maxTerms: 32, maxRequirements: 48 });
+const ENTITY_HINTS = [
+  ["vehicle", "vehicle", /\b(?:cars?|vehicles?|trucks?|bikes?|motorcycles?)\b/gi],
+  ["road", "environment", /\b(?:roads?|streets?|highways?|tracks?)\b/gi],
+  ["building", "structure", /\b(?:buildings?|houses?|offices?|skyscrapers?|shops?)\b/gi],
+  ["citizen", "character", /\b(?:citizens?|pedestrians?|villagers?|npcs?)\b/gi],
+  ["crop", "resource", /\b(?:crops?|wheat|corn|vegetables?)\b/gi],
+  ["field", "environment", /\b(?:fields?|farms?|pastures?)\b/gi],
+  ["animal", "creature", /\b(?:cows?|sheep|chickens?|horses?|animals?)\b/gi],
+  ["clue", "evidence", /\b(?:clues?|evidence|documents?|footprints?)\b/gi],
+  ["room", "location", /\b(?:rooms?|corridors?|halls?|interiors?)\b/gi],
+  ["opponent", "character", /\b(?:opponents?|rivals?|racers?|guards?|enemies?)\b/gi],
+  ["checkpoint", "objective", /\b(?:checkpoints?|finish lines?)\b/gi],
+  ["guardian", "character", /\b(?:guardians?|monsters?|creatures?|bosses?)\b/gi],
+  ["relic", "item", /\b(?:relics?|artifacts?|treasures?|memories?)\b/gi],
+  ["door", "interactive", /\b(?:doors?|switches?|consoles?|terminals?)\b/gi],
+  ["tree", "environment", /\b(?:trees?|groves?)\b/gi]
+];
+const LIMITS = Object.freeze({ promptLength: 2000, maxTerms: 32, maxRequirements: 48, maxEntities: 24 });
 function cleanText(value) {
   return String(value ?? "").normalize("NFKC").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, LIMITS.promptLength);
 }
@@ -63,6 +80,13 @@ function inferSystems(text) {
 function inferEnvironment(text) {
   return ENVIRONMENT_HINTS.map(([id, expression]) => ({ id, evidence: uniqueMatches(text, expression) })).filter(item => item.evidence.length);
 }
+function inferEntities(text) {
+  return ENTITY_HINTS.map(([id, kind, expression]) => ({
+    id,
+    kind,
+    evidence: uniqueMatches(text, expression)
+  })).filter(entity => entity.evidence.length).slice(0, LIMITS.maxEntities);
+}
 function inferCamera(text) {
   const perspective = PERSPECTIVES.find(([, expression]) => expression.test(text))?.[0] ?? "unspecified";
   const motion = /\b(?:follow|tracking|orbit|free look|mouse look|camera follows)\b/i.test(text) ? "requested" : "unspecified";
@@ -84,7 +108,7 @@ export function createGameSpec(description, options = {}) {
       world: { description: extractWorld(prompt), environment: inferEnvironment(prompt) },
       camera: inferCamera(prompt),
       systems,
-      entities: [],
+      entities: inferEntities(prompt),
       interactions: systems.filter(system => ["interact", "combat", "build", "manage"].includes(system.id)).map(system => system.id),
       rules: { requirements: extractRequirements(prompt) },
       objectives: goal ? [{ description: goal, source: "explicit-prompt" }] : [],
@@ -108,6 +132,7 @@ export function validateGameSpec(spec) {
     if (!Number.isSafeInteger(spec.seed) || spec.seed < 0) errors.push("Seed must be a non-negative safe integer.");
     if (typeof spec.source?.prompt !== "string" || !spec.source.prompt.trim()) errors.push("Source prompt is missing.");
     if (!Array.isArray(spec.design?.systems)) errors.push("Design systems must be an array.");
+    if (!Array.isArray(spec.design?.entities)) errors.push("Design entities must be an array.");
     if (!Array.isArray(spec.design?.rules?.requirements)) errors.push("Requirements must be an array.");
     if (!Array.isArray(spec.validation?.unsupportedCapabilities)) errors.push("Unsupported capability report must be an array.");
     if (spec.validation?.status === "invalid") errors.push(...(Array.isArray(spec.validation.errors) ? spec.validation.errors : ["Specification is marked invalid."]));

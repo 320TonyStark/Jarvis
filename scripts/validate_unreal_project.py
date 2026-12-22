@@ -85,7 +85,7 @@ def validate():
     spec_source = (PROJECT / "Source/EpicGame/Private/JarvisGameSpecSubsystem.cpp").read_text(encoding="utf-8")
     for required_api in ("LoadGameSpec", "HasRequestedSystem", "GetRequestedSystems"):
         assert required_api in spec_header and required_api in spec_source
-    for safety_check in ("MaxGameSpecBytes", "GetCleanFilename", "SupportedSchemaVersion"):
+    for safety_check in ("MaxGameSpecBytes", "GetCleanFilename", "SupportedSchemaVersion", 'TryGetArrayField(TEXT("entities")', "EntityKind"):
         assert safety_check in spec_source
     assert "Saved" in spec_source and "Jarvis" in spec_source
     return True

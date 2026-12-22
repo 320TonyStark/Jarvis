@@ -73,6 +73,11 @@ assert.equal(a.themeKey,"ocean","specific underwater setting wins over a generic
 assert.equal(a.mode,"platformer","parkour prompts choose platformer mode");
 assert.equal(generateGameBlueprint("a forest maze",1,"auto").themeKey,"forest");
 assert.equal(generateGameBlueprint("an ice arena survival game",1,"auto").mode,"arena");
+const evasionIntent=interpretGamePrompt("A neon arena where I dodge roaming security drones","auto");
+assert.equal(evasionIntent.style,"evasion","dodge prompts select the evasion gameplay style");
+assert.equal(evasionIntent.mode,"arena","evasion prompts select the arena runtime");
+assert.ok(buildPromptObjective(evasionIntent,9).startsWith("Dodge the roaming"),"evasion objective describes the supported gameplay loop");
+
 assert.equal(generateGameBlueprint("a dungeon adventure",1,"auto").mode,"explorer");
 assert.equal(generateGameBlueprint("anything",1,"arena").mode,"arena");
 

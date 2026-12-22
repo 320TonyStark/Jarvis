@@ -11,6 +11,7 @@ GitHub. Keep this process and its database on a trusted local machine.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import math
 import os
@@ -202,6 +203,12 @@ class JarvisMCPServer:
                 "description": "Read generated city asset_manifest.json, limited to 1 MB.",
                 "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             },
+
+            {
+                "name": "get_city_preview",
+                "description": "Return the latest Blender city preview render as an MCP image.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
             {
                 "name": "cancel_task",
                 "description": "Cancel a queued or leased task and revoke its active worker lease. Completed, failed, or already-cancelled tasks cannot be cancelled.",
@@ -282,6 +289,20 @@ class JarvisMCPServer:
                     for item in sorted(export_dir.iterdir()) if item.is_file()
                 ]
             return {"content": [{"type": "text", "text": _json_text(report)}]}
+
+
+        if name == "get_city_preview":
+            if arguments:
+                raise ValueError("get_city_preview takes no arguments")
+            base = (self.project_root / "game" / "Unreal" / "Artifacts" /
+                    "BlenderExports").resolve()
+            preview = (base / "Jarvis_Modular_City_Preview.png").resolve()
+            if base not in preview.parents or not preview.is_file():
+                raise ValueError("City preview not found; run generate_city_assets first")
+            if preview.stat().st_size > 10_000_000:
+                raise ValueError("City preview exceeds the 10 MB image limit")
+            encoded = base64.b64encode(preview.read_bytes()).decode("ascii")
+            return {"content": [{"type": "image", "data": encoded, "mimeType": "image/png"}]}
 
         if name == "read_city_manifest":
             if arguments:

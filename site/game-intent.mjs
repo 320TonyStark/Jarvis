@@ -49,7 +49,11 @@ const UNSUPPORTED_RULES = [
   { label: "sports rules and teams", terms: ["soccer", "football", "basketball", "baseball", "tennis match"] },
   { label: "building and crafting systems", terms: ["city builder", "base building", "crafting", "farming", "build a village"] },
   { label: "branching dialogue and RPG progression", terms: ["rpg", "role playing", "branching dialogue", "dialogue choices", "conversation system"] },
-  { label: "ranged weapon combat", terms: ["shooter", "shooting", "gunplay", "first person shooter"] }
+  { label: "ranged weapon combat", terms: ["shooter", "shooting", "gunplay", "first person shooter"] },
+  { label: "boss fights and player combat", terms: ["boss", "boss fight", "boss battle", "combat", "fight enemies", "battle", "attack enemies"] },
+  { label: "multiplayer and networked play", terms: ["multiplayer", "co op", "cooperative", "coop", "pvp", "player versus player"] },
+  { label: "large open-world streaming", terms: ["open world", "open-world", "sandbox world", "massive world"] },
+  { label: "flight and mounted traversal", terms: ["dragon riding", "ride a dragon", "flying mounts", "flight mechanics", "fly a spaceship", "spaceship pilot"] }
 ];
 
 function normalize(value) {
@@ -161,7 +165,9 @@ export function buildPromptObjective(intent, itemCount) {
   if (intent.style === "puzzle") return "Prototype approximation: collect all " + items + " and reach the " + intent.exitName + ". Multi-step puzzle logic is not implemented yet.";
   if (intent.style === "mystery") return "Prototype approximation: collect all " + items + " and reach the " + intent.exitName + ". Investigation and case-solving logic are not implemented yet.";
   if (intent.style === "rescue") return "Prototype approximation: collect all " + items + " and reach the " + intent.exitName + ". NPC rescue and escort interactions are not implemented yet.";
-  if (intent.style === "survival") return "Outlast the " + intent.enemyName + ", gather all " + items + ", and activate the " + intent.exitName + ".";
+  if (intent.style === "survival" && intent.mode !== "arena") return "Prototype approximation: avoid the " + intent.enemyName + ", collect all " + items + ", and reach the " + intent.exitName + ". Survival-arena behavior is not implemented in this mode.";
+  if (intent.style === "survival") return "Survive the roaming " + intent.enemyName + ", gather all " + items + ", and activate the " + intent.exitName + ". Timed waves are not implemented.";
+  if (intent.style === "parkour" && intent.mode !== "platformer") return "Prototype approximation: collect all " + items + " and reach the " + intent.exitName + ". Precision platforming is not implemented in this mode.";
   if (intent.style === "parkour") return "Leap across the course, collect all " + items + ", and reach the " + intent.exitName + ".";
   return "Explore " + intent.setting + ", collect all " + items + ", and reach the " + intent.exitName + ".";
 }

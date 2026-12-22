@@ -14,9 +14,11 @@ import argparse
 import json
 import math
 import sys
+from pathlib import Path
 from typing import Any
 
 from orchestration.local_queue import LocalTaskQueue, QueueError
+from orchestration.multi_agent import MultiAgentCoordinator, CoordinationError
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {"name": "jarvis-task-queue", "version": "1.0.0"}
@@ -52,6 +54,12 @@ class JarvisMCPServer:
     def __init__(self, queue: LocalTaskQueue):
         self.queue = queue
         self.initialized = False
+        self._coordinator: MultiAgentCoordinator | None = None
+
+    def _get_coordinator(self) -> MultiAgentCoordinator:
+        if self._coordinator is None:
+            self._coordinator = MultiAgentCoordinator(Path(__file__).resolve().parents[1])
+        return self._coordinator
 
     @staticmethod
     def _response(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
@@ -116,7 +124,7 @@ class JarvisMCPServer:
             try:
                 result = self._call_tool(name, arguments)
                 return self._response(request_id, result)
-            except (QueueError, ValueError, TypeError) as exc:
+            except (QueueError, CoordinationError, ValueError, TypeError, OSError) as exc:
                 return self._response(request_id, {
                     "content": [{"type": "text", "text": str(exc)}],
                     "isError": True,
@@ -165,6 +173,44 @@ class JarvisMCPServer:
                     "required": ["task_id"],
                     "additionalProperties": False,
                 },
+            },
+            {
+                "name": "create_agent_workspace",
+                "description": (
+                    "Create a dedicated Git branch and worktree for one AI agent, "
+                    "reserving exclusive repository-relative path scopes. Refuses overlaps."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "agent_id": {"type": "string", "minLength": 1, "maxLength": 40},
+                        "task_id": {"type": "string", "minLength": 1, "maxLength": 40},
+                        "owned_paths": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 30},
+                        "base_ref": {"type": "string", "default": "HEAD"}
+                    },
+                    "required": ["agent_id", "task_id", "owned_paths"],
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "validate_agent_workspace",
+                "description": "Check every changed and untracked file in an agent worktree against its reserved path scopes.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"task_id": {"type": "string", "minLength": 1, "maxLength": 40}},
+                    "required": ["task_id"],
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "release_agent_workspace",
+                "description": "Release an agent's active file-scope reservation after review/integration. Does not delete its worktree or merge its branch.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"task_id": {"type": "string", "minLength": 1, "maxLength": 40}},
+                    "required": ["task_id"],
+                    "additionalProperties": False
+                }
             },
             {
                 "name": "cancel_task",
@@ -222,6 +268,30 @@ class JarvisMCPServer:
             if task is None:
                 raise ValueError("Task not found")
             return {"content": [{"type": "text", "text": _json_text(task)}]}
+
+        if name == "create_agent_workspace":
+            allowed = {"agent_id", "task_id", "owned_paths", "base_ref"}
+            if set(arguments) - allowed or not {"agent_id", "task_id", "owned_paths"} <= set(arguments):
+                raise ValueError("create_agent_workspace requires agent_id, task_id, owned_paths, and optional base_ref")
+            if not isinstance(arguments["owned_paths"], list) or any(not isinstance(p, str) for p in arguments["owned_paths"]):
+                raise ValueError("owned_paths must be a list of strings")
+            result = self._get_coordinator().create(
+                arguments["agent_id"], arguments["task_id"], arguments["owned_paths"],
+                arguments.get("base_ref", "HEAD")
+            )
+            return {"content": [{"type": "text", "text": _json_text(result)}]}
+
+        if name == "validate_agent_workspace":
+            if set(arguments) != {"task_id"} or not isinstance(arguments.get("task_id"), str):
+                raise ValueError("validate_agent_workspace requires only task_id")
+            result = self._get_coordinator().validate(arguments["task_id"])
+            return {"content": [{"type": "text", "text": _json_text(result)}]}
+
+        if name == "release_agent_workspace":
+            if set(arguments) != {"task_id"} or not isinstance(arguments.get("task_id"), str):
+                raise ValueError("release_agent_workspace requires only task_id")
+            self._get_coordinator().release(arguments["task_id"])
+            return {"content": [{"type": "text", "text": _json_text({"task_id": arguments["task_id"], "status": "released"})}]}
 
         if name == "cancel_task":
             if set(arguments) != {"task_id", "reason"}:

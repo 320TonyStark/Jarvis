@@ -39,7 +39,7 @@ jobs:
           test -s site/icon.svg
           node -e "JSON.parse(require('fs').readFileSync('site/manifest.webmanifest','utf8'))"
           node site/smoke-test.mjs
-          node --test site/game-spec-test.mjs
+          node --test site/game-spec-test.mjs site/game-planner-test.mjs
   build:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04

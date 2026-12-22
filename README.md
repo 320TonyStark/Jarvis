@@ -18,6 +18,23 @@ Build an ambitious, polished, playable game through disciplined collaboration. E
 
 See [STATUS.txt](STATUS.txt) for Jarvis's current activity in simple English, and [LIVE_STATUS.md](LIVE_STATUS.md) for how status updates work and what they do (and do not) prove.
 
+## Production toolchain: Unreal Engine 5.9 + Blender
+
+Unreal Engine 5.9 is the production runtime; Blender is the 3D asset authoring tool. The browser Game Studio remains a separate fast 2D prototyping surface.
+
+The connected local pipeline is documented in [game/Unreal/PIPELINE.md](game/Unreal/PIPELINE.md). From the repository root:
+
+```bash
+python scripts/game_pipeline.py doctor
+python scripts/game_pipeline.py generate-assets
+python scripts/game_pipeline.py import-assets
+python scripts/game_pipeline.py build
+```
+
+It generates an editable Blender modular-city asset pack, exports FBX, imports static meshes into UE, and compiles the editor target. Blender and UE 5.9 must be installed locally; set `BLENDER_EXECUTABLE` and `UE_ROOT` (or `UNREAL_EDITOR_CMD`) when needed. Enable Unreal's Python Editor Script Plugin for the import step. No paid service or cloud build is introduced.
+
+Code and structural tests do not prove a local export, import, compile, packaged build, gameplay test, or 60 FPS result. Those must be run and recorded on the target development machine.
+
 ## Studios
 
 | Studio | Responsibility |

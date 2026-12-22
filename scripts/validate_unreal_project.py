@@ -32,6 +32,8 @@ def validate():
     descriptor = json.loads((PROJECT / "EpicGame.uproject").read_text(encoding="utf-8"))
     assert descriptor["EngineAssociation"] == "5.9"
     assert any(module["Name"] == "EpicGame" for module in descriptor["Modules"])
+    enabled_plugins = {plugin["Name"] for plugin in descriptor.get("Plugins", []) if plugin.get("Enabled")}
+    assert {"PythonScriptPlugin", "EditorScriptingUtilities"}.issubset(enabled_plugins)
 
     engine_config = (PROJECT / "Config/DefaultEngine.ini").read_text(encoding="utf-8")
     assert "GameDefaultMap=/Engine/Maps/Entry" in engine_config

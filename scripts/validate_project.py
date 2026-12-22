@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate the GAME FACTORY 500 repository foundation without external dependencies."""
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,8 +12,12 @@ REQUIRED_FILES = [
     "orchestration/README.md", "shared-memory/README.md",
     "testing/quality-gates.md", "benchmarks/performance-budget.md",
     "game/README.md", "game/Unreal/EpicGame.uproject",
-    "game/Unreal/README.md", "scripts/validate_unreal_project.py",
+    "game/Unreal/README.md", "game/Unreal/PIPELINE.md",
+    "game/Unreal/Scripts/import_blender_assets.py",
+    "scripts/validate_unreal_project.py", "scripts/game_pipeline.py",
+    "scripts/blender/generate_city_assets.py", "tests/test_game_pipeline.py",
 ]
+
 
 def main():
     missing = [p for p in REQUIRED_FILES if not (ROOT / p).is_file()]
@@ -34,7 +40,9 @@ def main():
     config = json.loads((ROOT / "orchestration/config.json").read_text(encoding="utf-8"))
     assert config["worker_pool"]["initial_concurrency"] >= 1
     assert config["worker_pool"]["initial_concurrency"] <= config["worker_pool"]["maximum"]
-    print("PASS: repository foundation, 500 identities, 10 studios, and orchestration config are valid.")
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "validate_unreal_project.py")], cwd=ROOT, check=True)
+    print("PASS: repository foundation, 500 identities, 10 studios, orchestration config, and UE5 project structure are valid.")
+
 
 if __name__ == "__main__":
     main()

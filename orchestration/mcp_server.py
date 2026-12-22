@@ -204,6 +204,53 @@ class JarvisMCPServer:
                 }
             },
             {
+                "name": "read_agent_workspace_file",
+                "description": "Read one UTF-8 text file inside the agent's reserved paths and isolated worktree.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "task_id": {"type": "string", "minLength": 1, "maxLength": 40},
+                        "path": {"type": "string", "minLength": 1, "maxLength": 240}
+                    },
+                    "required": ["task_id", "path"],
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "write_agent_workspace_files",
+                "description": "Write up to 12 bounded UTF-8 text files only inside the agent's exclusive reserved paths. Changes remain uncommitted and are never merged.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "task_id": {"type": "string", "minLength": 1, "maxLength": 40},
+                        "files": {
+                            "type": "array", "minItems": 1, "maxItems": 12,
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "path": {"type": "string", "minLength": 1, "maxLength": 240},
+                                    "content": {"type": "string", "minLength": 1, "maxLength": 40000}
+                                },
+                                "required": ["path", "content"],
+                                "additionalProperties": False
+                            }
+                        }
+                    },
+                    "required": ["task_id", "files"],
+                    "additionalProperties": False
+                }
+            },
+            {
+                "name": "get_agent_workspace_diff",
+                "description": "Get the bounded Git diff and file-scope validation report for an agent's uncommitted work.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"task_id": {"type": "string", "minLength": 1, "maxLength": 40}},
+                    "required": ["task_id"],
+                    "additionalProperties": False
+                }
+            },
+            {
                 "name": "release_agent_workspace",
                 "description": "Release an agent's active file-scope reservation after review/integration. Does not delete its worktree or merge its branch.",
                 "inputSchema": {
@@ -286,6 +333,24 @@ class JarvisMCPServer:
             if set(arguments) != {"task_id"} or not isinstance(arguments.get("task_id"), str):
                 raise ValueError("validate_agent_workspace requires only task_id")
             result = self._get_coordinator().validate(arguments["task_id"])
+            return {"content": [{"type": "text", "text": _json_text(result)}]}
+
+        if name == "read_agent_workspace_file":
+            if set(arguments) != {"task_id", "path"}:
+                raise ValueError("read_agent_workspace_file requires task_id and path")
+            result = self._get_coordinator().read_file(arguments["task_id"], arguments["path"])
+            return {"content": [{"type": "text", "text": _json_text(result)}]}
+
+        if name == "write_agent_workspace_files":
+            if set(arguments) != {"task_id", "files"} or not isinstance(arguments.get("files"), list):
+                raise ValueError("write_agent_workspace_files requires task_id and a files list")
+            result = self._get_coordinator().write_files(arguments["task_id"], arguments["files"])
+            return {"content": [{"type": "text", "text": _json_text(result)}]}
+
+        if name == "get_agent_workspace_diff":
+            if set(arguments) != {"task_id"}:
+                raise ValueError("get_agent_workspace_diff requires only task_id")
+            result = self._get_coordinator().diff(arguments["task_id"])
             return {"content": [{"type": "text", "text": _json_text(result)}]}
 
         if name == "release_agent_workspace":

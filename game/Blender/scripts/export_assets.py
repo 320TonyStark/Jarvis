@@ -76,6 +76,8 @@ def export_collection(bpy, collection, output_dir, scale, bake_animation, filena
     return {
         "name": collection.name,
         "file": filename,
+        "hasArmature": any(obj.type == "ARMATURE" for obj in objects),
+        "animationBaked": bake_animation and any(obj.type == "ARMATURE" for obj in objects),
         "objects": [object_metadata(obj) for obj in objects],
     }
 

@@ -23,6 +23,11 @@ APrototypeInteractableActor::APrototypeInteractableActor()
     }
 }
 
+void APrototypeInteractableActor::SetInteractionDescription(const FString& Description)
+{
+    InteractionDescription = Description.IsEmpty() ? TEXT("Objective complete: interaction activated.") : Description;
+}
+
 void APrototypeInteractableActor::Interact()
 {
     if (bActivated)
@@ -40,6 +45,6 @@ void APrototypeInteractableActor::Interact()
             -1,
             4.0f,
             FColor::Green,
-            TEXT("Objective complete: test console activated."));
+            *InteractionDescription);
     }
 }

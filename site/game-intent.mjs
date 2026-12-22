@@ -129,6 +129,9 @@ export function interpretGamePrompt(description, requestedMode = "auto") {
   const setting = inferSetting(text, themeKey);
   const theme = THEMES[themeKey];
   const unsupported = UNSUPPORTED_RULES.filter(rule => rule.terms.some(term => contains(text, term))).map(rule => rule.label);
+  if (detectedStyle === "stealth" && mode === "platformer") unsupported.push("stealth detection in the platformer runtime");
+  if (detectedStyle === "parkour" && mode !== "platformer") unsupported.push("precision platforming mechanics in the selected mode");
+  if (detectedStyle === "survival" && mode !== "arena") unsupported.push("survival-arena enemy behavior in the selected mode");
   const styleLabel = STYLE_RULES.find(rule => rule.key === detectedStyle)?.label || "Adventure";
   const preview = unsupported.length
     ? "Best-fit prototype: " + styleLabel + " " + MODE_LABELS[mode] + " in " + setting + ". Not implemented yet: " + unsupported.join(", ") + "."

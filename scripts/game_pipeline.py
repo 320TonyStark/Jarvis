@@ -29,6 +29,10 @@ EXPORT_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "BlenderExports"
 FBX_PATH = EXPORT_DIR / "Jarvis_Modular_City.fbx"
 MANIFEST_PATH = EXPORT_DIR / "asset_manifest.json"
 PREVIEW_PATH = EXPORT_DIR / "Jarvis_Modular_City_Preview.png"
+EDITOR_SCRIPTS = ROOT / "game" / "Unreal" / "Scripts"
+INSPECTION_SCRIPT = EDITOR_SCRIPTS / "inspect_editor.py"
+INSPECTION_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "UnrealEditor"
+INSPECTION_PATH = INSPECTION_DIR / "editor_inspection.json"
 
 
 def find_blender(explicit: str | None = None) -> str | None:
@@ -183,6 +187,25 @@ def import_assets(args: argparse.Namespace) -> int:
     return 0
 
 
+def inspect_editor(args: argparse.Namespace) -> int:
+    """Run a bounded headless Unreal inspection and persist its actor inventory."""
+    editor = find_editor(args.unreal_editor)
+    if not editor:
+        raise RuntimeError("UnrealEditor-Cmd not found. Set UNREAL_EDITOR_CMD or UE_ROOT.")
+    if not INSPECTION_SCRIPT.is_file():
+        raise RuntimeError("Unreal Editor inspection script is missing.")
+    INSPECTION_DIR.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["JARVIS_EDITOR_INSPECTION_PATH"] = str(INSPECTION_PATH)
+    output = run([editor, str(PROJECT), "-unattended", "-nop4", "-nosplash",
+                  "-NullRHI", "-ExecutePythonScript=" + str(INSPECTION_SCRIPT), "-log"], env=env)
+    if "JARVIS_EDITOR_INSPECTION_OK " not in output or not INSPECTION_PATH.is_file():
+        raise RuntimeError("Unreal did not produce a verified editor inspection report.")
+    report = json.loads(INSPECTION_PATH.read_text(encoding="utf-8"))
+    print("PASS: inspected", report.get("actor_count", 0), "actors in", report.get("level"))
+    return 0
+
+
 def build(args: argparse.Namespace) -> int:
     tool = build_tool()
     if not tool:
@@ -209,6 +232,7 @@ def parser() -> argparse.ArgumentParser:
     imp = sub.add_parser("import-assets", help="Import the generated FBX into the UE project")
     imp.add_argument("--destination", default="/Game/Generated/City")
     sub.add_parser("build", help="Compile the UE editor target using UE_ROOT")
+    sub.add_parser("inspect-editor", help="Inspect the loaded Unreal level and save an actor inventory")
     return p
 
 
@@ -216,7 +240,7 @@ def main() -> int:
     args = parser().parse_args()
     try:
         return {"doctor": doctor, "generate-assets": generate_assets,
-                "import-assets": import_assets, "build": build}[args.command](args)
+                "import-assets": import_assets, "build": build, "inspect-editor": inspect_editor}[args.command](args)
     except (OSError, subprocess.CalledProcessError, RuntimeError) as exc:
         print("ERROR:", exc, file=sys.stderr)
         return 1

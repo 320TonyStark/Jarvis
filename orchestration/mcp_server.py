@@ -103,9 +103,11 @@ class JarvisMCPServer:
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": SERVER_INFO,
                 "instructions": (
-                    "Jarvis queue bridge only. Tasks are queued for a separately "
-                    "running worker; submitting does not execute them. You can inspect "
-                    "and cancel queued or leased tasks."
+                    "Jarvis local queue and isolated multi-agent workspace bridge. "
+                    "Queue submissions require a separately running worker. Agent workspaces "
+                    "use isolated Git branches and bounded file operations limited to reserved "
+                    "paths. This server exposes no shell, does not execute generated code, "
+                    "and never pushes or merges branches. Review and validate changes before integration."
                 ),
             })
         if method == "tools/list":

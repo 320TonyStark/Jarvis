@@ -6,8 +6,8 @@ var _exit_position: Vector3
 
 func enter(player: Node3D) -> void:
 	_player = player
-	_exit_position = global_position + Vector3(0, 1.1, 4.8)
-	_player.global_position = global_position + Vector3(0, 1.1, 3.0)
+	_exit_position = global_position + Vector3(0, 1.1, -1.5)
+	_player.global_position = global_position + Vector3(0, 1.1, 2.0)
 	_build_room()
 	_show_message("%s — find the work desk and press E." % room_title)
 
@@ -23,7 +23,7 @@ func _build_room() -> void:
 	_solid_box("Desk", Vector3(0,0.9,-2.8), Vector3(3.2,0.15,1.2), Color("#704b32"))
 	var workstation := Area3D.new()
 	workstation.name = "WorkStation"
-	workstation.position = Vector3(0,1.0,-1.6)
+	workstation.position = Vector3(0,1.0,-1.2)
 	var work_shape_node := CollisionShape3D.new()
 	var work_shape := BoxShape3D.new()
 	work_shape.size = Vector3(2.5,2.0,2.2)

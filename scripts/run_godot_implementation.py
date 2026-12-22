@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from orchestration.ai_worker import OllamaBackend, parse_artifact_package
+from orchestration.ai_worker import OllamaBackend, generate_artifact_package
 from orchestration.godot_sandbox import validate_godot_project
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,8 +161,9 @@ def implement(
         os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:1.5b"),
         timeout=int(os.environ.get("OLLAMA_TIMEOUT", "900")),
     )
-    raw = model.generate(build_prompt(objective, sources))
-    package = parse_artifact_package(raw, required_paths=list(sources))
+    package = generate_artifact_package(
+        model, build_prompt(objective, sources), required_paths=list(sources)
+    )
     if {item["path"] for item in package["files"]} != set(sources):
         raise ValueError("Model returned files outside the exact approved implementation scope")
 

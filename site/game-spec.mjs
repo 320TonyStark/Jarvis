@@ -4,13 +4,13 @@
  * The runtime can consume supported parts and report the rest explicitly.
  */
 const ACTIONS = [
-  ["move", /\b(?:move|walk|run|travel|drive|steer|fly|swim|climb|jump|dash|sprint)\b/g],
-  ["interact", /\b(?:interact|talk|inspect|use|activate|open|operate|repair)\b/g],
-  ["build", /\b(?:build|construct|place|craft|design|farm|plant|harvest)\b/g],
-  ["combat", /\b(?:fight|attack|defend|shoot|throw|block|dodge|battle)\b/g],
-  ["investigate", /\b(?:investigate|search|examine|track|discover|solve|decode)\b/g],
-  ["navigate", /\b(?:explore|navigate|map|find|reach|escape|rescue|deliver)\b/g],
-  ["manage", /\b(?:manage|trade|buy|sell|hire|schedule|upgrade|budget)\b/g],
+  ["move", /\b(?:move|walk|run|travel|drive|steer|fly|swim|climb|jump|dash|sprint)\b/gi],
+  ["interact", /\b(?:interact|talk|inspect|use|activate|open|operate|repair)\b/gi],
+  ["build", /\b(?:build|construct|place|craft|design|farm|plant|harvest)\b/gi],
+  ["combat", /\b(?:fight|attack|defend|shoot|throw|block|dodge|battle)\b/gi],
+  ["investigate", /\b(?:investigate|search|examine|track|discover|solve|decode)\b/gi],
+  ["navigate", /\b(?:explore|navigate|map|find|reach|escape|rescue|deliver)\b/gi],
+  ["manage", /\b(?:manage|trade|buy|sell|hire|schedule|upgrade|budget)\b/gi],
   ["survive", /\b(?:survive|protect|endure|evade|hide|sneak|infiltrate)\b/g]
 ];
 const PERSPECTIVES = [
@@ -21,10 +21,10 @@ const PERSPECTIVES = [
   ["isometric", /\b(?:isometric|three quarter view|3d isometric)\b/]
 ];
 const ENVIRONMENT_HINTS = [
-  ["urban", /\b(?:city|town|street|suburb|skyscraper|village|neighborhood)\b/g],
-  ["natural", /\b(?:forest|jungle|mountain|island|ocean|river|desert|cave|wilderness)\b/g],
-  ["interior", /\b(?:house|building|office|school|hospital|station|castle|room|interior)\b/g],
-  ["space", /\b(?:space|planet|moon|orbital|spaceship|station|galaxy)\b/g],
+  ["urban", /\b(?:city|town|street|suburb|skyscraper|village|neighborhood)\b/gi],
+  ["natural", /\b(?:forest|jungle|mountain|island|ocean|river|desert|cave|wilderness)\b/gi],
+  ["interior", /\b(?:house|building|office|school|hospital|station|castle|room|interior)\b/gi],
+  ["space", /\b(?:space|planet|moon|orbital|spaceship|station|galaxy)\b/gi],
   ["underground", /\b(?:underground|sewer|mine|dungeon|cavern|subway)\b/g]
 ];
 const LIMITS = Object.freeze({ promptLength: 2000, maxTerms: 32, maxRequirements: 48 });

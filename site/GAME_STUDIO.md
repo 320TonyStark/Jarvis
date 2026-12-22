@@ -18,7 +18,7 @@ The browser Game Forge is a phone-friendly playable prototyping surface. It turn
 
 Prompt interpretation is rule-based and runs locally. It does not call an LLM, create arbitrary game code, generate custom 3D assets, or invent a new physics/gameplay system for each prompt. It selects the closest available runtime and adapts the setting names, art direction, collectibles, enemies, title, and objective.
 
-The preview under the prompt box shows the chosen prototype format before generation. Requests for systems the runtime does not implement—such as vehicle racing, sports, crafting/building, branching RPG dialogue, ranged combat, wave-based progression, NPC escort/rescue, or complex switch-and-riddle puzzles—are flagged as approximations instead of being silently presented as complete features. A manual mode selection can also override the automatic mode; combinations without matching mechanics are flagged.
+The preview under the prompt box shows the chosen prototype format before generation. Requests for systems the runtime does not implement—such as vehicle racing, sports, crafting/building, branching RPG dialogue, boss combat, multiplayer, flight/mounts, large streamed open worlds, wave-based progression, NPC escort/rescue, or complex switch-and-riddle puzzles—are flagged as approximations instead of being silently presented as complete features. A manual mode selection can also override the automatic mode; combinations without matching mechanics are flagged.
 
 All three playable templates still share a simple collection-and-exit structure. The current version does not yet provide the full freedom implied by arbitrary prompts. Its purpose is to be a reliable foundation that can gain new mechanics and game types one tested system at a time.
 

@@ -53,7 +53,7 @@ game/Unreal/Saved/Jarvis/GameSpec.json
 When the project starts, `AEpicGameMode` asks `UJarvisGameSpecSubsystem` to load and validate the file. The loader accepts the legacy v1 GameSpec or the v2 export envelope, still rejects unsafe filenames, malformed JSON, unsupported versions, empty prompts, malformed systems/entities, and files larger than 2 MiB.
 
 If a valid spec is present, `AJarvisGeneratedWorldActor` constructs a collision-enabled greybox directly from the spec:
-- Creates one spatial region per prompt-derived region (bounded to 16), with deterministic placement, floor, perimeter walls, and landmarks.
+- Creates one 120 m × 120 m spatial region per prompt-derived region (bounded to 16), with deterministic placement, floor, perimeter walls, and landmarks.
 - Creates visual entity markers from requested entity records (bounded to 128).
 - Spawns E-key interactable objective actors from objective descriptions (bounded to 64).
 - Uses engine-provided cube geometry and instanced meshes, so no downloaded or paid assets are required.

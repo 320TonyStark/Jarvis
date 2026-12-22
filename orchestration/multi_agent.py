@@ -276,6 +276,7 @@ class MultiAgentCoordinator:
 
     def diff(self, task_id: str) -> dict:
         row = self._assignment(task_id)
+        validation = self.validate(task_id)
         result = subprocess.run(
             ["git", "-C", row["worktree"], "diff", "--no-ext-diff",
              "--unified=3", row["base_ref"]],
@@ -285,10 +286,22 @@ class MultiAgentCoordinator:
         if result.returncode:
             raise CoordinationError(result.stderr.strip()[:1000] or "Git diff failed")
         patch = result.stdout
+        untracked = _run_git(Path(row["worktree"]), "ls-files", "--others", "--exclude-standard", "-z")
+        for relative in (path for path in untracked.split("\\0") if path):
+            if any(relative == scope or relative.startswith(scope.rstrip("/") + "/")
+                   for scope in json.loads(row["scopes_json"])):
+                extra = subprocess.run(
+                    ["git", "-C", row["worktree"], "diff", "--no-index",
+                     "--no-ext-diff", "--unified=3", "--", "/dev/null", relative],
+                    check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    text=True, timeout=60,
+                )
+                if extra.returncode not in (0, 1):
+                    raise CoordinationError(extra.stderr.strip()[:1000] or "Untracked file diff failed")
+                patch += extra.stdout
         if len(patch.encode("utf-8")) > 100_000:
             patch = patch[:100_000] + "\\n[diff truncated at 100 KB]"
-        return {"task_id": task_id, "patch": patch,
-                "validation": self.validate(task_id)}
+        return {"task_id": task_id, "patch": patch, "validation": validation}
 
     def release(self, task_id: str) -> None:
         task = _safe_id(task_id, "task_id")

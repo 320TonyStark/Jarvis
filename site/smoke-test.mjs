@@ -9,11 +9,25 @@ import {
 
 const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");
 const assistant=readFileSync(new URL("./assistant.html",import.meta.url),"utf8");
+const city=readFileSync(new URL("./city-life.html",import.meta.url),"utf8");
+const cityRuntime=readFileSync(new URL("./city-life.mjs",import.meta.url),"utf8");
 const sw=readFileSync(new URL("./sw.js",import.meta.url),"utf8");
 const forge=readFileSync(new URL("./game-studio.mjs",import.meta.url),"utf8");
 const manifest=JSON.parse(readFileSync(new URL("./manifest.webmanifest",import.meta.url),"utf8"));
 
 assert.ok(html.includes("Dream it."),"Game Studio is the browser home screen");
+assert.ok(html.includes('href="./city-life.html"'),"the living city is linked from Game Studio");
+assert.ok(city.includes("Welcome to Northstar."),"Northstar city landing page exists");
+assert.ok(city.includes('id="city"'),"Northstar has a playable canvas");
+assert.ok(city.includes('id="minimap"'),"Northstar has a live minimap");
+assert.ok(city.includes('id="cash"'),"Northstar has an economy HUD");
+assert.ok(cityRuntime.includes("function drawBuildings()"),"city renders a building district");
+assert.ok(cityRuntime.includes("function drawPeople()"),"city simulates pedestrians");
+assert.ok(cityRuntime.includes("function drawCar("),"city simulates road traffic and a drivable car");
+assert.ok(cityRuntime.includes("if(road(nx,ny)&&!blocked(nx,ny,16))"),"player vehicle is constrained to road surfaces");
+assert.ok(cityRuntime.includes("cash+=85"),"delivery gameplay rewards the player");
+assert.ok(cityRuntime.includes("function drawInterior()"),"buildings have enterable interiors");
+assert.ok(cityRuntime.includes("function togglePause()"),"city simulation can be paused");
 assert.ok(html.includes('id="game-prompt"'),"game prompt input exists");
 assert.ok(html.includes('id="prompt-understanding"'),"the studio shows its prompt interpretation before generation");
 assert.ok(html.includes('id="forge-button"'),"Forge action exists");
@@ -38,6 +52,8 @@ assert.equal(manifest.display,"standalone","PWA remains installable");
 assert.ok(sw.includes("game-studio.mjs"),"service worker pre-caches the game runtime");
 assert.ok(sw.includes("game-intent.mjs"),"service worker pre-caches the prompt interpreter");
 assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary assistant");
+assert.ok(sw.includes("city-life.html")&&sw.includes("city-life.mjs"),"service worker pre-caches Northstar city");
+assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v7"),"PWA cache is invalidated for Northstar city");
 assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v6"),"PWA cache was invalidated for the new prompt-aware game runtime");
 assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");
 assert.ok(forge.includes("function hasLineOfSight"),"stealth gameplay uses obstacle-aware line of sight");

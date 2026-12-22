@@ -42,7 +42,7 @@ test("is deterministic and rejects empty prompts", () => {
   assert.deepEqual(first, second);
   const empty = createGameSpec("   ");
   assert.equal(empty.validation.status, "invalid");
-  assert.equal(validateGameSpec(empty).valid, true);
+  assert.equal(validateGameSpec(empty).valid, false);
   assert.ok(empty.validation.errors.length > 0);
 });
 

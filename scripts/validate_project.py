@@ -12,7 +12,7 @@ REQUIRED_FILES = [
     "orchestration/README.md", "shared-memory/README.md",
     "testing/quality-gates.md", "benchmarks/performance-budget.md",
     "game/README.md", "game/GODOT_PIPELINE.md", "game/Godot/project.godot",
-    "game/Godot/scenes/main.tscn", "game/Godot/scripts/player_controller.gd",
+    "game/Godot/scenes/main.tscn", "game/Godot/scripts/player_controller.gd", "game/Godot/scripts/game_state.gd",\n    "game/Godot/scripts/pedestrian.gd", "game/Godot/scripts/traffic_car.gd",\n    "game/Godot/scripts/interior_room.gd", "game/Godot/scenes/interior_room.tscn",\n    "game/Godot/scenes/city_hud.tscn",
     "game/Godot/scripts/city_world.gd", "scripts/game_pipeline.py",
     "scripts/blender/generate_godot_assets.py", "tests/test_game_pipeline.py",
 ]

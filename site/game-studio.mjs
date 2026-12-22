@@ -23,6 +23,7 @@ export function createRandom(seed){
     return ((t^(t>>>14))>>>0)/4294967296;
   };
 }
+const pick=(rng,items)=>items[Math.floor(rng()*items.length)];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function toWorldPoint(mode,point,cellSize=32){
   return mode==="explorer"?{...point,x:point.x*cellSize+cellSize/2,y:point.y*cellSize+cellSize/2}:{...point};

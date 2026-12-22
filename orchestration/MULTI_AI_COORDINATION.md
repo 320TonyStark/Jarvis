@@ -60,21 +60,27 @@ Each worktree lives under `.jarvis/worktrees/<agent>-<task>`; its branch is
 Roles are defaults, not authority. Every contribution receives an independent
 review and automated checks before it is considered for integration.
 
-## Claude connection options
+## Claude provider and agent connection
 
-The current worker uses a local-only Ollama provider by design. Claude is not
-silently enabled and no paid API is called. A real Claude adapter requires an
-explicitly configured Anthropic credential or a locally authenticated Claude
-Code CLI session. The next integration should implement one adapter behind a
-provider interface, with:
-- opt-in configuration (disabled by default);
-- secrets read only from `ANTHROPIC_API_KEY` or the user's Claude CLI login;
-- per-task model, timeout, token, and spend limits;
-- no shell/repository permissions beyond the assigned worktree;
-- structured artifact output and the same content-policy checks;
-- provider-independent task records and review artifacts.
+An opt-in Anthropic Messages API adapter is now included in the worker's
+provider router. It is disabled by default: `auto` and `local` still use
+Ollama, and no hosted request is made unless the operator explicitly selects
+`--provider anthropic`. Configure `ANTHROPIC_API_KEY` in the worker process
+environment and pass an Anthropic model ID with `--model`. API usage can incur
+charges and is billed separately from a Claude chat subscription. Never place
+the key in task data, prompts, logs, or repository files.
 
-Do not claim Claude is connected until a real authenticated smoke test passes.
+This provider adapter gives Jarvis a Claude inference path for queued artifact
+tasks. It does not, by itself, launch Claude Code as a filesystem-editing agent
+or connect the Claude desktop/chat app to the MCP bridge. Returned artifacts
+remain subject to Jarvis validation and are not automatically applied to
+repository worktrees.
+
+For any future Claude Code CLI adapter, keep the same boundaries: opt-in
+configuration, credentials read only from the user's local authenticated
+environment, per-task model/timeout/token/spend limits, no access beyond the
+assigned worktree, structured artifact output, and provider-independent task
+records.
 
 ## Integration gate
 

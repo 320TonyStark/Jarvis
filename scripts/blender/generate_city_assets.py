@@ -6,6 +6,7 @@ Run:
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -121,6 +122,17 @@ def main():
         "blender_version": bpy.app.version_string,
         "assets": ["SM_City_Lowrise_A", "SM_City_Midrise_A", "SM_City_Corner_A"],
         "mesh_object_count": len(assets),
+        "objects": [
+            {
+                "name": obj.name,
+                "asset": obj.get("jarvis_asset", ""),
+                "role": obj.get("jarvis_role", ""),
+                "location_m": [round(float(v), 5) for v in obj.location],
+                "rotation_deg": [round(math.degrees(float(v)), 5) for v in obj.rotation_euler],
+                "scale": [round(float(v), 5) for v in obj.scale],
+            }
+            for obj in assets
+        ],
         "blend": blend_path.name,
         "fbx": fbx_path.name,
         "units": "meters",

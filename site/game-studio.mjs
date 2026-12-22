@@ -391,6 +391,48 @@ export function mountGameStudio(){
   }
   function background(theme,time){
     const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,theme.sky);g.addColorStop(1,"#080d18");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    const key=game?.blueprint?.themeKey||"cyber";
+    ctx.save();ctx.globalAlpha=.2;ctx.fillStyle=theme.wall;ctx.strokeStyle=theme.glow;ctx.lineWidth=2;
+    if(key==="forest"){
+      for(let i=0;i<8;i++){const x=i*145-24,h=110+(i%3)*42;ctx.fillRect(x+48,H-h*.6,13,h*.6);ctx.beginPath();ctx.arc(x+54,H-h*.6,h*.42,0,TAU);ctx.fill();}
+      ctx.globalAlpha=.08;ctx.fillStyle=theme.glow;for(let i=0;i<7;i++){ctx.beginPath();ctx.arc((i*163+40)%W,130+(i%3)*66,28+i%2*16,0,TAU);ctx.fill();}
+    }else if(key==="ocean"){
+      ctx.globalAlpha=.12;ctx.fillStyle=theme.glow;
+      for(let i=0;i<28;i++){const x=(i*83+time*5)%W,y=90+(i*71)%380;ctx.beginPath();ctx.arc(x,y,2+(i%4),0,TAU);ctx.fill();}
+      ctx.globalAlpha=.18;ctx.strokeStyle=theme.glow;
+      for(let i=0;i<7;i++){const x=i*158+24;ctx.beginPath();ctx.moveTo(x,H);ctx.bezierCurveTo(x-22,H-70,x+26,H-110,x+4,H-160);ctx.stroke();ctx.beginPath();ctx.moveTo(x+4,H-80);ctx.lineTo(x-22,H-112);ctx.moveTo(x+2,H-110);ctx.lineTo(x+28,H-146);ctx.stroke();}
+    }else if(key==="desert"){
+      ctx.globalAlpha=.18;ctx.fillStyle=theme.accent;ctx.beginPath();ctx.arc(760,142,55,0,TAU);ctx.fill();
+      ctx.globalAlpha=.22;ctx.fillStyle=theme.wall;
+      for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(0,370+i*58);ctx.quadraticCurveTo(220,270+i*62,460,370+i*58);ctx.quadraticCurveTo(720,470+i*42,960,340+i*58);ctx.lineTo(960,540);ctx.lineTo(0,540);ctx.fill();}
+    }else if(key==="ice"){
+      ctx.globalAlpha=.2;ctx.fillStyle=theme.wall;
+      for(let i=0;i<7;i++){const x=i*165-30,h=100+(i%3)*72;ctx.beginPath();ctx.moveTo(x,H);ctx.lineTo(x+62,H-h);ctx.lineTo(x+118,H);ctx.closePath();ctx.fill();}
+      ctx.globalAlpha=.26;ctx.strokeStyle=theme.accent;ctx.lineWidth=3;
+      for(let i=0;i<8;i++){const x=i*132+22;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+Math.sin(time+i)*12,65+(i%3)*28);ctx.stroke();}
+    }else if(key==="ember"){
+      ctx.globalAlpha=.22;ctx.fillStyle=theme.wall;
+      for(let i=0;i<5;i++){const x=i*230-80,h=120+(i%2)*95;ctx.beginPath();ctx.moveTo(x,H);ctx.lineTo(x+95,H-h);ctx.lineTo(x+190,H);ctx.closePath();ctx.fill();}
+      ctx.globalAlpha=.32;ctx.strokeStyle=theme.glow;ctx.lineWidth=3;
+      for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(i*210+20,H);ctx.bezierCurveTo(i*210+80,H-35,i*210+80,H-70,i*210+160,H-92);ctx.stroke();}
+    }else if(key==="cosmic"){
+      ctx.globalAlpha=.17;ctx.fillStyle=theme.glow;ctx.beginPath();ctx.arc(760,170,95,0,TAU);ctx.fill();
+      ctx.globalAlpha=.28;ctx.strokeStyle=theme.accent;ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(760,170,145,36,-.32,0,TAU);ctx.stroke();
+      ctx.globalAlpha=.2;ctx.fillStyle=theme.accent;for(let i=0;i<12;i++){ctx.beginPath();ctx.arc((i*137+31)%W,(i*89+41)%H,2+(i%3),0,TAU);ctx.fill();}
+    }else if(key==="haunt"){
+      ctx.globalAlpha=.18;ctx.fillStyle=theme.wall;
+      for(let i=0;i<6;i++){const x=i*180+12;ctx.fillRect(x,H-180,52,180);ctx.beginPath();ctx.moveTo(x-16,H-180);ctx.lineTo(x+26,H-255);ctx.lineTo(x+68,H-180);ctx.closePath();ctx.fill();}
+      ctx.globalAlpha=.22;ctx.strokeStyle=theme.glow;ctx.lineWidth=2;
+      for(let i=0;i<5;i++){const x=i*220+80;ctx.beginPath();ctx.arc(x,230,42,Math.PI,TAU);ctx.stroke();ctx.fillRect(x-42,230,84,110);}
+    }else if(key==="royal"){
+      ctx.globalAlpha=.19;ctx.fillStyle=theme.wall;
+      for(let i=0;i<4;i++){const x=i*245+10;ctx.fillRect(x,H-142,155,142);ctx.fillRect(x+28,H-205,38,63);ctx.fillRect(x+96,H-185,34,43);ctx.beginPath();ctx.moveTo(x+16,H-205);ctx.lineTo(x+47,H-260);ctx.lineTo(x+78,H-205);ctx.fill();ctx.beginPath();ctx.moveTo(x+87,H-185);ctx.lineTo(x+113,H-230);ctx.lineTo(x+139,H-185);ctx.fill();}
+    }else{
+      ctx.globalAlpha=.16;ctx.strokeStyle=theme.glow;ctx.lineWidth=1;
+      for(let y=80;y<H;y+=42){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+      for(let x=32;x<W;x+=52){ctx.beginPath();ctx.moveTo(x,65);ctx.lineTo(x,H);ctx.stroke();}
+    }
+    ctx.restore();
     ctx.save();ctx.globalAlpha=.3;ctx.fillStyle=theme.glow;
     for(let i=0;i<54;i++){const x=(i*173+Math.sin(time*.14+i)*22)%W,y=(i*97)%H;ctx.beginPath();ctx.arc(x,y,(i%3)+.7,0,TAU);ctx.fill();}
     ctx.restore();

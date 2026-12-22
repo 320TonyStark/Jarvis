@@ -16,6 +16,7 @@ public:
 
     void Interact();
     void SetInteractionDescription(const FString& Description);
+    void SetObjectiveIndex(int32 Index) { ObjectiveIndex = Index; }
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "Interaction")
@@ -23,5 +24,6 @@ private:
 
     bool bActivated = false;
 
-    FString InteractionDescription = TEXT("Objective complete: interaction activated.");
+    FString InteractionDescription = TEXT("Interaction activated.");
+    int32 ObjectiveIndex = INDEX_NONE;
 };

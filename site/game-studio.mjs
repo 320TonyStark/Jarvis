@@ -1,3 +1,4 @@
+import { interpretGamePrompt, buildPromptObjective } from "./game-intent.mjs";
 const TAU = Math.PI * 2;
 const THEMES = {
   forest:{name:"Lumenwood",sky:"#071b1b",floor:"#12372f",wall:"#1c5848",glow:"#78f0b2",accent:"#d4ff9b",hazard:"#ff8d72"},
@@ -5,7 +6,10 @@ const THEMES = {
   ocean:{name:"Abyssal Reach",sky:"#061c32",floor:"#0e4260",wall:"#176587",glow:"#61e6ed",accent:"#b5fff5",hazard:"#ff987d"},
   desert:{name:"Solar Wastes",sky:"#281528",floor:"#76502f",wall:"#a96b3a",glow:"#ffd36b",accent:"#fff0a1",hazard:"#ff766e"},
   ice:{name:"Frostfall",sky:"#101d36",floor:"#34587b",wall:"#5a82a8",glow:"#a8e6ff",accent:"#efffff",hazard:"#ff9bb6"},
-  ember:{name:"Emberwild",sky:"#220d16",floor:"#5c2528",wall:"#963d38",glow:"#ffb45e",accent:"#ffe19b",hazard:"#ff6c61"}
+  ember:{name:"Emberwild",sky:"#220d16",floor:"#5c2528",wall:"#963d38",glow:"#ffb45e",accent:"#ffe19b",hazard:"#ff6c61"},
+  cosmic:{name:"Outer Rim",sky:"#03091c",floor:"#101a35",wall:"#273b67",glow:"#70d7ff",accent:"#e1f7ff",hazard:"#ff70a6"},
+  haunt:{name:"Hollow Manor",sky:"#100b20",floor:"#261d3b",wall:"#49355f",glow:"#b79cff",accent:"#f0e3ff",hazard:"#ff8da7"},
+  royal:{name:"Crownlands",sky:"#171028",floor:"#342548",wall:"#644b7b",glow:"#d4a9ff",accent:"#ffe3a3",hazard:"#ff7e80"}
 };
 const TITLES = {
   forest:["The Lumenwilds","Whispering Canopy","Verdant Echo"],
@@ -86,10 +90,14 @@ export function buildMaze(rng,width=31,height=21){
 export function buildArena(rng){
   const width=1800,height=1180,center={x:900,y:590},obstacles=[];
   for(let i=0;i<23;i++){
-    const w=55+rng()*95,h=48+rng()*90;let x=0,y=0,tries=0;
-    do{x=100+rng()*(width-w-200);y=100+rng()*(height-h-200);tries++;}
-    while(tries<50&&Math.hypot(x+w/2-center.x,y+h/2-center.y)<220);
-    obstacles.push({x,y,w,h});
+    let placed=false;
+    for(let tries=0;tries<120&&!placed;tries++){
+      const w=55+rng()*95,h=48+rng()*90;
+      const x=100+rng()*(width-w-200),y=100+rng()*(height-h-200);
+      const clearOfCenter=Math.hypot(x+w/2-center.x,y+h/2-center.y)>=245;
+      const clearOfProps=!obstacles.some(o=>x<o.x+o.w+26&&x+w+26>o.x&&y<o.y+o.h+26&&y+h+26>o.y);
+      if(clearOfCenter&&clearOfProps){obstacles.push({x,y,w,h});placed=true;}
+    }
   }
   function freePoint(avoid){
     const isFree=p=>
@@ -129,14 +137,11 @@ export function buildPlatformer(rng){
 }
 export function generateGameBlueprint(description,serial=1,requestedMode="auto"){
   const prompt=String(description||"A mysterious adventure").trim().slice(0,500),seed=hashSeed(prompt+"|"+serial),rng=createRandom(seed);
-  const themeKey=chooseTheme(prompt),mode=chooseMode(prompt,requestedMode),theme=THEMES[themeKey];
+  const intent=interpretGamePrompt(prompt,requestedMode);
+  const themeKey=intent.themeKey,mode=intent.mode,theme=THEMES[themeKey];
   const world=mode==="explorer"?buildMaze(rng):mode==="arena"?buildArena(rng):buildPlatformer(rng);
-  const objectives={
-    explorer:"Find all 6 ancient sigils, then reach the awakened gate.",
-    arena:"Gather all 9 energy sparks while avoiding the roaming seekers.",
-    platformer:"Collect every sky shard and reach the beacon."
-  };
-  return {id:seed.toString(16).padStart(8,"0"),seed,prompt,mode,themeKey,theme,title:pick(rng,TITLES[themeKey]),objective:objectives[mode],world};
+  const objective=buildPromptObjective(intent,world.relics.length);
+  return {id:seed.toString(16).padStart(8,"0"),seed,prompt,mode,themeKey,theme,title:intent.title,objective,intent,world};
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function isTextInputTarget(target){
@@ -156,6 +161,11 @@ export function mountGameStudio(){
   let mode="auto",serial=0,game=null,last=0,jumpQueued=false;
   const validModes=new Set(["auto","explorer","platformer","arena"]);
   function status(text){$("game-status").textContent=text;}
+  function refreshPromptUnderstanding(){
+    const preview=$("prompt-understanding");if(!preview)return;
+    const intent=interpretGamePrompt($("game-prompt").value,mode);
+    preview.textContent=intent.preview;preview.classList.toggle("warning",intent.unsupported.length>0);
+  }
   function readSavedWorlds(){
     try{
       const parsed=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");
@@ -211,7 +221,7 @@ export function mountGameStudio(){
   function hud(){
     if(!game)return;
     $("hud-title").textContent=game.blueprint.title;
-    $("hud-mode").textContent=game.blueprint.mode.toUpperCase();
+    $("hud-mode").textContent=game.blueprint.intent.styleLabel.toUpperCase()+" · "+game.blueprint.mode.toUpperCase();
     $("hud-relics").textContent=game.collected+"/"+game.blueprint.world.relics.length;
     $("hud-lives").textContent="♥".repeat(Math.max(0,game.player.lives))+"♡".repeat(Math.max(0,3-game.player.lives));
     $("hud-objective").textContent=game.blueprint.objective;
@@ -231,7 +241,7 @@ export function mountGameStudio(){
       relics:w.relics.map((e,i)=>({...worldPoint(e),active:true,phase:i*1.7})),particles:[],camera:{x:0,y:0},dashCooldown:0,hitFlash:0,paused:false,message:""};
     $("game-placeholder").hidden=true;$("game-hud").hidden=false;$("game-actions").hidden=false;$("touch-controls").hidden=false;
     $("game-title").textContent=b.title;$("forge-button").textContent="FORGE ANOTHER";$("game-stage").classList.add("active");
-    hud();status("WORLD FORGED · SEED "+b.id.toUpperCase());$("game-stage").scrollIntoView({behavior:"smooth",block:"nearest"});last=0;render(0);
+    hud();status("WORLD FORGED · "+b.intent.styleLabel.toUpperCase()+" · SEED "+b.id.toUpperCase()+(b.intent.unsupported.length?" · APPROXIMATION":""));$("game-stage").scrollIntoView({behavior:"smooth",block:"nearest"});last=0;render(0);
   }
   function solid(x,y,r){
     const w=game.blueprint.world;
@@ -328,10 +338,33 @@ export function mountGameStudio(){
     ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.moveTo(0,-size*.55);ctx.lineTo(size*.25,0);ctx.lineTo(0,size*.35);ctx.lineTo(-size*.25,0);ctx.closePath();ctx.fill();ctx.restore();
   }
   function actor(x,y,r,time,enemy){
-    const c=enemy?game.blueprint.theme.hazard:game.blueprint.theme.glow;
-    ctx.save();ctx.translate(x,y);if(enemy)ctx.rotate(time*1.4);ctx.shadowColor=c;ctx.shadowBlur=enemy?14:20;
-    if(enemy){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r*.85,0);ctx.lineTo(0,r);ctx.lineTo(-r*.85,0);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#341c2d";ctx.fillRect(-r*.42,-2,r*.84,4);}
-    else{const g=ctx.createRadialGradient(-r*.3,-r*.35,2,0,0,r*1.25);g.addColorStop(0,"#fff");g.addColorStop(.3,game.blueprint.theme.accent);g.addColorStop(1,c);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();}
+    const b=game.blueprint,t=b.theme,c=enemy?t.hazard:t.glow;
+    ctx.save();ctx.translate(x,y);ctx.shadowColor=c;ctx.shadowBlur=enemy?14:18;
+    if(enemy){
+      if(b.themeKey==="haunt"){
+        ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(0,-r);ctx.bezierCurveTo(r*1.2,-r*.8,r*1.1,r*.3,r*.7,r);ctx.lineTo(r*.25,r*.62);ctx.lineTo(-r*.2,r);ctx.lineTo(-r*.6,r*.62);ctx.bezierCurveTo(-r*1.1,r*.1,-r*1.1,-r*.8,0,-r);ctx.fill();
+        ctx.shadowBlur=0;ctx.fillStyle="#26172f";ctx.beginPath();ctx.arc(-r*.3,-r*.1,2,0,TAU);ctx.arc(r*.3,-r*.1,2,0,TAU);ctx.fill();
+      }else if(b.themeKey==="ocean"){
+        ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(0,-r*.18,r*.78,r*.72,0,Math.PI,TAU);ctx.lineTo(r*.78,r*.25);ctx.quadraticCurveTo(0,r*1.12,-r*.78,r*.25);ctx.closePath();ctx.fill();
+        ctx.strokeStyle=c;ctx.lineWidth=2;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*r*.42,r*.25);ctx.quadraticCurveTo(i*r*.6,r*.7,i*r*.38,r*1.1);ctx.stroke();}
+        ctx.fillStyle="#10283a";ctx.beginPath();ctx.arc(-r*.27,-r*.13,2,0,TAU);ctx.arc(r*.27,-r*.13,2,0,TAU);ctx.fill();
+      }else if(b.themeKey==="forest"){
+        ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(-r*.55,-r*.1,r*.58,r*.35,-.5,0,TAU);ctx.ellipse(r*.55,-r*.1,r*.58,r*.35,.5,0,TAU);ctx.fill();
+        ctx.fillStyle="#23372c";ctx.beginPath();ctx.ellipse(0,0,r*.38,r*.75,0,0,TAU);ctx.fill();ctx.fillStyle=t.accent;ctx.beginPath();ctx.arc(-r*.13,-r*.1,1.8,0,TAU);ctx.arc(r*.13,-r*.1,1.8,0,TAU);ctx.fill();
+      }else{
+        ctx.rotate(time*1.25);ctx.fillStyle=c;ctx.beginPath();
+        for(let i=0;i<8;i++){const a=i*TAU/8,rad=i%2?r*.72:r;const px=Math.cos(a)*rad,py=Math.sin(a)*rad;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+        ctx.closePath();ctx.fill();ctx.rotate(-time*1.25);ctx.shadowBlur=0;ctx.fillStyle="#152238";ctx.beginPath();ctx.roundRect(-r*.48,-r*.18,r*.96,r*.36,3);ctx.fill();ctx.fillStyle=t.accent;ctx.fillRect(-r*.2,-1,r*.4,2);
+      }
+    }else{
+      ctx.fillStyle="rgba(0,0,0,.32)";ctx.beginPath();ctx.ellipse(0,r*.88,r*.85,r*.25,0,0,TAU);ctx.fill();
+      ctx.shadowBlur=8;ctx.fillStyle="#243b54";ctx.beginPath();ctx.roundRect(-r*.58,-r*.15,r*1.16,r*1.05,5);ctx.fill();
+      ctx.fillStyle=t.accent;ctx.fillRect(-r*.8,r*.35,r*.42,r*.55);ctx.fillRect(r*.38,r*.35,r*.42,r*.55);
+      ctx.fillStyle="#dceeff";ctx.beginPath();ctx.arc(0,-r*.55,r*.54,0,TAU);ctx.fill();
+      ctx.fillStyle=t.glow;ctx.beginPath();ctx.ellipse(0,-r*.53,r*.39,r*.22,0,0,TAU);ctx.fill();
+      ctx.fillStyle="#20354d";ctx.fillRect(-r*.9,-r*.1,r*.28,r*.66);ctx.fillRect(r*.62,-r*.1,r*.28,r*.66);
+      ctx.fillStyle="#fff";ctx.fillRect(-r*.12,-r*.62,r*.09,r*.09);
+    }
     ctx.restore();
   }
   function portal(x,y,time,open){
@@ -355,8 +388,14 @@ export function mountGameStudio(){
       const cell=32;
       for(let y=0;y<w.map.length;y++)for(let x=0;x<w.map[y].length;x++){
         const px=x*cell,py=y*cell;
-        if(w.map[y][x]===0){ctx.fillStyle=t.wall;ctx.fillRect(px,py,cell,cell);ctx.fillStyle="rgba(255,255,255,.045)";ctx.fillRect(px+3,py+3,cell-6,3);}
-        else{ctx.fillStyle=t.floor;ctx.fillRect(px,py,cell,cell);ctx.fillStyle="rgba(255,255,255,.025)";ctx.fillRect(px+2,py+2,cell-4,cell-4);}
+        if(w.map[y][x]===0){
+          const wall=ctx.createLinearGradient(px,py,px+cell,py+cell);wall.addColorStop(0,t.wall);wall.addColorStop(1,"#080d18");ctx.fillStyle=wall;ctx.fillRect(px,py,cell,cell);
+          ctx.strokeStyle="rgba(255,255,255,.09)";ctx.strokeRect(px+2,py+2,cell-4,cell-4);ctx.fillStyle="rgba(255,255,255,.07)";ctx.fillRect(px+4,py+4,cell-8,3);
+        }else{
+          const floor=ctx.createLinearGradient(px,py,px+cell,py+cell);floor.addColorStop(0,t.floor);floor.addColorStop(1,"#09121a");ctx.fillStyle=floor;ctx.fillRect(px,py,cell,cell);
+          ctx.strokeStyle="rgba(255,255,255,.045)";ctx.strokeRect(px+.5,py+.5,cell-1,cell-1);
+          const detail=(b.seed+x*73856093+y*19349663)>>>0;if(detail%17===0){ctx.fillStyle=t.glow;ctx.globalAlpha=.15;ctx.beginPath();ctx.arc(px+8+(detail%16),py+8+((detail>>>4)%16),1.5,0,TAU);ctx.fill();ctx.globalAlpha=1;}
+        }
       }
       portal(w.exit.x*cell+16,w.exit.y*cell+16,time,game.collected>=w.relics.length);
       for(const r of game.relics)if(r.active)crystal(r.x,r.y,9,t.accent,time+r.phase);
@@ -364,13 +403,20 @@ export function mountGameStudio(){
       ctx.fillStyle=t.floor;ctx.fillRect(0,0,w.width,w.height);ctx.strokeStyle="rgba(255,255,255,.06)";
       for(let x=0;x<w.width;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,w.height);ctx.stroke();}
       for(let y=0;y<w.height;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w.width,y);ctx.stroke();}
-      for(const o of w.obstacles){rounded(o.x,o.y,o.w,o.h,12,t.wall,"rgba(255,255,255,.13)");ctx.fillStyle="rgba(255,255,255,.08)";ctx.fillRect(o.x+12,o.y+9,o.w-24,4);}
+      for(const o of w.obstacles){
+        const prop=ctx.createLinearGradient(o.x,o.y,o.x+o.w,o.y+o.h);prop.addColorStop(0,t.wall);prop.addColorStop(1,"#080d18");
+        rounded(o.x,o.y,o.w,o.h,12,prop,"rgba(255,255,255,.2)");ctx.fillStyle="rgba(255,255,255,.11)";ctx.fillRect(o.x+12,o.y+9,o.w-24,4);
+        ctx.fillStyle=t.glow;ctx.globalAlpha=.42;ctx.beginPath();ctx.arc(o.x+o.w/2,o.y+o.h/2,Math.min(o.w,o.h)*.12,0,TAU);ctx.fill();ctx.globalAlpha=1;
+      }
       portal(w.exit.x,w.exit.y,time,game.collected>=w.relics.length);
       for(const r of game.relics)if(r.active)crystal(r.x,r.y,10,t.accent,time+r.phase);
     }else{
       ctx.fillStyle=t.floor;ctx.fillRect(0,0,w.width,H);ctx.fillStyle="rgba(255,255,255,.06)";
       for(let i=0;i<9;i++){const x=i*420+80;ctx.beginPath();ctx.arc(x,170+(i%3)*55,70+(i%2)*25,Math.PI,TAU);ctx.fill();}
-      for(const q of w.platforms){rounded(q.x,q.y,q.w,q.h,8,t.wall,"rgba(255,255,255,.22)");ctx.fillStyle=t.glow;ctx.fillRect(q.x+8,q.y+3,q.w-16,4);}
+      for(const q of w.platforms){
+        const slab=ctx.createLinearGradient(q.x,q.y,q.x,q.y+q.h);slab.addColorStop(0,t.glow);slab.addColorStop(.18,t.wall);slab.addColorStop(1,"#090f1a");
+        rounded(q.x,q.y,q.w,q.h,8,slab,"rgba(255,255,255,.24)");ctx.fillStyle=t.accent;ctx.globalAlpha=.8;ctx.fillRect(q.x+9,q.y+2,q.w-18,3);ctx.globalAlpha=1;
+      }
       portal(w.exit.x,w.exit.y,time,game.collected>=w.relics.length);
       for(const r of game.relics)if(r.active)crystal(r.x,r.y,10,t.accent,time+r.x);
     }
@@ -401,7 +447,7 @@ export function mountGameStudio(){
     canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);render(0);
   }
   function setMode(value){
-    mode=value;document.querySelectorAll("[data-game-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.gameMode===value));
+    mode=value;document.querySelectorAll("[data-game-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.gameMode===value));refreshPromptUnderstanding();
   }
   function pause(){if(game&&game.state==="playing"){game.paused=!game.paused;status(game.paused?"GAME PAUSED":"BACK IN THE WORLD");}}
   document.querySelectorAll("[data-game-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.gameMode)));
@@ -422,7 +468,12 @@ export function mountGameStudio(){
     const up=e=>{e.preventDefault();touch.delete(key);};
     b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("lostpointercapture",up);
   });
+  $("game-prompt").addEventListener("input",refreshPromptUnderstanding);
   setMode("auto");refreshSavedWorlds();resize();window.addEventListener("resize",resize);
+  document.addEventListener("visibilitychange",()=>{
+    last=0;keys.clear();touch.clear();
+    if(document.hidden&&game&&game.state==="playing"){game.paused=true;status("GAME PAUSED · TAB HIDDEN");}
+  });
   const shared=new URLSearchParams(location.search),sharedPrompt=shared.get("prompt"),sharedMode=shared.get("mode"),sharedSerial=Number(shared.get("serial"));
   if(sharedPrompt&&sharedPrompt.length<=500&&validModes.has(sharedMode)&&Number.isSafeInteger(sharedSerial)&&sharedSerial>0){
     $("game-prompt").value=sharedPrompt;setMode(sharedMode);

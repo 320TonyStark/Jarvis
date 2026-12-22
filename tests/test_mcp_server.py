@@ -41,6 +41,8 @@ class GodotMCPServerTests(unittest.TestCase):
         names=[item["name"] for item in self.request("tools/list")["result"]["tools"]]
         self.assertIn("godot_validate",names)
         self.assertIn("godot_get_preview",names)
+        for name in ("godot_launch","godot_status","godot_stop","godot_capture_window","godot_read_runtime_log"):
+            self.assertIn(name,names)
         self.assertFalse(any("unreal" in name.lower() for name in names))
         self.assertFalse(any(name in names for name in ("build_unreal_editor","inspect_unreal_editor")))
 
@@ -53,6 +55,11 @@ class GodotMCPServerTests(unittest.TestCase):
         self.assertTrue(result["success"])
         self.assertEqual(mocked.call_args.args[0][-1],"validate")
         self.assertEqual(mocked.call_args.kwargs["timeout"],900)
+
+    def test_desktop_tools_reject_caller_supplied_arguments(self):
+        for name in ("godot_launch","godot_status","godot_stop","godot_capture_window","godot_read_runtime_log"):
+            result=self.tool(name,{"command":"anything"})
+            self.assertTrue(result["isError"])
 
     def test_engine_tools_reject_caller_supplied_arguments(self):
         result=self.tool("godot_validate",{"command":"anything"})

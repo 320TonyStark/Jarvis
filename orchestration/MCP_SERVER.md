@@ -31,6 +31,11 @@ Godot game factory:
 - `godot_inspect` — write a machine-readable project inspection report.
 - `godot_read_inspection`, `godot_read_manifest`, `godot_get_preview` —
   retrieve reports, manifests, and the Blender preview image.
+- `godot_launch`, `godot_status`, `godot_stop` — manage the fixed Godot project
+  on the local Linux desktop.
+- `godot_capture_window`, `godot_read_runtime_log` — capture the active game
+  window and retrieve its bounded runtime log. See
+  [Linux desktop bridge details](GODOT_DESKTOP_BRIDGE.md).
 
 ## Godot setup
 

@@ -26,6 +26,7 @@ test("creates rich specs for unrelated prompts without genre/template fields", (
     assert.equal("genreTemplate" in spec, false);
     assert.equal(validateDetailedGameSpec(spec).valid, true);
   }
+  assert.ok(specs[0].design.world.regions.some(region => region.name === "city"));
   assert.notDeepEqual(specs[0].capabilityReport.requested, specs[1].capabilityReport.requested);
   assert.notDeepEqual(specs[1].capabilityReport.requested, specs[2].capabilityReport.requested);
 });

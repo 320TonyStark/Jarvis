@@ -99,7 +99,8 @@ export function buildArena(rng){
   }
   const relics=[];for(let i=0;i<9;i++)relics.push(freePoint([center].concat(relics)));
   const enemies=[];for(let i=0;i<4;i++)enemies.push(freePoint([center].concat(relics,enemies)));
-  return {width,height,center,obstacles,relics,enemies,exit:{x:width-130,y:height-130}};
+  const exit=freePoint([center].concat(relics,enemies));
+  return {width,height,center,obstacles,relics,enemies,exit};
 }
 export function buildPlatformer(rng){
   const platforms=[];let x=0,y=470;

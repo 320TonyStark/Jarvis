@@ -38,6 +38,7 @@ assert.ok(assistant.includes('id="send"'),"the assistant message composer remain
 assert.equal(manifest.display,"standalone","PWA remains installable");
 assert.ok(sw.includes("game-studio.mjs"),"service worker pre-caches the game runtime");
 assert.ok(sw.includes("game-intent.mjs"),"service worker pre-caches the prompt interpreter");
+assert.ok(sw.includes("game-spec.mjs"),"service worker pre-caches the structured game specification module");
 assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary assistant");
 assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v7"),"PWA cache was invalidated for the new prompt-aware game runtime");
 assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");

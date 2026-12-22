@@ -62,7 +62,7 @@ class MCPServerTests(unittest.TestCase):
         tools = self.request("tools/list")["result"]["tools"]
         self.assertEqual(
             [tool["name"] for tool in tools],
-            ["submit_task", "list_tasks", "get_task", "list_agent_workspaces", "create_agent_workspace", "validate_agent_workspace", "read_agent_workspace_file", "write_agent_workspace_files", "get_agent_workspace_diff", "release_agent_workspace", "cancel_task"],
+            ["submit_task", "list_tasks", "get_task", "list_agent_workspaces", "create_agent_workspace", "validate_agent_workspace", "list_agent_workspace_files", "read_agent_workspace_file", "write_agent_workspace_files", "get_agent_workspace_diff", "release_agent_workspace", "cancel_task"],
         )
 
 
@@ -114,6 +114,22 @@ class MCPServerTests(unittest.TestCase):
         self.assertTrue(result["isError"])
         self.assertIn("File ownership conflict", result["content"][0]["text"])
 
+
+    def test_mcp_agent_can_list_only_files_in_reserved_paths(self):
+        created = self.text_result(self.tool("create_agent_workspace", {
+            "agent_id": "claude", "task_id": "listing-001",
+            "owned_paths": ["game/feature"],
+        }))
+        worktree = Path(created["worktree"])
+        (worktree / "game/feature").mkdir(parents=True)
+        (worktree / "game/feature/main.py").write_text("value = 1\\n")
+        (worktree / "tests").mkdir()
+        (worktree / "tests/hidden.py").write_text("secret = True\\n")
+        result = self.text_result(self.tool("list_agent_workspace_files", {
+            "task_id": "listing-001",
+        }))
+        self.assertEqual(result["files"], ["game/feature/main.py"])
+        self.assertFalse(result["truncated"])
 
     def test_mcp_agent_can_read_write_and_review_scoped_code(self):
         created = self.text_result(self.tool("create_agent_workspace", {

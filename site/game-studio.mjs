@@ -251,10 +251,10 @@ export function mountGameStudio(){
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
-    link.download="Jarvis-BuildPlan-"+game.blueprint.id+".json";
+    link.download="Jarvis-GameSpec-BuildPlan-"+game.blueprint.id+".json";
     document.body.append(link);link.click();link.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),1000);
-    status("DETAILED GAME PLAN EXPORTED");
+    status("UNREAL GENERATION INPUT EXPORTED");
   }
   function exportGameSpec(){
     if(!game?.blueprint?.spec)return;

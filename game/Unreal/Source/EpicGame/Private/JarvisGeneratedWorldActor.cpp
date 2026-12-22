@@ -11,6 +11,8 @@
 #include "Serialization/JsonSerializer.h"
 #include "UObject/ConstructorHelpers.h"
 #include "PrototypeInteractableActor.h"
+#include "Engine/GameInstance.h"
+#include "JarvisMissionSubsystem.h"
 
 namespace
 {
@@ -156,7 +158,11 @@ bool AJarvisGeneratedWorldActor::BuildFromGameSpecJson(const FString& JsonText)
     if ((*Design)->TryGetArrayField(TEXT("objectives"), Objectives) && Objectives)
     {
         const int32 ObjectiveCount = FMath::Min(Objectives->Num(), MaxGeneratedObjectives);
-        for (int32 Index = 0; Index < ObjectiveCount; ++Index)
+        const UJarvisMissionSubsystem* Mission = GetWorld()->GetGameInstance()
+            ? GetWorld()->GetGameInstance()->GetSubsystem<UJarvisMissionSubsystem>()
+            : nullptr;
+        const int32 CompletedCount = Mission ? Mission->GetCompletedObjectiveCount() : 0;
+        for (int32 Index = CompletedCount; Index < ObjectiveCount; ++Index)
         {
             const TSharedPtr<FJsonObject> Objective = (*Objectives)[Index].IsValid() ? (*Objectives)[Index]->AsObject() : nullptr;
             if (!Objective.IsValid())

@@ -15,10 +15,13 @@ public:
     APrototypeInteractableActor();
 
     void Interact();
+    void SetInteractionDescription(const FString& Description);
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "Interaction")
     TObjectPtr<UStaticMeshComponent> Mesh;
 
     bool bActivated = false;
+
+    FString InteractionDescription = TEXT("Objective complete: interaction activated.");
 };

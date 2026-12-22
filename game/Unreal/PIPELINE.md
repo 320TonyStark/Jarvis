@@ -70,6 +70,7 @@ In addition to the existing queue tools, MCP clients can call:
 - `build_unreal_editor` — invoke the configured editor build.
 - `inspect_engine_project` — inspect the project descriptor and artifact inventory.
 - `read_city_manifest` — retrieve the generated JSON manifest (maximum 1 MB).
+- `get_city_preview` — return the latest 1280×720 Blender preview as MCP image content.
 
 Engine calls accept no command or path arguments. They invoke only the repository's fixed pipeline subcommands, use operation-specific timeouts, capture bounded logs, and never provide arbitrary shell execution. The server derives the project root from its own installed location. Keep the stdio process on a trusted local machine; do not expose it directly to an untrusted network. A secure remote tunnel and Unreal editor viewport capture remain separate integration steps. Blender preview PNGs are returned as MCP image content by `get_city_preview`.
 

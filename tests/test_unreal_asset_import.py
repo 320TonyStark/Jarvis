@@ -64,6 +64,21 @@ class UnrealAssetImportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 IMPORTER.import_manifest(self.fake_unreal(), manifest, root / "out.json")
 
+    def test_rejects_symlinked_asset_outside_export_folder(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as outside:
+            root = Path(directory)
+            external = Path(outside) / "outside.fbx"
+            external.write_bytes(b"fbx")
+            (root / "link.fbx").symlink_to(external)
+            manifest = root / "jarvis-assets.json"
+            manifest.write_text(json.dumps({
+                "schemaVersion": 1,
+                "exportFormat": "fbx",
+                "assets": [{"name": "Link", "file": "link.fbx"}],
+            }), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                IMPORTER.import_manifest(self.fake_unreal(), manifest, root / "out.json")
+
     def test_rejects_unsupported_manifest_schema(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

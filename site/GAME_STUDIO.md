@@ -29,9 +29,9 @@ This browser build is a 2D playable-generation milestone. It is not the final 3D
 
 Run:
 
-\`\`\`bash
+~~~bash
 node site/smoke-test.mjs
-\`\`\`
+~~~
 
 The smoke suite checks deterministic world generation, maze connectivity and reachable exits, safe arena placements, platformer jump-gap bounds and final landing placement, browser home-screen wiring, and repeated service-worker offline/cache behavior.
 

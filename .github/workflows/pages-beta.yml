@@ -8,6 +8,7 @@ on:
     branches:
       - main
       - beta/jarvis-v1.2-human-test
+      - feat/template-free-game-spec-v1
     types:
       - opened
       - synchronize

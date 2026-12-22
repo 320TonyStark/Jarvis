@@ -82,7 +82,8 @@ same database path, for example:
 python orchestration/ai_worker.py --watch --max-tasks 0 --worker-id jarvis-1 --db orchestration/local_tasks.sqlite3
 ```
 
-The worker uses local Ollama and retains its existing restrictions: generated
+The worker uses local Ollama by default; an operator may explicitly select the
+Anthropic Claude API provider. It retains its existing restrictions: generated
 output is validated and saved as artifacts; generated code is not executed and
 the worker receives no shell or GitHub access.
 

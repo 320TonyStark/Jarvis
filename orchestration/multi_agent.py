@@ -243,6 +243,8 @@ class MultiAgentCoordinator:
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 200:
             raise CoordinationError("limit must be an integer from 1 to 200")
         scopes = json.loads(row["scopes_json"])
+        if path_prefix is not None and not isinstance(path_prefix, str):
+            raise CoordinationError("path_prefix must be text")
         if path_prefix is not None:
             prefix_target = self._owned_file(row, path_prefix.rstrip("/"))
             if prefix_target.is_symlink():

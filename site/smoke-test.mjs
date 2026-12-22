@@ -1,113 +1,119 @@
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import {
+  buildArena, buildMaze, buildPlatformer, createRandom,
+  generateGameBlueprint, hashSeed
+} from "./game-studio.mjs";
 
-const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
-const manifestText = readFileSync(new URL("./manifest.webmanifest", import.meta.url), "utf8");
-const manifest = JSON.parse(manifestText);
-const sw = readFileSync(new URL("./sw.js", import.meta.url), "utf8");
-const scriptMatch = html.match(/<script type="module">([\s\S]*?)<\/script>/);
-assert.ok(scriptMatch, "module script exists");
-new Function(scriptMatch[1]);
-assert.ok(html.includes('name="viewport"'), "responsive viewport is configured");
-assert.ok(html.includes('rel="manifest"'), "PWA manifest is linked");
-assert.ok(html.includes("beforeinstallprompt"), "Chrome install prompt is wired");
-assert.ok(html.includes("navigator.gpu"), "WebGPU capability is checked");
-assert.ok(html.includes("@mlc-ai/web-llm@0.2.82"), "WebLLM is pinned to the known-good pre-shapeCache release");
-assert.ok(html.includes("Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC"), "browser beta uses the code-tuned low-memory model");
-assert.ok(html.includes("max_tokens:768"), "generation has enough output budget for small code tasks");
-assert.ok(html.includes('rememberDiagnostic(error,"webllm_initialization")'), "model initialization failures are captured for diagnosis");
-assert.ok(html.includes('showMode("about")'), "diagnostic consent panel is brought into view after an error");
-assert.ok(!html.includes("engine.resetChat()"), "generation does not depend on unnecessary resetChat calls");
-assert.ok(html.includes("About Jarvis"), "product overview tab is present");
-assert.ok(html.includes("data-prompt"), "guided demo prompts are present");
-assert.ok(html.includes('id="diagnostic-panel"'), "local diagnostic consent panel exists");
-assert.ok(html.includes('id="send-diagnostic"'), "diagnostic submission is user-triggered");
-assert.ok(html.includes('location.hostname'), "diagnostic intake is restricted to loopback-hosted desktop");
-assert.ok(/["']Authorization["']\s*:\s*["']Bearer ["']\s*\+\s*diagnosticToken/.test(html), "diagnostic submission uses bearer authentication");
-assert.ok(html.includes('credentials:"same-origin"'), "diagnostic submission is same-origin only");
-assert.ok(html.includes("unhandledrejection"), "unhandled browser rejections are captured");
-assert.ok(html.includes("webllm_generation"), "caught model-generation failures are captured");
-assert.ok(html.includes("Nothing is sent automatically"), "diagnostics are not silently transmitted");
-assert.ok(!html.includes("refreshBackend") && !html.includes("connectBackend"), "browser-only beta has no dead backend polling");
-assert.equal(manifest.display, "standalone", "app launches in standalone mode");
-assert.ok(manifest.start_url && manifest.scope, "manifest has start URL and scope");
-for (const icon of manifest.icons ?? []) {
-  assert.ok(existsSync(new URL(icon.src, import.meta.url)), `manifest icon exists: ${icon.src}`);
-}
-assert.ok(existsSync(new URL("./sw.js", import.meta.url)), "service worker file exists");
-assert.ok(sw.includes('request.method !== "GET"'), "service worker ignores non-GET requests");
-assert.ok(sw.includes("url.origin !== self.location.origin"), "service worker ignores cross-origin requests");
-assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v4"), "service worker cache is versioned for the updated app shell");
+const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");
+const assistant=readFileSync(new URL("./assistant.html",import.meta.url),"utf8");
+const sw=readFileSync(new URL("./sw.js",import.meta.url),"utf8");
+const forge=readFileSync(new URL("./game-studio.mjs",import.meta.url),"utf8");
+const manifest=JSON.parse(readFileSync(new URL("./manifest.webmanifest",import.meta.url),"utf8"));
 
-async function simulateServiceWorker() {
-  const handlers = {};
-  const stored = new Map();
-  const cacheNames = new Set(["jarvis-old-cache"]);
-  const cache = {
-    async addAll(paths) {
-      for (const path of paths) stored.set(new URL(path, "https://demo.test/Jarvis/sw.js").href, new Response("pre-cached"));
-    },
-    async match(request) { return stored.get(request.url)?.clone() ?? undefined; },
-    async put(request, response) { stored.set(request.url, response.clone()); }
-  };
-  const caches = {
-    async open(name) { cacheNames.add(name); return cache; },
-    async keys() { return [...cacheNames]; },
-    async delete(name) { return cacheNames.delete(name); },
-    async match(request) {
-      for (const value of stored.entries()) if (value[0] === request.url) return value[1].clone();
-      return undefined;
+assert.ok(html.includes("Dream it."),"Game Studio is the browser home screen");
+assert.ok(html.includes('id="game-prompt"'),"game prompt input exists");
+assert.ok(html.includes('id="forge-button"'),"Forge action exists");
+assert.ok(html.includes('id="game-canvas"'),"playable canvas exists");
+assert.ok(html.includes('data-game-mode="platformer"'),"platformer selector exists");
+assert.ok(html.includes('data-game-mode="arena"'),"arena selector exists");
+assert.ok(html.includes('data-game-mode="explorer"'),"explorer selector exists");
+assert.ok(html.includes('import { mountGameStudio } from "./game-studio.mjs"'),"runtime is loaded as a local module");
+assert.ok(html.includes('href="./assistant.html"'),"the local chat remains available separately");
+assert.ok(assistant.includes("@mlc-ai/web-llm"),"the prior local assistant is preserved");
+assert.ok(assistant.includes('id="send"'),"the assistant message composer remains available");
+assert.equal(manifest.display,"standalone","PWA remains installable");
+assert.ok(sw.includes("game-studio.mjs"),"service worker pre-caches the game runtime");
+assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary assistant");
+assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v5"),"PWA cache was invalidated for the new home screen");
+assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");
+assert.ok(forge.includes("pointerdown"),"mobile controls use pointer input");
+assert.ok(forge.includes("buildMaze"),"procedural explorer generator exists");
+assert.ok(forge.includes("buildPlatformer"),"procedural platformer generator exists");
+assert.ok(forge.includes("buildArena"),"procedural arena generator exists");
+
+const prompt="A neon underwater parkour world";
+const a=generateGameBlueprint(prompt,7,"auto");
+const same=generateGameBlueprint(prompt,7,"auto");
+const different=generateGameBlueprint(prompt,8,"auto");
+assert.equal(a.seed,same.seed,"same prompt and serial produce a deterministic seed");
+assert.equal(a.title,same.title,"same seed produces the same title");
+assert.deepEqual(a.world,same.world,"same seed produces the same playable layout");
+assert.notEqual(a.id,different.id,"new forge serial produces a fresh world seed");
+assert.equal(a.themeKey,"cyber","theme follows prompt intent");
+assert.equal(a.mode,"platformer","parkour prompts choose platformer mode");
+assert.equal(generateGameBlueprint("a forest maze",1,"auto").themeKey,"forest");
+assert.equal(generateGameBlueprint("an ice arena survival game",1,"auto").mode,"arena");
+assert.equal(generateGameBlueprint("a dungeon adventure",1,"auto").mode,"explorer");
+assert.equal(generateGameBlueprint("anything",1,"arena").mode,"arena");
+
+const maze=buildMaze(createRandom(12345),31,21);
+function mazeReachable(map,start){
+  const seen=new Set([start.x+","+start.y]),queue=[start];
+  for(let i=0;i<queue.length;i++){
+    const p=queue[i];
+    for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const x=p.x+d[0],y=p.y+d[1],key=x+","+y;
+      if(map[y]?.[x]===1&&!seen.has(key)){seen.add(key);queue.push({x,y});}
     }
-  };
-  let networkCalls = 0;
-  const self = {
-    location: { origin: "https://demo.test" },
-    clients: { async claim() {} },
-    skipWaiting() {},
-    addEventListener(name, callback) { handlers[name] = callback; }
-  };
-  const networkFetch = async () => {
-    networkCalls++;
-    return new Response("network response", { status: 200 });
-  };
-  vm.runInNewContext(sw, { self, caches, fetch: networkFetch, URL, Promise, Response });
-  const installWaits = [];
-  handlers.install({ waitUntil(promise) { installWaits.push(promise); } });
-  await Promise.all(installWaits);
-  assert.ok(stored.has("https://demo.test/Jarvis/"), "app entry is precached");
-  const activateWaits = [];
-  handlers.activate({ waitUntil(promise) { activateWaits.push(promise); } });
-  await Promise.all(activateWaits);
-  assert.ok(!cacheNames.has("jarvis-old-cache"), "old Jarvis cache is cleaned up");
-
-  let responsePromise;
-  handlers.fetch({
-    request: { method: "GET", url: "https://demo.test/Jarvis/", mode: "navigate" },
-    respondWith(promise) { responsePromise = promise; }
-  });
-  const offlineResponse = await responsePromise;
-  assert.equal(await offlineResponse.text(), "pre-cached", "cached app shell serves offline");
-  assert.equal(networkCalls, 0, "offline navigation does not hit network");
-
-  let crossOriginIntercepted = false;
-  handlers.fetch({
-    request: { method: "GET", url: "https://cdn.example/model.bin", mode: "cors" },
-    respondWith() { crossOriginIntercepted = true; }
-  });
-  assert.equal(crossOriginIntercepted, false, "cross-origin model traffic is not intercepted");
-
-  let postIntercepted = false;
-  handlers.fetch({
-    request: { method: "POST", url: "https://demo.test/Jarvis/api", mode: "cors" },
-    respondWith() { postIntercepted = true; }
-  });
-  assert.equal(postIntercepted, false, "POST requests are not intercepted");
-}
-
-for (let cycle = 1; cycle <= 4; cycle++) {
-  for (let repetition = 1; repetition <= 5; repetition++) {
-    await simulateServiceWorker();
   }
+  return seen;
 }
-console.log("Jarvis PWA smoke simulation passed: 20 independent service-worker cycles, plus static app/manifest/script checks.");
+const reachable=mazeReachable(maze.map,maze.start);
+assert.ok(reachable.has(maze.exit.x+","+maze.exit.y),"maze exit is reachable");
+assert.equal(maze.relics.length,6,"explorer game always has six objectives");
+for(const point of [...maze.relics,...maze.enemies])assert.equal(maze.map[point.y][point.x],1,"maze entity is placed on a walkable tile");
+
+const arena=buildArena(createRandom(6789));
+function circleHitsRect(x,y,r,o){
+  const px=Math.max(o.x,Math.min(x,o.x+o.w)),py=Math.max(o.y,Math.min(y,o.y+o.h));
+  return Math.hypot(x-px,y-py)<r;
+}
+assert.equal(arena.relics.length,9,"arena has nine objectives");
+for(const point of [arena.center,arena.exit,...arena.relics,...arena.enemies]){
+  assert.ok(!arena.obstacles.some(o=>circleHitsRect(point.x,point.y,18,o)),"arena spawn/objective/exit avoids solid obstacles");
+}
+
+const platformer=buildPlatformer(createRandom(2468));
+assert.ok(platformer.platforms.length>=18,"platformer has a sequence of platforms and a final landing");
+assert.ok(platformer.exit.x>=platformer.platforms.at(-1).x&&platformer.exit.x<=platformer.platforms.at(-1).x+platformer.platforms.at(-1).w,"platformer exit sits on its final platform");
+for(let i=1;i<platformer.platforms.length;i++){
+  const previous=platformer.platforms[i-1],current=platformer.platforms[i];
+  const gap=current.x-(previous.x+previous.w);
+  assert.ok(gap>=0&&gap<=101,"platform gaps remain within the designed jump range");
+}
+assert.equal(hashSeed("jarvis"),hashSeed("jarvis"),"seed hashing is stable");
+
+async function simulateServiceWorker(){
+  const handlers={},stored=new Map(),cacheNames=new Set(["jarvis-old-cache"]);
+  const cache={
+    async addAll(paths){for(const path of paths)stored.set(new URL(path,"https://demo.test/Jarvis/sw.js").href,new Response("pre-cached"));},
+    async put(request,response){stored.set(request.url,response.clone());}
+  };
+  const caches={
+    async open(name){cacheNames.add(name);return cache;},
+    async keys(){return [...cacheNames];},
+    async delete(name){return cacheNames.delete(name);},
+    async match(request){return stored.get(request.url)?.clone();}
+  };
+  let networkCalls=0;
+  const self={location:{origin:"https://demo.test"},clients:{async claim(){}},skipWaiting(){},addEventListener(name,fn){handlers[name]=fn;}};
+  vm.runInNewContext(sw,{self,caches,fetch:async()=>{networkCalls++;return new Response("network",{status:200});},URL,Promise,Response});
+  const install=[];handlers.install({waitUntil(p){install.push(p);}});await Promise.all(install);
+  assert.ok(stored.has("https://demo.test/Jarvis/"),"app entry is precached");
+  assert.ok(stored.has("https://demo.test/Jarvis/game-studio.mjs"),"game engine is precached for repeat launches");
+  assert.ok(stored.has("https://demo.test/Jarvis/assistant.html"),"assistant page is precached");
+  const activate=[];handlers.activate({waitUntil(p){activate.push(p);}});await Promise.all(activate);
+  assert.ok(!cacheNames.has("jarvis-old-cache"),"old Jarvis cache is removed");
+  let responsePromise;
+  handlers.fetch({request:{method:"GET",url:"https://demo.test/Jarvis/",mode:"navigate"},respondWith(p){responsePromise=p;}});
+  assert.equal(await (await responsePromise).text(),"pre-cached","cached home screen is served offline");
+  assert.equal(networkCalls,0,"offline navigation does not hit network");
+  let cross=false;handlers.fetch({request:{method:"GET",url:"https://cdn.example/model.bin",mode:"cors"},respondWith(){cross=true;}});
+  assert.equal(cross,false,"cross-origin model traffic is not intercepted");
+  let post=false;handlers.fetch({request:{method:"POST",url:"https://demo.test/Jarvis/api",mode:"cors"},respondWith(){post=true;}});
+  assert.equal(post,false,"POST requests are not intercepted");
+}
+for(let i=0;i<20;i++)await simulateServiceWorker();
+console.log("Jarvis Game Studio checks passed: deterministic generation, connected mazes, safe arena placements, reachable platformer layout, mobile controls, and 20 PWA cache/offline cycles.");

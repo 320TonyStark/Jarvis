@@ -55,3 +55,5 @@
 .chat-content hr{border:0;border-top:1px solid #34445a;margin:16px 0}.chat-content strong{color:#fff;font-weight:700}
 
 .chat-bubble .chat-content{display:block;min-width:0}.chat-content p{font-size:inherit;line-height:inherit;color:inherit}
+
+.chat-content table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}.chat-content th,.chat-content td{border:1px solid #34445a;padding:7px 9px;text-align:left}.chat-content th{background:#1b2a3e}

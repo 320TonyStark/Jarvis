@@ -77,3 +77,13 @@ load. No universal FPS guarantee is made.
 - `scripts/game_state.gd`: money and job state.
 - `scripts/interior_room.gd`: enter/exit and room construction.
 - `scripts/blender/generate_godot_assets.py`: Blender city asset generator.
+
+## Safe AI implementation workflow
+
+To ask the local Ollama model to implement a focused change in an existing Godot script, use the staged implementation runner:
+
+    python -m scripts.run_godot_implementation --objective "Improve first-person movement responsiveness without breaking existing controls" --paths scripts/player_controller.gd
+
+The runner accepts only explicitly allowlisted files under `game/Godot/scripts/` (up to four per run). It snapshots the current source, asks the model for complete replacements, overlays them in a temporary copy of the project, and invokes the existing fail-closed Bubblewrap Godot 4.8 validator. Only a passing staged project is published. If a source file changes while generation is running, publication is refused rather than overwriting the concurrent edit. A validation failure leaves the working project unchanged.
+
+Set `OLLAMA_HOST`, `OLLAMA_MODEL`, and `OLLAMA_TIMEOUT` to override the local defaults. The runner does not grant the model shell, Git, network, or arbitrary filesystem access. Its sandbox check covers editor import and a short headless scene run only; it does not replace manual playtesting, visual review, or target-device performance testing.

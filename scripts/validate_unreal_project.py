@@ -25,6 +25,8 @@ REQUIRED = (
     "Source/EpicGame/Private/JarvisGameSpecSubsystem.cpp",
     "Source/EpicGame/Public/JarvisGeneratedWorldActor.h",
     "Source/EpicGame/Private/JarvisGeneratedWorldActor.cpp",
+    "Source/EpicGame/Public/JarvisMissionSubsystem.h",
+    "Source/EpicGame/Private/JarvisMissionSubsystem.cpp",
     "Content/Python/import_jarvis_assets.py",
 )
 
@@ -76,6 +78,7 @@ def validate():
     assert "SpawnActor<APrototypeInteractableActor>" in game_mode
     assert "UJarvisGameSpecSubsystem" in game_mode
     assert "BuildFromGameSpecJson" in game_mode
+    assert "InitializeFromGameSpecJson" in game_mode
 
     interactable = (PROJECT / "Source/EpicGame/Private/PrototypeInteractableActor.cpp").read_text(encoding="utf-8")
     assert "Objective complete" in interactable
@@ -97,6 +100,12 @@ def validate():
     for generated_feature in ("BuildFromGameSpecJson", "MaxGeneratedRegions", "MaxGeneratedEntities", "MaxGeneratedObjectives", "AddInstance", "SpawnActor<APrototypeInteractableActor>", "schemaVersion"):
         assert generated_feature in world_builder, f"Missing generated-world feature: {generated_feature}"
     assert 'TryGetObjectField(TEXT("gameSpec")' in world_builder
+
+    mission_header = (PROJECT / "Source/EpicGame/Public/JarvisMissionSubsystem.h").read_text(encoding="utf-8")
+    mission_source = (PROJECT / "Source/EpicGame/Private/JarvisMissionSubsystem.cpp").read_text(encoding="utf-8")
+    for mission_feature in ("InitializeFromGameSpecJson", "CompleteObjective", "SaveProgress", "LoadProgress", "MaxProgressBytes", "Progress.json", "completedObjectives", "SavedPrompt"):
+        assert mission_feature in mission_header + mission_source, f"Missing mission feature: {mission_feature}"
+    assert "CompleteObjective(ObjectiveIndex)" in interactable
     return True
 
 

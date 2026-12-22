@@ -89,6 +89,11 @@ class JarvisMCPServer:
             {"name":"godot_read_inspection","description":"Read the latest Godot project inspection report.","inputSchema":empty},
             {"name":"godot_get_preview","description":"Return the latest Blender city preview image.","inputSchema":empty},
             {"name":"godot_read_manifest","description":"Read the generated GLB asset manifest.","inputSchema":empty},
+            {"name":"godot_launch","description":"Launch the fixed Jarvis Godot project on this Linux desktop.","inputSchema":empty},
+            {"name":"godot_status","description":"Check whether the managed Jarvis Godot desktop process is running.","inputSchema":empty},
+            {"name":"godot_stop","description":"Gracefully stop the managed Jarvis Godot desktop process.","inputSchema":empty},
+            {"name":"godot_capture_window","description":"Capture the active Linux window as a PNG image.","inputSchema":empty},
+            {"name":"godot_read_runtime_log","description":"Read the bounded tail of the managed Godot runtime log.","inputSchema":empty},
         ]
 
     def _pipeline_command(self,name: str,arguments: dict[str,Any])->dict[str,Any]:
@@ -128,10 +133,25 @@ class JarvisMCPServer:
         encoded=base64.b64encode(path.read_bytes()).decode("ascii")
         return {"content":[{"type":"image","data":encoded,"mimeType":"image/png"}]}
 
+    def _runtime(self):
+        from orchestration.godot_runtime import GodotRuntime
+        return GodotRuntime(self.project_root)
+
     def _call_tool(self,name: Any,arguments: Any)->dict[str,Any]:
         if not isinstance(arguments,dict): raise ValueError("Tool arguments must be a JSON object")
         if name in {"godot_doctor","godot_generate_assets","godot_import_assets","godot_validate","godot_smoke_test","godot_inspect"}:
             return self._pipeline_command(name,arguments)
+        if name in {"godot_launch","godot_status","godot_stop","godot_capture_window","godot_read_runtime_log"}:
+            if arguments: raise ValueError(f"{name} takes no arguments")
+            runtime=self._runtime()
+            if name=="godot_launch": data=runtime.launch()
+            elif name=="godot_status": data=runtime.status()
+            elif name=="godot_stop": data=runtime.stop()
+            elif name=="godot_read_runtime_log": data={"log":runtime.read_log()}
+            else:
+                encoded=base64.b64encode(runtime.capture_active_window()).decode("ascii")
+                return {"content":[{"type":"image","data":encoded,"mimeType":"image/png"}]}
+            return {"content":[{"type":"text","text":_json_text(data)}]}
         if name=="godot_read_inspection":
             if arguments: raise ValueError("godot_read_inspection takes no arguments")
             return self._read_json(name,"game/Godot/artifacts/godot_inspection.json",2_000_000)

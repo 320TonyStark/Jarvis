@@ -1,5 +1,6 @@
 import { interpretGamePrompt, buildPromptObjective } from "./game-intent.mjs";
 import { createGameSpec } from "./game-spec.mjs";
+import { createDetailedGameSpec, createBuildPlan } from "./game-planner.mjs";
 const TAU = Math.PI * 2;
 const THEMES = {
   forest:{name:"Lumenwood",sky:"#071b1b",floor:"#12372f",wall:"#1c5848",glow:"#78f0b2",accent:"#d4ff9b",hazard:"#ff8d72"},
@@ -238,6 +239,18 @@ export function mountGameStudio(){
     $("hud-relics").textContent=game.collected+"/"+game.blueprint.world.relics.length;
     $("hud-lives").textContent="♥".repeat(Math.max(0,game.player.lives))+"♡".repeat(Math.max(0,3-game.player.lives));
     $("hud-objective").textContent=game.blueprint.objective;
+  }
+  function exportBuildPlan(){
+    if(!game?.blueprint?.planningSpec||!game?.blueprint?.buildPlan)return;
+    const payload={gameSpec:game.blueprint.planningSpec,buildPlan:game.blueprint.buildPlan};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="Jarvis-BuildPlan-"+game.blueprint.id+".json";
+    document.body.append(link);link.click();link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status("DETAILED GAME PLAN EXPORTED");
   }
   function exportGameSpec(){
     if(!game?.blueprint?.spec)return;
@@ -639,6 +652,7 @@ export function mountGameStudio(){
   $("forge-button").addEventListener("click",()=>forge(false));$("new-seed-button").addEventListener("click",()=>forge(false));$("restart-button").addEventListener("click",()=>forge(true));$("pause-button").addEventListener("click",pause);
   $("save-world-button").addEventListener("click",saveCurrentWorld);
   $("export-game-spec-button").addEventListener("click",exportGameSpec);
+  $("export-build-plan-button").addEventListener("click",exportBuildPlan);
   $("share-world-button").addEventListener("click",shareCurrentWorld);
   $("load-world-button").addEventListener("click",loadSavedWorld);
   $("assistant-link").addEventListener("click",()=>{location.href="./assistant.html";});

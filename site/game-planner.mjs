@@ -287,7 +287,7 @@ export function createBuildPlan(spec, registry = createCapabilityRegistry()) {
     if (id.startsWith("asset.")) dependencies.push("assets.blender.prepare");
     if (!id.startsWith("test.")) dependencies.push("unreal.project.prepare");
     add(taskId, cap.name, "capability", spec.requirements.filter(r => r.capabilityIds.includes(id)).map(r => r.id), dependencies);
-    if (!["implemented", "partial"].includes(cap.status)) unresolved.push({ capabilityId: id, reason: cap.status === "unsupported" ? "runtime-not-implemented" : "not-registered" });
+    if (!["implemented", "partial"].includes(cap.status)) unresolved.push({ capabilityId: id, reason: cap.status === "unsupported" ? "runtime-not-implemented" : cap.status === "planned" ? "implementation-planned" : "not-registered" });
   }
   add("tests.acceptance", "Generate capability acceptance and prompt-fidelity tests", "testing", spec.requirements.map(r => r.id), [...[...closure].map(id => `capability.${id}`), "plan.validate"]);
   const indegree = new Map([...tasks.keys()].map(id => [id, 0]));

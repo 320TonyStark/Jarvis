@@ -24,6 +24,8 @@ def validate():
         "output-dir",
         "used_filenames",
         "destination.is_file()",
+        "hasArmature",
+        "animationBaked",
     ):
         assert token in source, f"Blender exporter is missing {token!r}"
 

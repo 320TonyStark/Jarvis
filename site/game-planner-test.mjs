@@ -40,7 +40,7 @@ test("does not report planned or unsupported runtime capabilities as implemented
   const spec = createDetailedGameSpec(prompts[0]);
   assert.ok(spec.capabilityReport.unsupported.includes("vehicle.driving"));
   assert.ok(spec.capabilityReport.unsupported.includes("npc.behavior"));
-  assert.deepEqual(spec.capabilityReport.supported, ["test.schema"]);
+  assert.deepEqual(spec.capabilityReport.supported, []);
 });
 
 test("build planner produces a stable acyclic dependency order and honest gaps", () => {

@@ -57,7 +57,8 @@ class MCPServerTests(unittest.TestCase):
             [tool["name"] for tool in tools],
             ["submit_task", "list_tasks", "get_task", "engine_doctor",
              "generate_city_assets", "import_city_assets", "build_unreal_editor",
-             "inspect_engine_project", "read_city_manifest", "get_city_preview", "cancel_task"],
+             "inspect_engine_project", "read_city_manifest", "get_city_preview",
+             "inspect_unreal_editor", "read_editor_inspection", "get_unreal_preview", "cancel_task"],
         )
 
     def test_tools_call_rejects_falsey_non_object_arguments(self):

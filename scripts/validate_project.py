@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the GAME FACTORY 500 repository foundation without external dependencies."""
+"""Validate the Jarvis repository foundation and Godot game project."""
 import json
 import subprocess
 import sys
@@ -11,38 +11,37 @@ REQUIRED_FILES = [
     "agents/registry/agents.json", "orchestration/config.json",
     "orchestration/README.md", "shared-memory/README.md",
     "testing/quality-gates.md", "benchmarks/performance-budget.md",
-    "game/README.md", "game/Unreal/EpicGame.uproject",
-    "game/Unreal/README.md", "game/Unreal/PIPELINE.md",
-    "game/Unreal/Scripts/import_blender_assets.py",
-    "scripts/validate_unreal_project.py", "scripts/game_pipeline.py",
-    "scripts/blender/generate_city_assets.py", "tests/test_game_pipeline.py",
+    "game/README.md", "game/GODOT_PIPELINE.md", "game/Godot/project.godot",
+    "game/Godot/scenes/main.tscn", "game/Godot/scripts/player_controller.gd",
+    "game/Godot/scripts/city_world.gd", "scripts/game_pipeline.py",
+    "scripts/blender/generate_godot_assets.py", "tests/test_game_pipeline.py",
 ]
 
-
 def main():
-    missing = [p for p in REQUIRED_FILES if not (ROOT / p).is_file()]
-    if missing:
-        raise SystemExit("Missing required files: " + ", ".join(missing))
-    registry = json.loads((ROOT / "agents/registry/agents.json").read_text(encoding="utf-8"))
-    agents = registry["agents"]
-    ids = [a["id"] for a in agents]
-    assert len(agents) == 500, f"Expected 500 registered identities, found {len(agents)}"
-    assert len(ids) == len(set(ids)), "Agent IDs must be unique"
-    counts = {}
+    missing=[p for p in REQUIRED_FILES if not (ROOT/p).is_file()]
+    if missing: raise SystemExit("Missing required files: "+", ".join(missing))
+    registry=json.loads((ROOT/"agents/registry/agents.json").read_text(encoding="utf-8"))
+    agents=registry["agents"]
+    ids=[a["id"] for a in agents]
+    assert len(agents)==500, f"Expected 500 registered identities, found {len(agents)}"
+    assert len(ids)==len(set(ids)), "Agent IDs must be unique"
+    counts={}
     for agent in agents:
-        for key in ("id", "studio", "specialization", "status", "execution_state"):
-            assert agent.get(key), f"{agent.get('id', 'unknown')} missing {key}"
-        counts[agent["studio"]] = counts.get(agent["studio"], 0) + 1
-        assert agent["status"] == "registered"
-        assert agent["execution_state"] == "not_started"
-    assert len(counts) == 10, f"Expected 10 studios, found {len(counts)}"
-    assert all(n == 50 for n in counts.values()), f"Expected 50 identities per studio: {counts}"
-    config = json.loads((ROOT / "orchestration/config.json").read_text(encoding="utf-8"))
-    assert config["worker_pool"]["initial_concurrency"] >= 1
-    assert config["worker_pool"]["initial_concurrency"] <= config["worker_pool"]["maximum"]
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "validate_unreal_project.py")], cwd=ROOT, check=True)
-    print("PASS: repository foundation, 500 identities, 10 studios, orchestration config, and UE5 project structure are valid.")
+        for key in ("id","studio","specialization","status","execution_state"):
+            assert agent.get(key), f"{agent.get('id','unknown')} missing {key}"
+        counts[agent["studio"]]=counts.get(agent["studio"],0)+1
+        assert agent["status"]=="registered"
+        assert agent["execution_state"]=="not_started"
+    assert len(counts)==10, f"Expected 10 studios, found {len(counts)}"
+    assert all(n==50 for n in counts.values()), f"Expected 50 identities per studio: {counts}"
+    config=json.loads((ROOT/"orchestration/config.json").read_text(encoding="utf-8"))
+    assert config["worker_pool"]["initial_concurrency"]>=1
+    assert config["worker_pool"]["initial_concurrency"]<=config["worker_pool"]["maximum"]
+    project=(ROOT/"game/Godot/project.godot").read_text(encoding="utf-8")
+    assert '"gl_compatibility"' in project, "Godot Compatibility renderer must remain enabled"
+    assert '"4.8"' in project, "Godot project version must remain pinned to 4.8"
+    subprocess.run([sys.executable,str(ROOT/"scripts/game_pipeline.py"),"doctor"],cwd=ROOT,check=True)
+    print("PASS: repository foundation, 500 identities, orchestration config, and Godot 4.8 project structure are valid.")
 
-
-if __name__ == "__main__":
+if __name__=="__main__":
     main()

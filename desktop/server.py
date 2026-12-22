@@ -183,7 +183,7 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                 "model": model,
                 "stream": False,
                 "messages": [{"role": "system", "content": CHAT_SYSTEM_PROMPT}, *normalized],
-                "options": {"num_predict": 900, "temperature": 0.6},
+                "options": {"num_predict": 1800, "temperature": 0.6},
                 "keep_alive": "30m",
             }).encode("utf-8")
             request = Request(
@@ -199,6 +199,10 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                         )
                     result = json.loads(raw_response.decode("utf-8"))
                 reply = result.get("message", {}).get("content")
+                if result.get("done_reason") == "length":
+                    raise RuntimeError("The local model reached its response-length limit. Please ask for a shorter answer or split the request into parts.")
+                if result.get("done") is False:
+                    raise RuntimeError("The local model did not finish generating its response. Please retry.")
                 if not isinstance(reply, str) or not reply.strip():
                     raise RuntimeError("The local model returned an empty response.")
                 # The local chat endpoint currently returns complete responses, not tokens.

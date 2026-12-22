@@ -153,8 +153,9 @@ export function mountGameStudio(){
     const player=b.mode==="platformer"
       ?{x:70,y:w.platforms[0].y-34,w:23,h:34,vx:0,vy:0,grounded:false,lives:3,invuln:0}
       :{x:b.mode==="explorer"?w.start.x*32+16:w.center.x,y:b.mode==="explorer"?w.start.y*32+16:w.center.y,r:12,lives:3,invuln:0,dash:0};
-    game={blueprint:b,player,playerStart:{x:player.x,y:player.y},collected:0,state:"playing",enemies:w.enemies.map((e,i)=>({...e,r:b.mode==="platformer"?13:12,speed:b.mode==="arena"?80+i*8:b.mode==="explorer"?42+i*7:50})),
-      relics:w.relics.map((e,i)=>({...e,active:true,phase:i*1.7})),particles:[],camera:{x:0,y:0},dashCooldown:0,hitFlash:0,paused:false,message:""};
+    const worldPoint=e=>b.mode==="explorer"?{...e,x:e.x*32+16,y:e.y*32+16}:{...e};
+    game={blueprint:b,player,playerStart:{x:player.x,y:player.y},collected:0,state:"playing",enemies:w.enemies.map((e,i)=>({...worldPoint(e),r:b.mode==="platformer"?13:12,speed:b.mode==="arena"?80+i*8:b.mode==="explorer"?42+i*7:50})),
+      relics:w.relics.map((e,i)=>({...worldPoint(e),active:true,phase:i*1.7})),particles:[],camera:{x:0,y:0},dashCooldown:0,hitFlash:0,paused:false,message:""};
     $("game-placeholder").hidden=true;$("game-hud").hidden=false;$("game-actions").hidden=false;$("touch-controls").hidden=false;
     $("game-title").textContent=b.title;$("forge-button").textContent="FORGE ANOTHER";$("game-stage").classList.add("active");
     hud();status("WORLD FORGED · SEED "+b.id.toUpperCase());$("game-stage").scrollIntoView({behavior:"smooth",block:"nearest"});last=0;render(0);
@@ -285,7 +286,7 @@ export function mountGameStudio(){
         else{ctx.fillStyle=t.floor;ctx.fillRect(px,py,cell,cell);ctx.fillStyle="rgba(255,255,255,.025)";ctx.fillRect(px+2,py+2,cell-4,cell-4);}
       }
       portal(w.exit.x*cell+16,w.exit.y*cell+16,time,game.collected>=w.relics.length);
-      for(const r of game.relics)if(r.active)crystal(r.x*cell+16,r.y*cell+16,9,t.accent,time+r.phase);
+      for(const r of game.relics)if(r.active)crystal(r.x,r.y,9,t.accent,time+r.phase);
     }else if(b.mode==="arena"){
       ctx.fillStyle=t.floor;ctx.fillRect(0,0,w.width,w.height);ctx.strokeStyle="rgba(255,255,255,.06)";
       for(let x=0;x<w.width;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,w.height);ctx.stroke();}

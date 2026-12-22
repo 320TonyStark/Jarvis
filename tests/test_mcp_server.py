@@ -1,5 +1,6 @@
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,8 +14,14 @@ class MCPServerTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
+        subprocess.run(["git", "-C", str(self.root), "init", "-q"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "config", "user.email", "tests@example.invalid"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "config", "user.name", "Jarvis Tests"], check=True)
+        (self.root / "README.md").write_text("test repository\\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.root), "add", "README.md"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "commit", "-qm", "initial"], check=True)
         self.queue = LocalTaskQueue(self.root / "tasks.sqlite3")
-        self.server = JarvisMCPServer(self.queue)
+        self.server = JarvisMCPServer(self.queue, repo_root=self.root)
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -42,6 +49,7 @@ class MCPServerTests(unittest.TestCase):
         self.assertEqual(result["protocolVersion"], "2024-11-05")
         self.assertIn("tools", result["capabilities"])
         self.assertEqual(result["serverInfo"]["name"], "jarvis-task-queue")
+        self.assertIn("isolated multi-agent workspace", result["instructions"])
 
     def test_initialize_rejects_non_object_params(self):
         response = self.request("initialize", ["invalid"])
@@ -55,8 +63,107 @@ class MCPServerTests(unittest.TestCase):
         tools = self.request("tools/list")["result"]["tools"]
         self.assertEqual(
             [tool["name"] for tool in tools],
-            ["submit_task", "list_tasks", "get_task", "cancel_task"],
+            ["submit_task", "list_tasks", "get_task", "list_agent_workspaces", "create_agent_workspace", "validate_agent_workspace", "list_agent_workspace_files", "read_agent_workspace_file", "write_agent_workspace_files", "get_agent_workspace_diff", "release_agent_workspace", "cancel_task"],
         )
+
+
+
+    def test_mcp_workspace_board_lists_assignments_without_file_contents(self):
+        self.tool("create_agent_workspace", {
+            "agent_id": "claude", "task_id": "feature-001",
+            "owned_paths": ["game/feature"],
+        })
+        result = self.text_result(self.tool("list_agent_workspaces", {"status": "active"}))
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["task_id"], "feature-001")
+        self.assertEqual(result[0]["agent_id"], "claude")
+        self.assertEqual(result[0]["owned_paths"], ["game/feature"])
+        self.assertNotIn("content", result[0])
+
+    def test_mcp_agent_workspace_tools_enforce_scope_and_release(self):
+        created = self.text_result(self.tool("create_agent_workspace", {
+            "agent_id": "claude",
+            "task_id": "vehicle-001",
+            "owned_paths": ["game/vehicles"],
+        }))
+        self.assertEqual(created["branch"], "agents/claude/vehicle-001")
+        worktree = Path(created["worktree"])
+        (worktree / "game/vehicles").mkdir(parents=True)
+        (worktree / "game/vehicles/vehicle.py").write_text("vehicle = True\\n")
+        (worktree / "tests").mkdir()
+        (worktree / "tests/test_escape.py").write_text("assert True\\n")
+        report = self.text_result(self.tool("validate_agent_workspace", {
+            "task_id": "vehicle-001",
+        }))
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["unauthorized_files"], ["tests/test_escape.py"])
+        released = self.text_result(self.tool("release_agent_workspace", {
+            "task_id": "vehicle-001",
+        }))
+        self.assertEqual(released["status"], "released")
+        self.assertTrue(worktree.is_dir())
+
+    def test_mcp_agent_workspace_tool_rejects_overlapping_scope(self):
+        self.tool("create_agent_workspace", {
+            "agent_id": "claude", "task_id": "vehicle-001",
+            "owned_paths": ["game/vehicles"],
+        })
+        result = self.tool("create_agent_workspace", {
+            "agent_id": "chatgpt", "task_id": "review-001",
+            "owned_paths": ["game"],
+        })
+        self.assertTrue(result["isError"])
+        self.assertIn("File ownership conflict", result["content"][0]["text"])
+
+
+    def test_mcp_agent_can_list_only_files_in_reserved_paths(self):
+        created = self.text_result(self.tool("create_agent_workspace", {
+            "agent_id": "claude", "task_id": "listing-001",
+            "owned_paths": ["game/feature"],
+        }))
+        worktree = Path(created["worktree"])
+        (worktree / "game/feature").mkdir(parents=True)
+        (worktree / "game/feature/main.py").write_text("value = 1\\n")
+        (worktree / "tests").mkdir()
+        (worktree / "tests/hidden.py").write_text("secret = True\\n")
+        result = self.text_result(self.tool("list_agent_workspace_files", {
+            "task_id": "listing-001",
+        }))
+        self.assertEqual(result["files"], ["game/feature/main.py"])
+        self.assertFalse(result["truncated"])
+
+    def test_mcp_agent_can_read_write_and_review_scoped_code(self):
+        created = self.text_result(self.tool("create_agent_workspace", {
+            "agent_id": "claude", "task_id": "feature-001",
+            "owned_paths": ["game/feature"],
+        }))
+        written = self.text_result(self.tool("write_agent_workspace_files", {
+            "task_id": "feature-001",
+            "files": [{"path": "game/feature/main.py", "content": "value = 42\\n"}],
+        }))
+        self.assertEqual(written["status"], "written_uncommitted")
+        read = self.text_result(self.tool("read_agent_workspace_file", {
+            "task_id": "feature-001", "path": "game/feature/main.py",
+        }))
+        self.assertEqual(read["content"], "value = 42\\n")
+        diff = self.text_result(self.tool("get_agent_workspace_diff", {
+            "task_id": "feature-001",
+        }))
+        self.assertTrue(diff["validation"]["valid"])
+        self.assertIn("game/feature/main.py", diff["validation"]["changed_files"])
+        self.assertIn("value = 42", diff["patch"])
+
+    def test_mcp_agent_file_write_refuses_unowned_paths(self):
+        self.tool("create_agent_workspace", {
+            "agent_id": "claude", "task_id": "feature-001",
+            "owned_paths": ["game/feature"],
+        })
+        result = self.tool("write_agent_workspace_files", {
+            "task_id": "feature-001",
+            "files": [{"path": "tests/test_escape.py", "content": "assert True"}],
+        })
+        self.assertTrue(result["isError"])
+        self.assertIn("outside this agent", result["content"][0]["text"])
 
     def test_tools_call_rejects_falsey_non_object_arguments(self):
         for invalid in ([], "", 0, False, None):

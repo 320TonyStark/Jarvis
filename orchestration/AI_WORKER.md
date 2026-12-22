@@ -35,6 +35,16 @@ python -m scripts.health_check
 
 Use `--model MODEL_NAME` to select another installed Ollama model, `--ollama-url URL` to select another local Ollama endpoint, and `--timeout SECONDS` to adjust the bounded inference timeout. The same values can be supplied through `OLLAMA_MODEL` and `OLLAMA_URL` environment variables.
 
+## Optional Claude provider
+
+Claude is available only when explicitly selected; the default `auto` mode remains local Ollama and never silently sends prompts to a hosted provider. To opt in, configure `ANTHROPIC_API_KEY` in the worker process environment and run:
+
+```bash
+ANTHROPIC_API_KEY=<your-key> python orchestration/ai_worker.py --provider anthropic --model <anthropic-model-id> --watch --max-tasks 0
+```
+
+Use the current model ID supported by your Anthropic account. The API key is read from the environment and is not stored in the SQLite queue or repository. Hosted Anthropic API usage may incur charges and is billed separately from a Claude chat subscription. Never put the key in a task payload, project file, prompt, or commit. No Claude request is made until `--provider anthropic` is explicitly selected.
+
 ## Real-model acceptance
 
 With Ollama running and the selected model installed, run:

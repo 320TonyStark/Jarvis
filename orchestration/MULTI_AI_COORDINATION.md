@@ -2,10 +2,13 @@
 
 ## Status and scope
 
-The first coordination layer adds isolated Git worktrees and an exclusive
-file-scope ledger. It does **not** yet launch Claude or ChatGPT, call hosted
-model APIs, merge branches, or claim that external agents are connected.
-The existing local Ollama worker and MCP queue remain unchanged.
+The coordination layer adds isolated Git worktrees, exclusive file-scope
+reservations, a shared assignment board, scoped file read/write tools, and
+bounded diff review through MCP. Jarvis also includes an explicitly opt-in
+Anthropic Claude inference provider for queued artifact tasks. It does not
+launch Claude Code as an autonomous shell process or merge branches
+automatically. External MCP clients connect after their local configuration
+is set up as described in `MCP_SERVER.md`.
 
 ## Safety model
 
@@ -93,17 +96,20 @@ environment and pass an Anthropic model ID with `--model`. API usage can incur
 charges and is billed separately from a Claude chat subscription. Never place
 the key in task data, prompts, logs, or repository files.
 
-This provider adapter gives Jarvis a Claude inference path for queued artifact
-tasks. It does not, by itself, launch Claude Code as a filesystem-editing agent
-or connect the Claude desktop/chat app to the MCP bridge. Returned artifacts
-remain subject to Jarvis validation and are not automatically applied to
-repository worktrees.
+This provider adapter gives Jarvis a Claude inference path for queued
+artifact tasks. Separately, Claude Desktop or Claude Code can connect directly
+to the local MCP server and use its scoped workspace tools to read and write
+code in assigned worktrees. These are two different connection paths:
+- **Claude MCP client:** uses the user's existing Claude client authentication
+  and calls local Jarvis tools; no Anthropic API key is required for MCP itself.
+- **Jarvis Anthropic provider:** uses `ANTHROPIC_API_KEY` for hosted inference
+  and may incur API charges.
 
-For any future Claude Code CLI adapter, keep the same boundaries: opt-in
-configuration, credentials read only from the user's local authenticated
-environment, per-task model/timeout/token/spend limits, no access beyond the
-assigned worktree, structured artifact output, and provider-independent task
-records.
+Neither path gives an agent unrestricted shell access through the Jarvis MCP
+server. MCP file writes remain scoped, bounded, uncommitted, and subject to
+independent review and CI. The optional provider has a fixed response-token
+cap and request timeout; account-level spend controls remain the operator's
+responsibility.
 
 ## Integration gate
 

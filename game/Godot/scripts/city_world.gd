@@ -1,11 +1,12 @@
 extends Node3D
 class_name JarvisCityWorld
 
-@export var blocks_per_side: int = 5
+@export_range(2, 8, 1) var blocks_per_side: int = 5
 @export var block_spacing: float = 34.0
-@export var road_width: float = 12.0
+@export var road_width: float = 11.0
 @export var generate_on_ready: bool = true
 var _materials: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	if generate_on_ready:
@@ -15,34 +16,24 @@ func generate_city() -> void:
 	for child in get_children():
 		child.queue_free()
 	_materials.clear()
+	_rng.seed = 20261222
 	_make_ground()
 	var half := float(blocks_per_side - 1) * block_spacing * 0.5
 	for i in range(blocks_per_side):
 		var offset := float(i) * block_spacing - half
-		_make_road(Vector3(offset, 0.015, 0), Vector3(road_width, 0.03, blocks_per_side * block_spacing + road_width))
-		_make_road(Vector3(0, 0.016, offset), Vector3(blocks_per_side * block_spacing + road_width, 0.03, road_width))
+		_make_road(Vector3(offset, 0.02, 0), Vector3(road_width, 0.04, blocks_per_side * block_spacing + road_width))
+		_make_road(Vector3(0, 0.021, offset), Vector3(blocks_per_side * block_spacing + road_width, 0.04, road_width))
+		_make_sidewalks(offset, half)
 	for x in range(blocks_per_side - 1):
 		for z in range(blocks_per_side - 1):
-			var center := Vector3((float(x) + 1.0) * block_spacing - half - block_spacing * 0.5, 0.0,
-				(float(z) + 1.0) * block_spacing - half - block_spacing * 0.5)
-			_make_building(center)
+			var center := Vector3((float(x) - float(blocks_per_side - 2) * 0.5) * block_spacing, 0,
+				(float(z) - float(blocks_per_side - 2) * 0.5) * block_spacing)
+			_make_building(center, x, z)
+	_spawn_traffic(4, half)
+	_spawn_pedestrians(10)
 
 func _make_ground() -> void:
-	var ground := StaticBody3D.new()
-	ground.name = "Ground"
-	add_child(ground)
-	var mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(240, 240)
-	mesh.mesh = plane
-	mesh.material_override = _material("ground", Color("#65756d"))
-	ground.add_child(mesh)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(240, 0.5, 240)
-	collision.shape = shape
-	collision.position.y = -0.25
-	ground.add_child(collision)
+	_solid_box("Ground", Vector3(0,-0.4,0), Vector3(210,0.8,210), Color("#65756d"))
 
 func _make_road(position: Vector3, size: Vector3) -> void:
 	var road := MeshInstance3D.new()
@@ -50,45 +41,140 @@ func _make_road(position: Vector3, size: Vector3) -> void:
 	mesh.size = size
 	road.mesh = mesh
 	road.position = position
-	road.material_override = _material("road", Color("#28343d"))
+	road.material_override = _material("road", Color("#28343d"), 0.96)
 	add_child(road)
+	# Dashed lane markings are cheap, static meshes.
+	if size.x < size.z:
+		for z in range(-int(size.z * 0.5) + 5, int(size.z * 0.5) - 4, 9):
+			_solid_visual("LaneMark", position + Vector3(0,0.026,z), Vector3(0.16,0.025,3.2), Color("#d7c99a"))
+	else:
+		for x in range(-int(size.x * 0.5) + 5, int(size.x * 0.5) - 4, 9):
+			_solid_visual("LaneMark", position + Vector3(x,0.026,0), Vector3(3.2,0.025,0.16), Color("#d7c99a"))
 
-func _make_building(center: Vector3) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(abs(center.x * 13.0 + center.z * 37.0)) + 90210
-	var width := rng.randf_range(10.0, 17.0)
-	var depth := rng.randf_range(10.0, 17.0)
-	var floors := rng.randi_range(2, 8)
-	var height := float(floors) * 3.1
-	var body := StaticBody3D.new()
-	body.name = "Building_%d_%d" % [int(center.x), int(center.z)]
-	body.position = center + Vector3(0, height * 0.5, 0)
-	add_child(body)
-	var mesh_instance := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(width, height, depth)
-	mesh_instance.mesh = box
-	var palette := [Color("#b9a68d"), Color("#a66f58"), Color("#778b91"), Color("#c3bda9")]
-	mesh_instance.material_override = _material("building_%d" % floors, palette[rng.randi_range(0, palette.size() - 1)])
-	body.add_child(mesh_instance)
-	var shape := CollisionShape3D.new()
-	var collision := BoxShape3D.new()
-	collision.size = box.size
-	shape.shape = collision
-	body.add_child(shape)
+func _make_sidewalks(road_offset: float, half: float) -> void:
+	for side in [-1.0, 1.0]:
+		var p := Vector3(road_offset + side * (road_width * 0.5 + 1.3), 0.13, 0)
+		_solid_visual("Sidewalk", p, Vector3(2.6,0.22,half*2.0+road_width), Color("#a9a69a"))
+		var q := Vector3(0,0.135,road_offset + side * (road_width * 0.5 + 1.3))
+		_solid_visual("Sidewalk", q, Vector3(half*2.0+road_width,0.22,2.6), Color("#a9a69a"))
+
+func _make_building(center: Vector3, x: int, z: int) -> void:
+	var width := _rng.randf_range(14.0, 18.0)
+	var depth := _rng.randf_range(14.0, 18.0)
+	var floors := _rng.randi_range(2, 6)
+	var height := float(floors) * 3.15
+	var wall_colors := [Color("#c7b99f"),Color("#a96e56"),Color("#71868c"),Color("#c8c6b9"),Color("#8a8176")]
+	var wall_color: Color = wall_colors[_rng.randi_range(0, wall_colors.size()-1)]
+	var trim := Color("#343c43")
+	var building := Node3D.new()
+	building.name = "Building_%02d_%02d" % [x,z]
+	building.position = center
+	add_child(building)
+	# Three solid sides plus a split front wall make a real doorway opening.
+	_solid_box_child(building,"BackWall",Vector3(0,height*0.5,depth*0.5),Vector3(width,height,0.45),wall_color)
+	_solid_box_child(building,"LeftWall",Vector3(-width*0.5,height*0.5,0),Vector3(0.45,height,depth),wall_color)
+	_solid_box_child(building,"RightWall",Vector3(width*0.5,height*0.5,0),Vector3(0.45,height,depth),wall_color)
+	_solid_box_child(building,"FrontLeft",Vector3(-width*0.34,height*0.5,-depth*0.5),Vector3(width*0.32,height,0.45),wall_color)
+	_solid_box_child(building,"FrontRight",Vector3(width*0.34,height*0.5,-depth*0.5),Vector3(width*0.32,height,0.45),wall_color)
+	_solid_box_child(building,"DoorLintel",Vector3(0,height-0.25,-depth*0.5),Vector3(width*0.36,0.5,0.45),trim)
+	_solid_visual_child(building,"Roof",Vector3(0,height+0.12,0),Vector3(width+0.6,0.24,depth+0.6),trim)
+	_solid_visual_child(building,"EntryCanopy",Vector3(0,2.75,-depth*0.5-0.9),Vector3(4.0,0.22,2.1),trim)
 	for floor in range(floors):
-		var window := MeshInstance3D.new()
-		var pane := BoxMesh.new()
-		pane.size = Vector3(width * 0.55, 1.05, 0.08)
-		window.mesh = pane
-		window.position = Vector3(0, -height * 0.5 + 1.8 + floor * 3.1, -depth * 0.5 - 0.045)
-		window.material_override = _material("glass", Color("#263f50"))
-		body.add_child(window)
+		var y := 1.8 + float(floor)*3.15
+		for column in range(3):
+			var wx := -width*0.34 + float(column)*width*0.34
+			if absf(wx) < 1.5:
+				continue
+			_solid_visual_child(building,"Window",Vector3(wx,y,-depth*0.5-0.24),Vector3(1.55,1.3,0.09),Color("#263f50"))
+			_solid_visual_child(building,"Window",Vector3(wx,y,depth*0.5+0.24),Vector3(1.55,1.3,0.09),Color("#263f50"))
+	# Door target is an Area3D so the player can look at it without a solid door blocking the ray.
+	var door := Area3D.new()
+	door.name = "Entrance"
+	door.position = Vector3(0,1.2,-depth*0.5-0.38)
+	var door_shape_node := CollisionShape3D.new()
+	var door_shape := BoxShape3D.new()
+	door_shape.size = Vector3(2.2,2.4,1.0)
+	door_shape_node.shape = door_shape
+	door.add_child(door_shape_node)
+	door.set_script(load("res://scripts/interactable_building.gd"))
+	door.building_label = building.name
+	door.room_title = ["Corner Cafe","Neighborhood Office","Design Studio","Community Center"][int((x+z)%4)]
+	building.add_child(door)
 
-func _material(key: String, color: Color) -> StandardMaterial3D:
+func _solid_box(label: String, position: Vector3, size: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.position = position
+	var mesh_node := _mesh_box(label+"Visual",size,color)
+	body.add_child(mesh_node)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
+
+func _solid_box_child(parent: Node3D, label: String, position: Vector3, size: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.position = position
+	body.add_child(_mesh_box(label+"Visual",size,color))
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	parent.add_child(body)
+
+func _solid_visual(label: String, position: Vector3, size: Vector3, color: Color) -> void:
+	var node := _mesh_box(label,size,color)
+	node.position = position
+	add_child(node)
+
+func _solid_visual_child(parent: Node3D, label: String, position: Vector3, size: Vector3, color: Color) -> void:
+	var node := _mesh_box(label,size,color)
+	node.position = position
+	parent.add_child(node)
+
+func _mesh_box(label: String, size: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.material_override = _material("color_"+str(color),color)
+	return node
+
+func _material(key: String, color: Color, roughness: float = 0.82) -> StandardMaterial3D:
 	if not _materials.has(key):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = color
-		mat.roughness = 0.82
-		_materials[key] = mat
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = roughness
+		_materials[key] = material
 	return _materials[key]
+
+func _spawn_traffic(count: int, half: float) -> void:
+	var extent := half + 0.5
+	var route := PackedVector3Array([
+		Vector3(-extent,0,-extent),Vector3(extent,0,-extent),
+		Vector3(extent,0,extent),Vector3(-extent,0,extent)
+	])
+	for i in range(count):
+		var car := Node3D.new()
+		car.set_script(load("res://scripts/traffic_car.gd"))
+		car.route = route
+		car.target_index = (i+1)%route.size()
+		car.global_position = route[i] + Vector3(0,0,0)
+		add_child(car)
+
+func _spawn_pedestrians(count: int) -> void:
+	var route := PackedVector3Array([
+		Vector3(-12,0,-12),Vector3(12,0,-12),Vector3(12,0,12),Vector3(-12,0,12)
+	])
+	for i in range(count):
+		var pedestrian := CharacterBody3D.new()
+		pedestrian.set_script(load("res://scripts/pedestrian.gd"))
+		pedestrian.waypoints = route
+		pedestrian.target_index = (i+1)%route.size()
+		pedestrian.global_position = route[i%route.size()] + Vector3(float(i%3)*0.6,0,float(i/3)*0.8)
+		add_child(pedestrian)

@@ -27,6 +27,7 @@ BLENDER_SCRIPT = ROOT / "scripts" / "blender" / "generate_city_assets.py"
 IMPORT_SCRIPT = ROOT / "game" / "Unreal" / "Scripts" / "import_blender_assets.py"
 EXPORT_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "BlenderExports"
 FBX_PATH = EXPORT_DIR / "Jarvis_Modular_City.fbx"
+MANIFEST_PATH = EXPORT_DIR / "asset_manifest.json"
 
 
 def find_blender(explicit: str | None = None) -> str | None:
@@ -79,6 +80,7 @@ def doctor(args: argparse.Namespace) -> int:
         "unreal_editor_cmd": editor,
         "unreal_build_tool": builder,
         "fbx_export_exists": FBX_PATH.is_file(),
+        "asset_manifest_exists": MANIFEST_PATH.is_file(),
         "import_script_exists": IMPORT_SCRIPT.is_file(),
         "ready_for_asset_generation": bool(blender),
         "ready_for_unreal_import": bool(editor and FBX_PATH.is_file()),
@@ -100,8 +102,8 @@ def generate_assets(args: argparse.Namespace) -> int:
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
     run([blender, "--background", "--python", str(BLENDER_SCRIPT), "--",
          "--output-dir", str(EXPORT_DIR)])
-    if not FBX_PATH.is_file():
-        raise RuntimeError("Blender exited without producing the expected FBX: " + str(FBX_PATH))
+    if not FBX_PATH.is_file() or not MANIFEST_PATH.is_file():
+        raise RuntimeError("Blender did not produce both the expected FBX and asset manifest.")
     print("PASS: Blender generated", FBX_PATH)
     return 0
 
@@ -110,10 +112,11 @@ def import_assets(args: argparse.Namespace) -> int:
     editor = find_editor(args.unreal_editor)
     if not editor:
         raise RuntimeError("UnrealEditor-Cmd not found. Set UNREAL_EDITOR_CMD or UE_ROOT.")
-    if not FBX_PATH.is_file():
-        raise RuntimeError("FBX export missing. Run generate-assets first.")
+    if not FBX_PATH.is_file() or not MANIFEST_PATH.is_file():
+        raise RuntimeError("FBX or asset manifest missing. Run generate-assets first.")
     env = os.environ.copy()
     env["JARVIS_FBX_PATH"] = str(FBX_PATH)
+    env["JARVIS_MANIFEST_PATH"] = str(MANIFEST_PATH)
     env["JARVIS_IMPORT_DEST"] = args.destination
     run([editor, str(PROJECT), "-unattended", "-nop4", "-nosplash", "-NullRHI",
          "-ExecutePythonScript=" + str(IMPORT_SCRIPT), "-log"], env=env)

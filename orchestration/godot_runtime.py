@@ -39,7 +39,7 @@ class GodotRuntime:
         proc=Path("/proc")/str(pid)
         try:
             executable=str((proc/"exe").resolve())
-            command=(proc/"cmdline").read_bytes().replace(b"\\0",b" ").decode("utf-8","replace")
+            command=(proc/"cmdline").read_bytes().replace(b"\0",b" ").decode("utf-8","replace")
         except OSError: return False
         return bool(state.get("executable") and state.get("project") and
                     executable==state["executable"] and state["project"] in command)
@@ -69,11 +69,11 @@ class GodotRuntime:
         state={"pid":process.pid,"executable":str(Path(executable).resolve()),
                "project":str(self.project),"started_at":time.time()}
         temporary=self.state_file.with_suffix(".tmp")
-        temporary.write_text(json.dumps(state,indent=2)+"\\n",encoding="utf-8")
+        temporary.write_text(json.dumps(state,indent=2)+"\n",encoding="utf-8")
         os.chmod(temporary,0o600); temporary.replace(self.state_file)
         time.sleep(.2)
         if process.poll() is not None:
-            raise GodotRuntimeError(f"Godot exited during startup (code {process.returncode}). Log tail:\\n{self.read_log()[-3000:]}")
+            raise GodotRuntimeError(f"Godot exited during startup (code {process.returncode}). Log tail:\n{self.read_log()[-3000:]}")
         return {"started":True,"pid":process.pid,"version":version,"project":str(self.project),"log_file":str(self.log_file)}
 
     def stop(self):
@@ -116,7 +116,7 @@ class GodotRuntime:
             except (OSError,subprocess.TimeoutExpired) as exc: errors.append(f"{binary}: {exc}"); continue
             if result.returncode==0 and output.is_file():
                 data=output.read_bytes()
-                if data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and 0<len(data)<=MAX_SCREENSHOT_BYTES: return data
+                if data.startswith(b"\x89PNG\r\n\x1a\n") and 0<len(data)<=MAX_SCREENSHOT_BYTES: return data
                 errors.append(f"{binary}: invalid or oversized PNG")
             else: errors.append(f"{binary}: exit {result.returncode}")
         detail="; ".join(errors) if errors else "No supported screenshot utility found."

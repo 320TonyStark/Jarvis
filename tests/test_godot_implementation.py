@@ -46,6 +46,34 @@ class GodotImplementationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "allowlist"):
             validate_requested_paths(["project.godot"], self.project)
 
+    def test_symlinked_source_directory_is_rejected(self):
+        scripts = self.project / "scripts"
+        moved = self.project / "scripts-real"
+        scripts.rename(moved)
+        scripts.symlink_to(moved, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "symbolic link"):
+            validate_requested_paths(["scripts/player_controller.gd"], self.project)
+
+    def test_symlinks_are_preserved_for_sandbox_validation(self):
+        outside = Path(self.temp.name) / "outside"
+        outside.mkdir()
+        (outside / "secret.txt").write_text("must not be copied", encoding="utf-8")
+        (self.project / "linked-assets").symlink_to(outside, target_is_directory=True)
+
+        def reject_symlink(staging):
+            self.assertTrue((staging / "linked-assets").is_symlink())
+            raise RuntimeError("sandbox rejected symbolic link")
+
+        with self.assertRaisesRegex(RuntimeError, "symbolic link"):
+            implement(
+                "Improve movement.",
+                ["scripts/player_controller.gd"],
+                self.project,
+                backend=FakeBackend(self.package()),
+                validator=reject_symlink,
+            )
+        self.assertEqual(self.source.read_text(), "extends CharacterBody3D\\n")
+
     def test_missing_source_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "missing"):
             validate_requested_paths(["scripts/game_state.gd"], self.project)

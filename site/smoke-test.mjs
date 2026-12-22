@@ -68,6 +68,8 @@ const a=generateGameBlueprint(prompt,7,"auto");
 const same=generateGameBlueprint(prompt,7,"auto");
 const different=generateGameBlueprint(prompt,8,"auto");
 assert.equal(a.seed,same.seed,"same prompt and serial produce a deterministic seed");
+assert.ok(a.spec&&a.spec.schemaVersion===1,"every generated blueprint carries the structured game specification");
+assert.equal(a.spec.seed,a.seed,"blueprint and specification share the same deterministic seed");
 assert.equal(a.title,same.title,"same seed produces the same title");
 assert.deepEqual(a.world,same.world,"same seed produces the same playable layout");
 assert.notEqual(a.id,different.id,"new forge serial produces a fresh world seed");

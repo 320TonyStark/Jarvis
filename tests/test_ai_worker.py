@@ -561,5 +561,79 @@ class WorkerTests(unittest.TestCase):
         self.assertFalse(process_one(self.queue, NeverCalled(), "worker-test"))
 
 
+    def test_godot_package_is_sandbox_validated_before_publication(self):
+        class GodotBackend:
+            model = "fake-godot"
+            def generate(self, prompt):
+                self.prompt = prompt
+                return json.dumps({
+                    "summary": "Created a Godot 4.8 city prototype.",
+                    "files": [
+                        {"path": "project.godot", "content": 'config_version=5\\n'},
+                        {"path": "scenes/main.tscn", "content": '[gd_scene format=3]\\n'},
+                    ],
+                })
+
+        workspace = Path(self.temp_dir.name) / "contenders"
+        task_id = self.queue.enqueue(
+            "Build a Godot game",
+            {"team_id": "gameplay", "runtime_profile": "godot"},
+        )
+        backend = GodotBackend()
+
+        def validate_staging(path):
+            staged = Path(path)
+            self.assertTrue((staged / "project.godot").is_file())
+            self.assertTrue((staged / "scenes" / "main.tscn").is_file())
+            return {
+                "status": "passed",
+                "sandbox": "bubblewrap",
+                "checks": ["editor_import_validation", "headless_scene_smoke"],
+            }
+
+        with patch("orchestration.ai_worker.validate_godot_project", side_effect=validate_staging) as validator:
+            self.assertTrue(process_one(
+                self.queue, backend, "worker-godot", workspace=workspace
+            ))
+
+        task = self.queue.get_task(task_id)
+        self.assertEqual(task["status"], "completed")
+        self.assertEqual(task["result"]["validation"]["sandbox"], "bubblewrap")
+        self.assertEqual(validator.call_count, 1)
+        self.assertTrue((workspace / "gameplay" / "project.godot").is_file())
+
+    def test_godot_profile_rejects_package_without_project_descriptor(self):
+        class IncompleteGodotBackend:
+            model = "fake-godot"
+            def generate(self, prompt):
+                return json.dumps({
+                    "summary": "Attempted a Godot package without its project descriptor.",
+                    "files": [{"path": "README.md", "content": "# Build notes\\n"}],
+                })
+
+        workspace = Path(self.temp_dir.name) / "contenders"
+        task_id = self.queue.enqueue(
+            "Build a Godot game",
+            {"team_id": "gameplay", "runtime_profile": "godot"},
+        )
+        with patch("orchestration.ai_worker.validate_godot_project") as validator:
+            self.assertTrue(process_one(
+                self.queue, IncompleteGodotBackend(), "worker-godot",
+                workspace=workspace,
+            ))
+        task = self.queue.get_task(task_id)
+        self.assertEqual(task["status"], "queued")
+        self.assertIn("missing its required project.godot", task["error"])
+        validator.assert_not_called()
+        self.assertFalse((workspace / "gameplay").exists())
+
+    def test_game_worker_prompt_targets_godot_not_browser(self):
+        from orchestration.ai_worker import WORKER_ROLE
+
+        self.assertIn("Godot 4.8", WORKER_ROLE)
+        self.assertIn("Compatibility renderer", WORKER_ROLE)
+        self.assertIn("not a browser prototype", WORKER_ROLE)
+
+
 if __name__ == "__main__":
     unittest.main()

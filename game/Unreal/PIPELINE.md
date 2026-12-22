@@ -53,6 +53,26 @@ python scripts/game_pipeline.py build
 
 This calls the platform Unreal Build Tool wrapper for the `EpicGameEditor` target (Windows, Linux, and macOS paths are resolved separately). A successful compile does not by itself prove the game launches or plays correctly.
 
+
+## MCP engine gateway
+
+The local stdio MCP server also exposes bounded engine operations. Start it from the repository root:
+
+```bash
+python -m orchestration.mcp_server --db orchestration/local_tasks.sqlite3
+```
+
+In addition to the existing queue tools, MCP clients can call:
+
+- `engine_doctor` — run the readiness report.
+- `generate_city_assets` — execute the fixed Blender asset generator.
+- `import_city_assets` — import the generated FBX into Unreal.
+- `build_unreal_editor` — invoke the configured editor build.
+- `inspect_engine_project` — inspect the project descriptor and artifact inventory.
+- `read_city_manifest` — retrieve the generated JSON manifest (maximum 1 MB).
+
+Engine calls accept no command or path arguments. They invoke only the repository's fixed pipeline subcommands, use operation-specific timeouts, capture bounded logs, and never provide arbitrary shell execution. The server derives the project root from its own installed location. Keep the stdio process on a trusted local machine; do not expose it directly to an untrusted network. A secure remote tunnel and image/viewport artifact streaming are separate integration steps and are not claimed by this stdio milestone.
+
 ## Verification ladder
 
 1. `python scripts/game_pipeline.py doctor` — tool discovery and project structure.

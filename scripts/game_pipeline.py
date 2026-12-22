@@ -40,11 +40,15 @@ def find_editor(explicit: str | None = None) -> str | None:
         return candidate
     root = os.environ.get("UE_ROOT")
     if root:
-        names = ("UnrealEditor-Cmd.exe", "UnrealEditor-Cmd")
-        for name in names:
-            matches = list(Path(root).glob("**/" + name))
-            if matches:
-                return str(matches[0])
+        binary_dir = Path(root) / "Engine" / "Binaries"
+        candidates = (
+            binary_dir / "Win64" / "UnrealEditor-Cmd.exe",
+            binary_dir / "Linux" / "UnrealEditor-Cmd",
+            binary_dir / "Mac" / "UnrealEditor-Cmd",
+        )
+        for path in candidates:
+            if path.is_file():
+                return str(path)
     return shutil.which("UnrealEditor-Cmd") or shutil.which("UnrealEditor-Cmd.exe")
 
 

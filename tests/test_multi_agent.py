@@ -108,6 +108,57 @@ class MultiAgentWorktreeTests(unittest.TestCase):
         self.assertTrue(report["valid"])
         self.assertEqual(report["unauthorized_files"], [])
 
+
+    def test_agent_can_read_and_write_only_reserved_files(self):
+        assignment = self.manager.create("claude", "feature-001", ["game/feature"])
+        result = self.manager.write_files("feature-001", [
+            {"path": "game/feature/feature.py", "content": "value = 42\\n"},
+        ])
+        self.assertEqual(result["status"], "written_uncommitted")
+        read = self.manager.read_file("feature-001", "game/feature/feature.py")
+        self.assertEqual(read["content"], "value = 42\\n")
+        with self.assertRaisesRegex(CoordinationError, "outside this agent"):
+            self.manager.write_files("feature-001", [
+                {"path": "tests/test_escape.py", "content": "assert True"},
+            ])
+
+    def test_agent_file_tools_reject_traversal_and_symlinks(self):
+        assignment = self.manager.create("claude", "feature-001", ["game/feature"])
+        with self.assertRaises(CoordinationError):
+            self.manager.write_files("feature-001", [
+                {"path": "game/feature/../../outside.py", "content": "bad"},
+            ])
+        worktree = Path(assignment["worktree"])
+        worktree.mkdir(exist_ok=True)
+        outside = self.root / "outside"
+        outside.mkdir()
+        (worktree / "game").symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(CoordinationError, "symbolic link"):
+            self.manager.write_files("feature-001", [
+                {"path": "game/feature/escape.py", "content": "bad"},
+            ])
+
+    def test_agent_write_limits_and_duplicate_paths(self):
+        self.manager.create("claude", "feature-001", ["game/feature"])
+        with self.assertRaisesRegex(CoordinationError, "Duplicate file path"):
+            self.manager.write_files("feature-001", [
+                {"path": "game/feature/a.py", "content": "a"},
+                {"path": "game/feature/a.py", "content": "b"},
+            ])
+        with self.assertRaisesRegex(CoordinationError, "40 KB"):
+            self.manager.write_files("feature-001", [
+                {"path": "game/feature/a.py", "content": "x" * 40001},
+            ])
+
+    def test_diff_includes_scope_validation(self):
+        self.manager.create("claude", "feature-001", ["game/feature"])
+        self.manager.write_files("feature-001", [
+            {"path": "game/feature/a.py", "content": "value = 1\\n"},
+        ])
+        report = self.manager.diff("feature-001")
+        self.assertTrue(report["validation"]["valid"])
+        self.assertIn("game/feature/a.py", report["patch"])
+
     def test_rejects_duplicate_task_id(self):
         self.manager.create("claude", "vehicle-ai-001", ["game/vehicles"])
         with self.assertRaisesRegex(CoordinationError, "already been assigned"):

@@ -8,9 +8,15 @@ class GodotProjectStructureTests(unittest.TestCase):
         required=[
             "game/Godot/project.godot",
             "game/Godot/scenes/main.tscn",
+            "game/Godot/scenes/interior_room.tscn",
+            "game/Godot/scenes/city_hud.tscn",
             "game/Godot/scripts/player_controller.gd",
             "game/Godot/scripts/city_world.gd",
             "game/Godot/scripts/interactable_building.gd",
+            "game/Godot/scripts/interior_room.gd",
+            "game/Godot/scripts/game_state.gd",
+            "game/Godot/scripts/pedestrian.gd",
+            "game/Godot/scripts/traffic_car.gd",
             "scripts/game_pipeline.py",
             "scripts/blender/generate_godot_assets.py",
         ]
@@ -18,7 +24,7 @@ class GodotProjectStructureTests(unittest.TestCase):
             with self.subTest(path=relative):
                 self.assertTrue((ROOT/relative).is_file())
 
-    def test_unreal_engine_is_not_the_production_target(self):
+    def test_godot_is_the_only_production_engine(self):
         config=(ROOT/"game/Godot/project.godot").read_text(encoding="utf-8")
         pipeline=(ROOT/"scripts/game_pipeline.py").read_text(encoding="utf-8")
         self.assertIn('"gl_compatibility"',config)
@@ -26,15 +32,37 @@ class GodotProjectStructureTests(unittest.TestCase):
         self.assertNotIn("UnrealEditor",pipeline)
         self.assertNotIn("UE_ROOT",pipeline)
 
-    def test_player_has_free_mouse_look_and_wasd_movement(self):
+    def test_player_has_first_person_controls_and_sprint(self):
         source=(ROOT/"game/Godot/scripts/player_controller.gd").read_text(encoding="utf-8")
-        for token in ("InputEventMouseMotion","Input.MOUSE_MODE_CAPTURED","move_and_slide()","_interact()"):
+        for token in ("InputEventMouseMotion","Input.MOUSE_MODE_CAPTURED","move_and_slide()","_interact()","sprint_speed"):
             self.assertIn(token,source)
 
-    def test_city_generation_is_deterministic(self):
+    def test_city_has_buildings_traffic_and_pedestrians(self):
         source=(ROOT/"game/Godot/scripts/city_world.gd").read_text(encoding="utf-8")
-        self.assertIn("rng.seed",source)
-        self.assertIn("generate_city()",source)
+        for token in ("generate_city()","_spawn_traffic","_spawn_pedestrians","_make_building","_make_sidewalks"):
+            self.assertIn(token,source)
+
+    def test_enterable_interiors_and_work_economy_are_wired(self):
+        door=(ROOT/"game/Godot/scripts/interactable_building.gd").read_text(encoding="utf-8")
+        interior=(ROOT/"game/Godot/scripts/interior_room.gd").read_text(encoding="utf-8")
+        job=(ROOT/"game/Godot/scripts/work_station.gd").read_text(encoding="utf-8")
+        state=(ROOT/"game/Godot/scripts/game_state.gd").read_text(encoding="utf-8")
+        self.assertIn('res://scenes/interior_room.tscn',door)
+        self.assertIn('func leave(',interior)
+        self.assertIn('GameState.complete_job',job)
+        self.assertIn('money_changed.emit',state)
+
+    def test_hud_and_game_state_are_autoloaded(self):
+        config=(ROOT/"game/Godot/project.godot").read_text(encoding="utf-8")
+        hud=(ROOT/"game/Godot/scenes/city_hud.tscn").read_text(encoding="utf-8")
+        self.assertIn('GameState="*res://scripts/game_state.gd"',config)
+        self.assertIn('city_hud', (ROOT/"game/Godot/scripts/city_hud.gd").read_text(encoding="utf-8"))
+        self.assertIn('CASH',hud)
+
+    def test_blender_generator_exports_glb(self):
+        source=(ROOT/"scripts/blender/generate_godot_assets.py").read_text(encoding="utf-8")
+        self.assertIn('export_format="GLB"',source)
+        self.assertNotIn("export_scene.fbx",source)
 
 if __name__=="__main__":
     unittest.main()

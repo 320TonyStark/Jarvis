@@ -56,7 +56,7 @@ If a valid spec is present, `AJarvisGeneratedWorldActor` constructs a collision-
 - Creates one 120 m × 120 m spatial region per prompt-derived region (bounded to 16), with deterministic placement, floor, perimeter walls, and landmarks.
 - Creates visual entity markers from requested entity records (bounded to 128).
 - Spawns E-key interactable objective actors from objective descriptions (bounded to 64); objectives must be completed in order.
-- Persists objective progress to `Saved/Jarvis/Progress.json`, matched against the exact source prompt, seed, and objective count; malformed or mismatched saves are ignored.
+- Persists objective progress to `Saved/Jarvis/Progress.json`, matched against the exact source prompt, seed, and objective count; malformed or mismatched saves are ignored. Completed objectives are restored on startup, and only remaining objective actors are spawned.
 - Uses engine-provided cube geometry and instanced meshes, so no downloaded or paid assets are required.
 - Logs generated region/entity/objective counts. If loading or construction fails, the game falls back to the safe starter environment.
 

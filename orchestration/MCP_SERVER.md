@@ -68,7 +68,7 @@ that every hosted client can launch local stdio processes.
 Each agent gets a separate branch and worktree. Overlapping active path reservations
 are refused. File reads/writes are limited to explicit scopes, UTF-8 text, 40 KB
 per file, 120 KB per write batch, and 12 files per batch. Symbolic-link traversal
-is refused. Writes are atomic and remain uncommitted. No tool in this bridge
+is refused. Credential stores and Git metadata paths are blocked. Writes are atomic and remain uncommitted. No tool in this bridge
 merges branches or writes to `main`.
 
 All AI clients must connect to the same local MCP server and repository checkout

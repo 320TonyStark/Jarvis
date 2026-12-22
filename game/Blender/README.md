@@ -3,52 +3,65 @@
 **Target runtime:** Unreal Engine 5.9  
 **Authoring tool:** Blender 4.5 LTS (FBX export)
 
-Blender is the 3D authoring stage for Jarvis-generated games. Jarvis can prepare an asset brief from the game specification; a creator can then model, UV, texture, rig, and animate in Blender. This exporter packages authored collections as Unreal-friendly FBX files and writes a deterministic JSON manifest beside them.
+Jarvis now has two Blender paths: deterministic procedural blockout generation from a GameSpec, and export of authored or generated collections as Unreal-ready FBX files. Procedural output is editable Blender geometry intended as a useful first asset pass—not finished art, rigged animation, or a substitute for human/AI-assisted detailed modeling.
 
-## Export
+## Generate an editable asset scene from a GameSpec
 
-Run the script from Blender's UI (Scripting workspace) or Blender's background process:
+Export the detailed GameSpec + Build Plan from Game Studio. Run:
 
-```bash
-blender --background your_scene.blend --python game/Blender/scripts/export_assets.py -- --output-dir game/Unreal/Content/JarvisGenerated/Incoming
-```
+\`\`\`bash
+blender --background --python game/Blender/scripts/generate_from_gamespec.py -- --spec GameSpec.json --output-dir Generated
+\`\`\`
+
+The script:
+- Accepts GameSpec v1, v2, or the detailed \`{ gameSpec, buildPlan }\` envelope.
+- Validates the prompt, schema version, entity array, seed, and 2 MiB input bound.
+- Uses the GameSpec seed for repeatable placement and variation.
+- Creates editable collections for detected entity kinds, including buildings/rooms, vehicles, citizens/creatures, trees, crops, roads, doors, and objective markers.
+- Stores the source prompt, seed, and generated collection manifest as scene metadata.
+- Writes a \`.blend\` source file without network access or third-party Python packages.
+
+The generator is deliberately bounded to 24 entity kinds and 12 repeated instances per kind. It uses procedural meshes and simple materials; it does not claim to generate production-quality character anatomy, UVs, detailed textures, skeletal rigs, or animation. Unsupported entity kinds receive a clearly generic blockout rather than silently disappearing.
+
+## Export to FBX
+
+Run the exporter against the generated scene:
+
+\`\`\`bash
+blender --background Generated/Jarvis_Generated_<seed>.blend --python game/Blender/scripts/export_assets.py -- --output-dir Generated/FBX
+\`\`\`
 
 Optional flags:
+- \`--collection CollectionName\`: export one exact collection name.
+- \`--scale 1.0\`: FBX unit scale multiplier (default 1.0).
+- \`--no-animation\`: disable animation baking.
+- \`--output-dir PATH\`: required destination directory.
 
-- `--collection CollectionName`: export one named collection.
-- `--scale 1.0`: FBX unit scale multiplier (default 1.0).
-- `--no-animation`: disable animation baking.
-- `--output-dir PATH`: required destination directory.
-
-Each exported collection becomes one FBX. A scene-level fallback collection is used when mesh objects are not assigned to a collection. `jarvis-assets.json` records relative file paths, object names, dimensions, material slots, and the source blend file. Export order and manifest ordering are stable.
+Each exportable collection becomes one FBX. \`jarvis-assets.json\` records relative file names, object names, dimensions, material slots, and the source blend file. Collection and object ordering is stable for unchanged input.
 
 ## Import into Unreal
 
-1. Open `game/Unreal/EpicGame.uproject` in Unreal Engine 5.9.
-2. Import the FBX files from `Content/JarvisGenerated/Incoming` using the Content Browser.
-3. Review scale, forward/up orientation, collision, material assignments, skeleton compatibility, and LODs before use.
-4. Copy the export folder into `game/Unreal/Saved/Jarvis/BlenderExport` in the project.
-5. In Unreal Editor, enable the **Python Editor Script Plugin**, then run `Content/Python/import_jarvis_assets.py`.
-6. The importer writes `Saved/Jarvis/ImportedAssets.json` with the resulting Unreal object paths. Review the imported assets before using them in generated levels.
+1. Open \`game/Unreal/EpicGame.uproject\` in Unreal Engine 5.9.
+2. Copy the FBX files and \`jarvis-assets.json\` into \`game/Unreal/Saved/Jarvis/BlenderExport\`.
+3. Enable Unreal's **Python Editor Script Plugin**.
+4. Run \`Content/Python/import_jarvis_assets.py\` from Unreal Editor.
+5. Review \`Saved/Jarvis/ImportedAssets.json\` and the imported objects in \`/Game/JarvisGenerated\`.
 
-The exporter does not auto-import into Unreal. Import is a separate, explicit Unreal Editor Python operation; the importer validates the manifest, confines source paths to the export folder, and records the resulting Unreal object paths. Review assets and import settings before using them.
+The importer validates the manifest, confines source file paths to the export folder, checks each FBX exists, and records the imported Unreal object paths. It does not yet bind imported objects automatically to the C++ world builder; that runtime asset-registry integration remains a separate milestone.
 
-## Asset conventions
+## Authoring conventions
 
 - Use one collection per reusable prop, modular building, character, or environment kit.
 - Apply object transforms before export; use metres in Blender where practical and verify Unreal's centimetre scale on import.
 - Keep object and material names stable and descriptive.
-- Separate collision meshes with a `UCX_` prefix where custom FBX collision is needed.
-- Keep source `.blend` files in the project source-art folder; export FBX files to the generated-content staging folder.
-- Use real mesh geometry and authored materials; do not rely on primitive placeholders for final art.
+- Separate collision meshes with a \`UCX_\` prefix where custom FBX collision is needed.
+- Keep source \`.blend\` files alongside the project source art and export FBX files to a generated-content staging folder.
+- Replace procedural blockouts with authored production assets as the art pipeline matures.
 
-## Safety and reproducibility
+## Safety, reproducibility, and verification
 
-- The exporter runs inside Blender and uses its bundled Python API; no pip packages or network access are required.
-- It exports scene data only. It does not execute arbitrary scripts embedded in asset files, install add-ons, or upload assets.
-- Output files are deterministic in naming and ordering for an unchanged scene. FBX binary bytes may still vary across Blender versions.
-- Keep generated assets and source art in the local project; no hosted asset service is required.
-
-## Current integration boundary
-
-The exporter and manifest contract are implemented as a local pipeline. The UE runtime subsystem reads Jarvis's bounded, versioned `Saved/Jarvis/GameSpec.json` design artifact. Asset manifest import into Unreal's Asset Registry and automatic scene construction are subsequent integration steps. A successful Blender export, Unreal import, editor compile, and packaged runtime still require validation on a machine with those applications installed.
+- Both scripts run inside Blender's bundled Python API; no pip packages, network access, hosted inference, or paid assets are required.
+- The scripts operate on local files and do not execute arbitrary scripts embedded in asset files or upload assets.
+- The same GameSpec and seed produce the same logical layout; FBX binary bytes may vary across Blender versions.
+- Python source-level checks do not prove Blender API compatibility. A real Blender background generation/export and Unreal Editor import must be run on a machine with Blender 4.5 and Unreal 5.9 installed.
+- The generated geometry is a procedural greybox asset kit, not a finished arbitrary-game art generator.

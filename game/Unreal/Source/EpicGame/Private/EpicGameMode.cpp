@@ -4,6 +4,7 @@
 #include "PrototypeInteractableActor.h"
 #include "JarvisGameSpecSubsystem.h"
 #include "JarvisGeneratedWorldActor.h"
+#include "JarvisMissionSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -23,6 +24,13 @@ void AEpicGameMode::StartPlay()
         UJarvisGameSpecSubsystem* GameSpec = GetWorld()->GetGameInstance()->GetSubsystem<UJarvisGameSpecSubsystem>();
         if (GameSpec && GameSpec->LoadGameSpec())
         {
+            UJarvisMissionSubsystem* Mission = GetWorld()->GetGameInstance()->GetSubsystem<UJarvisMissionSubsystem>();
+            if (!Mission || !Mission->InitializeFromGameSpecJson(GameSpec->GetLoadedGameSpecJson()))
+            {
+                UE_LOG(LogTemp, Error, TEXT("Jarvis could not initialize mission state; loading the safe starter environment."));
+            }
+            else
+            {
             FActorSpawnParameters BuilderParameters;
             BuilderParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
             AJarvisGeneratedWorldActor* GeneratedWorld = GetWorld()->SpawnActor<AJarvisGeneratedWorldActor>(
@@ -40,6 +48,7 @@ void AEpicGameMode::StartPlay()
                 GeneratedWorld->Destroy();
             }
             UE_LOG(LogTemp, Error, TEXT("Jarvis could not construct the generated world; loading the safe starter environment."));
+            }
         }
     }
 

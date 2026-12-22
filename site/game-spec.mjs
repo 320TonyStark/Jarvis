@@ -4,14 +4,14 @@
  * The runtime can consume supported parts and report the rest explicitly.
  */
 const ACTIONS = [
-  ["move", /\b(?:move|walk|run|travel|drive|steer|fly|swim|climb|jump|dash|sprint)\b/gi],
-  ["interact", /\b(?:interact|talk|inspect|use|activate|open|operate|repair)\b/gi],
-  ["build", /\b(?:build|construct|place|craft|design|farm|plant|harvest)\b/gi],
-  ["combat", /\b(?:fight|attack|defend|shoot|throw|block|dodge|battle)\b/gi],
-  ["investigate", /\b(?:investigate|search|examine|track|discover|solve|decode)\b/gi],
-  ["navigate", /\b(?:explore|navigate|map|find|reach|escape|rescue|deliver)\b/gi],
-  ["manage", /\b(?:manage|trade|buy|sell|hire|schedule|upgrade|budget)\b/gi],
-  ["survive", /\b(?:survive|protect|endure|evade|hide|sneak|infiltrate)\b/gi]
+  ["move", /\b(?:move|walking|walk|running|run|traveling|travelling|travel|driving|drive|steering|steer|flying|fly|swimming|swim|climbing|climb|jumping|jump|dashing|dash|sprinting|sprint|racing|race|drifting|drift)\b/gi],
+  ["interact", /\b(?:interacting|interact|talking|talk|inspecting|inspect|using|use|activating|activate|opening|open|operating|operate|repairing|repair)\b/gi],
+  ["build", /\b(?:building|build|constructing|construct|placing|place|crafting|craft|designing|design|farming|farm|planting|plant|harvesting|harvest)\b/gi],
+  ["combat", /\b(?:fighting|fight|attacking|attack|defending|defend|shooting|shoot|throwing|throw|blocking|block|dodging|dodge|battling|battle)\b/gi],
+  ["investigate", /\b(?:investigating|investigate|searching|search|examining|examine|tracking|track|discovering|discover|solving|solve|decoding|decode)\b/gi],
+  ["navigate", /\b(?:exploring|explore|navigating|navigate|mapping|map|finding|find|reaching|reach|escaping|escape|rescuing|rescue|delivering|deliver)\b/gi],
+  ["manage", /\b(?:managing|manage|trading|trade|buying|buy|selling|sell|hiring|hire|scheduling|schedule|upgrading|upgrade|budgeting|budget)\b/gi],
+  ["survive", /\b(?:surviving|survive|protecting|protect|enduring|endure|evading|evade|hiding|hide|sneaking|sneak|infiltrating|infiltrate)\b/gi]
 ];
 const PERSPECTIVES = [
   ["first-person", /\b(?:first person|first-person|from my eyes|through the character's eyes)\b/],

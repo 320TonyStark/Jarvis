@@ -22,7 +22,12 @@ stdio process directly to the network.
 - `submit_task(title, payload?, dedupe_key?)`: enqueue work and return its ID.
 - `list_tasks()`: return up to the 100 newest tasks.
 - `get_task(task_id)`: return the current task record, including result/error.
-- `cancel_task(task_id, reason)`: cancel queued or leased work and revoke its active lease; completed, failed, or already-cancelled tasks cannot be cancelled.
+- `cancel_task(task_id, reason)`: cancel queued or leased work and revoke its active lease.
+- `create_agent_workspace(agent_id, task_id, owned_paths, base_ref?)`: reserve exclusive paths and create a separate Git worktree/branch.
+- `validate_agent_workspace(task_id)`: detect modified, staged, and untracked files outside the assignment's allowed paths.
+- `release_agent_workspace(task_id)`: release the path reservation; it does not delete the worktree or merge the branch.
+
+All AI clients must connect to the same local MCP server and repository checkout to share these reservations. Each agent must then operate only inside the returned worktree path. The MCP tools coordinate ownership; they are not an OS-level sandbox.
 
 Submitting a task does not run it. Start a worker separately, using the exact
 same database path, for example:

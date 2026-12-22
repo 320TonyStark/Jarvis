@@ -35,6 +35,9 @@ def _resolve_executable(candidate: str | None, names: Iterable[str]) -> str:
             raise GodotSandboxError(f"Executable does not exist: {candidate}")
         return str(path.resolve())
     for name in names:
+        local_path = Path(name).expanduser()
+        if local_path.is_file():
+            return str(local_path.resolve())
         found = shutil.which(name)
         if found:
             return str(Path(found).resolve())
@@ -111,7 +114,8 @@ def validate_godot_project(
     _check_project_tree(project)
     godot = _resolve_executable(
         godot_executable or os.environ.get("GODOT_EXECUTABLE"),
-        ("godot", "godot4", "Godot_v4.8-stable_linux.x86_64"),
+        ("godot", "godot4", "Godot_v4.8-stable_linux.x86_64",
+         str(Path.home() / "Godot" / "Godot_v4.8-stable_linux.x86_64")),
     )
     bwrap = _resolve_executable(bwrap_executable, ("bwrap",))
     try:

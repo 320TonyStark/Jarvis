@@ -47,10 +47,25 @@ def run(command, timeout=600):
         raise RuntimeError(f"Command failed with exit code {completed.returncode}: {output[-4000:]}")
     return output
 
+def godot_version(executable):
+    try:
+        completed = subprocess.run([executable, "--version"], cwd=ROOT,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", timeout=15, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RuntimeError(f"Could not query Godot version: {exc}") from exc
+    version = (completed.stdout or "").strip().splitlines()
+    if completed.returncode != 0 or not version:
+        raise RuntimeError("Godot executable did not return a version string.")
+    return version[0].strip()
+
 def _godot_or_error(explicit=None):
     executable = find_godot(explicit)
     if not executable:
         raise RuntimeError("Godot 4.8 not found. Install the standard GDScript editor and set GODOT_EXECUTABLE or add godot to PATH.")
+    version = godot_version(executable)
+    if not version.startswith("4.8."):
+        raise RuntimeError(f"Jarvis requires Godot 4.8; detected {version!r}.")
     return executable
 
 def doctor(args):
@@ -59,11 +74,11 @@ def doctor(args):
                 PROJECT_DIR/"scripts/city_world.gd"]
     descriptor = PROJECT_FILE.read_text(encoding="utf-8") if PROJECT_FILE.is_file() else ""
     report = {"engine":"Godot", "required_version":PINNED_GODOT, "project":str(PROJECT_DIR),
-        "project_exists":PROJECT_FILE.is_file(), "godot_executable":godot, "blender_executable":blender,
+        "project_exists":PROJECT_FILE.is_file(), "godot_executable":godot, "godot_version":godot_version(godot) if godot else None, "blender_executable":blender,
         "compatibility_renderer":'"gl_compatibility"' in descriptor,
         "required_project_files":{str(p.relative_to(ROOT)):p.is_file() for p in required},
         "generated_city_glb_exists":GLB_PATH.is_file(), "asset_manifest_exists":MANIFEST_PATH.is_file(),
-        "ready_for_godot_validation":bool(godot and PROJECT_FILE.is_file() and all(p.is_file() for p in required)),
+        "ready_for_godot_validation":bool(godot and PROJECT_FILE.is_file() and all(p.is_file() for p in required) and godot_version(godot).startswith("4.8.")),
         "ready_for_blender_asset_generation":bool(blender),
         "limitations":["Executable discovery is not proof of successful import or gameplay.",
         "A headless smoke test is not a performance benchmark.",

@@ -57,7 +57,7 @@ class MCPServerTests(unittest.TestCase):
             [tool["name"] for tool in tools],
             ["submit_task", "list_tasks", "get_task", "engine_doctor",
              "generate_city_assets", "import_city_assets", "build_unreal_editor",
-             "inspect_engine_project", "read_city_manifest", "cancel_task"],
+             "inspect_engine_project", "read_city_manifest", "get_city_preview", "cancel_task"],
         )
 
     def test_tools_call_rejects_falsey_non_object_arguments(self):
@@ -222,6 +222,22 @@ class MCPServerTests(unittest.TestCase):
         self.assertTrue(result["project_exists"])
         self.assertEqual(result["engine_association"], "5.9")
         self.assertEqual(result["enabled_plugins"], ["PythonScriptPlugin"])
+
+
+    def test_get_city_preview_returns_mcp_image_content(self):
+        import base64
+        from unittest.mock import patch
+        export_dir = self.root / "game" / "Unreal" / "Artifacts" / "BlenderExports"
+        export_dir.mkdir(parents=True)
+        preview = export_dir / "Jarvis_Modular_City_Preview.png"
+        preview.write_bytes(b"png-test")
+        self.server.project_root = self.root
+        with patch("orchestration.mcp_server.base64.b64encode",
+                   return_value=b"cG5nLXRlc3Q="):
+            result = self.tool("get_city_preview")
+        self.assertEqual(result["content"][0]["type"], "image")
+        self.assertEqual(result["content"][0]["mimeType"], "image/png")
+        self.assertEqual(result["content"][0]["data"], "cG5nLXRlc3Q=")
 
     def test_stdio_rejects_non_finite_json_numbers_without_queueing_tasks(self):
         incoming = "\n".join([

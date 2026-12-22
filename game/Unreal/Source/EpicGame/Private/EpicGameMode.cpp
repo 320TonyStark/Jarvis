@@ -2,6 +2,9 @@
 
 #include "EpicGameCharacter.h"
 #include "PrototypeInteractableActor.h"
+#include "JarvisGameSpecSubsystem.h"
+#include "JarvisGeneratedWorldActor.h"
+#include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 
@@ -14,6 +17,31 @@ AEpicGameMode::AEpicGameMode()
 void AEpicGameMode::StartPlay()
 {
     Super::StartPlay();
+
+    if (GetWorld() && GetWorld()->GetGameInstance())
+    {
+        UJarvisGameSpecSubsystem* GameSpec = GetWorld()->GetGameInstance()->GetSubsystem<UJarvisGameSpecSubsystem>();
+        if (GameSpec && GameSpec->LoadGameSpec())
+        {
+            FActorSpawnParameters BuilderParameters;
+            BuilderParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            AJarvisGeneratedWorldActor* GeneratedWorld = GetWorld()->SpawnActor<AJarvisGeneratedWorldActor>(
+                AJarvisGeneratedWorldActor::StaticClass(),
+                FVector::ZeroVector,
+                FRotator::ZeroRotator,
+                BuilderParameters);
+            if (GeneratedWorld && GeneratedWorld->BuildFromGameSpecJson(GameSpec->GetLoadedGameSpecJson()))
+            {
+                UE_LOG(LogTemp, Log, TEXT("Jarvis constructed the prompt-derived Unreal greybox world."));
+                return;
+            }
+            if (GeneratedWorld)
+            {
+                GeneratedWorld->Destroy();
+            }
+            UE_LOG(LogTemp, Error, TEXT("Jarvis could not construct the generated world; loading the safe starter environment."));
+        }
+    }
 
     UStaticMesh* CubeMesh = LoadObject<UStaticMesh>(
         nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));

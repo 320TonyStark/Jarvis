@@ -41,6 +41,9 @@ assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary
 assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v6"),"PWA cache was invalidated for the new prompt-aware game runtime");
 assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");
 assert.ok(forge.includes("function hasLineOfSight"),"stealth gameplay uses obstacle-aware line of sight");
+assert.ok(forge.includes("function findMazePathWaypoint"),"maze enemy movement has corridor-aware pathfinding");
+assert.ok(forge.includes("function drawPlatformBackdrop"),"platformer environments render their own scenery");
+assert.ok(forge.includes("drawFloorDetail(px,py,cell,b.themeKey,b.seed)"),"exploration tiles use setting-specific visual details");
 assert.ok(forge.includes("SPOTTED · BREAK LINE OF SIGHT"),"stealth detection feedback is visible to the player");
 assert.ok(forge.includes("pointerdown"),"mobile controls use pointer input");
 assert.equal(isTextInputTarget({tagName:"TEXTAREA"}),true,"keyboard controls do not consume prompt text entry");

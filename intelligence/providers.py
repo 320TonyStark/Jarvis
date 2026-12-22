@@ -10,7 +10,7 @@ MAX_PROVIDER_RESPONSE_BYTES = 8_000_000
 
 
 class ProviderError(RuntimeError):
-    """A local model provider could not complete a request."""
+    """A model provider could not complete a request."""
 
 class OllamaProvider:
     """Talk only to the user's local Ollama service; never contacts a cloud API."""

@@ -549,9 +549,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:1.5b"),
                         help="name of a model already installed in local Ollama")
     parser.add_argument("--ollama-url", default=os.environ.get("OLLAMA_URL", "http://localhost:11434"))
-    parser.add_argument("--provider", choices=("auto", "local"),
+    parser.add_argument("--provider", choices=("auto", "local", "anthropic"),
                         default=os.environ.get("JARVIS_PROVIDER", "auto"),
-                        help="free-only local Ollama inference; auto and local are equivalent")
+                        help="auto/local use free local Ollama; anthropic explicitly uses the hosted Claude API")
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--poll-seconds", type=int, default=5)

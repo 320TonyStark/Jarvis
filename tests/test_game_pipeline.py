@@ -42,14 +42,25 @@ class GamePipelineTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             self.assertIsNone(game_pipeline.build_tool())
 
-    def test_build_tool_resolves_macos_build_script(self):
+    def test_build_tool_resolves_all_supported_platforms(self):
+        layouts = {
+            "Windows": ("Engine/Build/BatchFiles/Build.bat", "Win64"),
+            "Linux": ("Engine/Build/BatchFiles/Linux/Build.sh", "Linux"),
+            "Darwin": ("Engine/Build/BatchFiles/Mac/Build.sh", "Mac"),
+        }
         with tempfile.TemporaryDirectory() as temp:
-            script = Path(temp) / "Engine" / "Build" / "BatchFiles" / "Mac" / "Build.sh"
-            script.parent.mkdir(parents=True)
-            script.write_text("stub", encoding="utf-8")
-            with patch.dict(os.environ, {"UE_ROOT": temp}, clear=True):
-                with patch("scripts.game_pipeline.platform.system", return_value="Darwin"):
-                    self.assertEqual(game_pipeline.build_tool(), str(script))
+            for system, (relative, target) in layouts.items():
+                with self.subTest(system=system):
+                    script = Path(temp) / relative
+                    script.parent.mkdir(parents=True, exist_ok=True)
+                    script.write_text("stub", encoding="utf-8")
+                    with patch.dict(os.environ, {"UE_ROOT": temp}, clear=True):
+                        self.assertEqual(game_pipeline.build_tool(system), str(script))
+                        self.assertEqual(game_pipeline.platform_config(system)["ue_platform"], target)
+
+    def test_unsupported_platform_has_no_build_tool(self):
+        with patch.dict(os.environ, {"UE_ROOT": "/fake/engine"}, clear=True):
+            self.assertIsNone(game_pipeline.build_tool("FreeBSD"))
 
     def test_import_requires_unreal_completion_marker(self):
         with tempfile.TemporaryDirectory() as temp:

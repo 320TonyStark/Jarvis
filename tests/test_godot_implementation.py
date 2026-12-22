@@ -98,6 +98,30 @@ class GodotImplementationTests(unittest.TestCase):
         self.assertEqual(result["changed_paths"], ["scripts/player_controller.gd"])
         self.assertEqual(self.source.read_text(), self.package()["files"][0]["content"])
 
+    def test_malformed_model_envelope_gets_one_repair_attempt(self):
+        class RepairingBackend:
+            model = "fake-local"
+
+            def __init__(self, valid_package):
+                self.responses = ["{}", json.dumps(valid_package)]
+                self.calls = 0
+
+            def generate(self, _prompt):
+                response = self.responses[self.calls]
+                self.calls += 1
+                return response
+
+        backend = RepairingBackend(self.package())
+        result = implement(
+            "Improve movement.",
+            ["scripts/player_controller.gd"],
+            self.project,
+            backend=backend,
+            validator=lambda _staging: {"status": "passed"},
+        )
+        self.assertEqual(backend.calls, 2)
+        self.assertEqual(result["status"], "published")
+
     def test_validation_failure_does_not_publish(self):
         original = self.source.read_text()
 

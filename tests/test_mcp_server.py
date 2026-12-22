@@ -62,9 +62,22 @@ class MCPServerTests(unittest.TestCase):
         tools = self.request("tools/list")["result"]["tools"]
         self.assertEqual(
             [tool["name"] for tool in tools],
-            ["submit_task", "list_tasks", "get_task", "create_agent_workspace", "validate_agent_workspace", "read_agent_workspace_file", "write_agent_workspace_files", "get_agent_workspace_diff", "release_agent_workspace", "cancel_task"],
+            ["submit_task", "list_tasks", "get_task", "list_agent_workspaces", "create_agent_workspace", "validate_agent_workspace", "read_agent_workspace_file", "write_agent_workspace_files", "get_agent_workspace_diff", "release_agent_workspace", "cancel_task"],
         )
 
+
+
+    def test_mcp_workspace_board_lists_assignments_without_file_contents(self):
+        self.tool("create_agent_workspace", {
+            "agent_id": "claude", "task_id": "feature-001",
+            "owned_paths": ["game/feature"],
+        })
+        result = self.text_result(self.tool("list_agent_workspaces", {"status": "active"}))
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["task_id"], "feature-001")
+        self.assertEqual(result[0]["agent_id"], "claude")
+        self.assertEqual(result[0]["owned_paths"], ["game/feature"])
+        self.assertNotIn("content", result[0])
 
     def test_mcp_agent_workspace_tools_enforce_scope_and_release(self):
         created = self.text_result(self.tool("create_agent_workspace", {

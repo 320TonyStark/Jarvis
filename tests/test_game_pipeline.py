@@ -46,7 +46,7 @@ class GamePipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             script = Path(temp) / "Engine" / "Build" / "BatchFiles" / "Mac" / "Build.sh"
             script.parent.mkdir(parents=True)
-            script.write_text("#!/bin/sh\\n", encoding="utf-8")
+            script.write_text("stub", encoding="utf-8")
             with patch.dict(os.environ, {"UE_ROOT": temp}, clear=True):
                 with patch("scripts.game_pipeline.platform.system", return_value="Darwin"):
                     self.assertEqual(game_pipeline.build_tool(), str(script))
@@ -57,14 +57,13 @@ class GamePipelineTests(unittest.TestCase):
             manifest = Path(temp) / "manifest.json"
             fbx.write_bytes(b"fbx")
             manifest.write_text('{"objects": []}', encoding="utf-8")
-            with patch.object(game_pipeline, "FBX_PATH", fbx), \\
-                 patch.object(game_pipeline, "MANIFEST_PATH", manifest), \\
-                 patch.object(game_pipeline, "PROJECT", Path(temp) / "EpicGame.uproject"), \\
-                 patch.object(game_pipeline, "find_editor", return_value="UnrealEditor-Cmd"), \\
-                 patch.object(game_pipeline, "run", return_value="LogInit: Engine exit requested"):
-                with self.assertRaisesRegex(RuntimeError, "JARVIS_UNREAL_IMPORT_OK"):
-                    game_pipeline.import_assets(SimpleNamespace(destination="/Game/Generated/City"))
-
+            with patch.object(game_pipeline, "FBX_PATH", fbx):
+                with patch.object(game_pipeline, "MANIFEST_PATH", manifest):
+                    with patch.object(game_pipeline, "PROJECT", Path(temp) / "EpicGame.uproject"):
+                        with patch.object(game_pipeline, "find_editor", return_value="UnrealEditor-Cmd"):
+                            with patch.object(game_pipeline, "run", return_value="LogInit: Engine exit requested"):
+                                with self.assertRaisesRegex(RuntimeError, "JARVIS_UNREAL_IMPORT_OK"):
+                                    game_pipeline.import_assets(SimpleNamespace(destination="/Game/Generated/City"))
 
 if __name__ == "__main__":
     unittest.main()

@@ -171,6 +171,32 @@ class MultiAgentCoordinator:
                 "valid": not unauthorized}
 
 
+    def list_assignments(self, status: str = "active", limit: int = 50) -> list[dict]:
+        if status not in {"active", "released", "all"}:
+            raise CoordinationError("status must be active, released, or all")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+            raise CoordinationError("limit must be an integer from 1 to 100")
+        with self._connect() as db:
+            if status == "all":
+                rows = db.execute(
+                    "SELECT * FROM assignments ORDER BY created_at DESC LIMIT ?", (limit,)
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    "SELECT * FROM assignments WHERE status=? ORDER BY created_at DESC LIMIT ?",
+                    (status, limit),
+                ).fetchall()
+        return [{
+            "task_id": row["task_id"],
+            "agent_id": row["agent_id"],
+            "branch": row["branch"],
+            "worktree": row["worktree"],
+            "base_sha": row["base_ref"],
+            "owned_paths": json.loads(row["scopes_json"]),
+            "status": row["status"],
+            "created_at": row["created_at"],
+        } for row in rows]
+
     def _assignment(self, task_id: str) -> sqlite3.Row:
         task = _safe_id(task_id, "task_id")
         with self._connect() as db:

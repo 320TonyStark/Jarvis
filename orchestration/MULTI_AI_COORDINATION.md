@@ -50,6 +50,27 @@ python -m orchestration.multi_agent release --task vehicle-ai-001
 Each worktree lives under `.jarvis/worktrees/<agent>-<task>`; its branch is
 `agents/<agent>/<task>`. The helper does not merge or delete worktrees.
 
+## Shared task-board workflow
+
+1. The coordinator calls `list_agent_workspaces` to inspect active reservations.
+2. It creates one workspace per agent with disjoint explicit paths.
+3. Each agent uses `read_agent_workspace_file` and
+   `write_agent_workspace_files` against only its assigned task ID.
+4. The agent checks `get_agent_workspace_diff` and
+   `validate_agent_workspace` before handing off.
+5. A different agent reviews the diff and file contents, reports findings, and
+   requests changes when needed.
+6. The integration owner runs the repository test suite, resolves conflicts,
+   and performs any eventual merge outside these MCP tools.
+7. Release the reservation only after the branch is integrated or discarded.
+
+The workspace board is shared through the SQLite database. It records task IDs,
+agent labels, branches, paths, base commits, status, and creation time; it does
+not expose file contents. Agent labels are coordination metadata, not
+cryptographic identities. Any client with access to the local MCP server can
+call tools for a known task ID, so do not expose this stdio server to untrusted
+clients.
+
 ## Recommended agent roles
 
 - **Coordinator / architect:** decomposes requests, defines interfaces and

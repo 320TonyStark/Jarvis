@@ -11,6 +11,7 @@ REQUIRED_FILES = [
     "testing/quality-gates.md", "benchmarks/performance-budget.md",
     "game/README.md", "game/Unreal/EpicGame.uproject",
     "game/Unreal/README.md", "scripts/validate_unreal_project.py",
+    "game/Unreal/Content/Python/import_jarvis_assets.py",
     "game/Blender/README.md", "game/Blender/scripts/export_assets.py",
     "scripts/validate_blender_pipeline.py",
 ]

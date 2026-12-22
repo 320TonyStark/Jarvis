@@ -176,6 +176,18 @@ class JarvisMCPServer:
                 },
             },
             {
+                "name": "list_agent_workspaces",
+                "description": "List shared agent workspace assignments and ownership scopes without exposing file contents.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "status": {"type": "string", "enum": ["active", "released", "all"], "default": "active"},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}
+                    },
+                    "additionalProperties": False
+                }
+            },
+            {
                 "name": "create_agent_workspace",
                 "description": (
                     "Create a dedicated Git branch and worktree for one AI agent, "
@@ -316,6 +328,14 @@ class JarvisMCPServer:
             if task is None:
                 raise ValueError("Task not found")
             return {"content": [{"type": "text", "text": _json_text(task)}]}
+
+        if name == "list_agent_workspaces":
+            if set(arguments) - {"status", "limit"}:
+                raise ValueError("list_agent_workspaces accepts only status and limit")
+            result = self._get_coordinator().list_assignments(
+                arguments.get("status", "active"), arguments.get("limit", 50)
+            )
+            return {"content": [{"type": "text", "text": _json_text(result)}]}
 
         if name == "create_agent_workspace":
             allowed = {"agent_id", "task_id", "owned_paths", "base_ref"}

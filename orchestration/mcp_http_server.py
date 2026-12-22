@@ -72,7 +72,7 @@ def create_http_server(
             self.close_connection = True
 
         def _authorized(self) -> bool:
-            host_header = self.headers.get("Host", "").split(":", 1)[0].lower()
+            host_header = (urlsplit("//" + self.headers.get("Host", "")).hostname or "").lower()
             if host_header not in hosts:
                 self._send(403, b'{"error":"host_not_allowed"}')
                 return False
@@ -128,8 +128,12 @@ def create_http_server(
             except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
                 self._send(400, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}')
                 return
-            with dispatch_lock:
-                response = server.handle(message)
+            try:
+                with dispatch_lock:
+                    response = server.handle(message)
+            except Exception:
+                request_id = message.get("id") if isinstance(message, dict) else None
+                response = server._error(request_id, -32603, "Internal server error")
             if response is None:
                 self._send(202)
                 return

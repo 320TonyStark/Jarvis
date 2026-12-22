@@ -4,6 +4,15 @@
 
 The browser Game Forge is a phone-friendly playable prototyping surface. It turns a short game description into a deterministic world using the mechanics already implemented in the local runtime. It is an early playable prototype, not yet a general-purpose game generator.
 
+
+## Northstar city sandbox
+
+The Game Studio home page now links to a separate playable city experiment at `city-life.html`. Northstar is a local Canvas 2D sandbox with a generated 6-by-5 block layout, themed buildings, moving pedestrian agents, road traffic, a scrolling camera, a minimap, and a day clock. The player can explore on foot, enter and leave a drivable car, visit simplified building interiors, pause the simulation, and complete repeatable parcel deliveries for in-game cash.
+
+Vehicle movement is constrained to the generated road corridors and blocked by building footprints. Pedestrians use sidewalk corridors, while traffic follows horizontal or vertical road lanes. The delivery loop is deliberately simple: approach the highlighted pickup or destination and press E. Buildings currently share a representative interior layout; they are not individually furnished or fully simulated businesses.
+
+Northstar is a new 2D prototype and does not replace the selected Unreal Engine 5.9 production target. It is not a 3D open-world city, and no browser playtest, packaged UE5 build, or 60 FPS benchmark is claimed by the presence of this code. The smoke test includes static acceptance checks; actual browser interaction and target-device profiling remain required.
+
 ## Current playable systems
 
 - **Explorer:** connected procedural maze, collectible objectives, locked exit, roaming enemies, collision, and three lives.

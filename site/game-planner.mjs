@@ -11,9 +11,9 @@ export const PLANNER_SCHEMA_VERSION = 1;
 
 const CAPABILITIES = [
   ["world.environment", "World environment and region layout", [], "partial", "AJarvisGeneratedWorldActor"],
-  ["player.controller", "Player controller and input mapping", [], "planned", "ACharacter + Enhanced Input"],
-  ["camera.rig", "Camera rig and perspective", ["player.controller"], "planned", "UCameraComponent"],
-  ["movement.traversal", "Movement and traversal rules", ["player.controller"], "planned", "UCharacterMovementComponent"],
+  ["player.controller", "Starter first-person player controller and input mapping", [], "partial", "AEpicGameCharacter"],
+  ["camera.rig", "Fixed first-person camera", ["player.controller"], "partial", "AEpicGameCharacter + UCameraComponent"],
+  ["movement.traversal", "Walking and jumping movement", ["player.controller"], "partial", "AEpicGameCharacter + UCharacterMovementComponent"],
   ["interaction.use", "Contextual world interactions", ["player.controller"], "partial", "APrototypeInteractableActor"],
   ["vehicle.driving", "Drivable vehicle simulation", ["player.controller", "world.environment"], "unsupported", null],
   ["npc.navigation", "NPC navigation and path following", ["world.environment"], "planned", "UAIController + NavMesh"],

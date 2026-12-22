@@ -110,6 +110,7 @@ export function validateGameSpec(spec) {
     if (!Array.isArray(spec.design?.systems)) errors.push("Design systems must be an array.");
     if (!Array.isArray(spec.design?.rules?.requirements)) errors.push("Requirements must be an array.");
     if (!Array.isArray(spec.validation?.unsupportedCapabilities)) errors.push("Unsupported capability report must be an array.");
+    if (spec.validation?.status === "invalid") errors.push(...(Array.isArray(spec.validation.errors) ? spec.validation.errors : ["Specification is marked invalid."]));
   }
   return { valid: errors.length === 0, errors };
 }

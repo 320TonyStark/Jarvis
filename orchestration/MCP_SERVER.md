@@ -46,7 +46,10 @@ locations. Example shape:
 
 Add the same server to each local MCP-capable client. Each client may launch
 its own stdio process, but all must point to the same checkout and SQLite
-database to share task state and file reservations. A hosted ChatGPT interface
+database to share task state and file reservations. The separate workspace
+reservation ledger is stored at `.jarvis/multi_agent.sqlite3` in the checkout,
+so all client processes must use the same checkout as well as the same queue
+database. A hosted ChatGPT interface
 must specifically support reaching the user's local MCP server; do not assume
 that every hosted client can launch local stdio processes.
 

@@ -57,7 +57,7 @@ Each worktree lives under `.jarvis/worktrees/<agent>-<task>`; its branch is
 
 1. The coordinator calls `list_agent_workspaces` to inspect active reservations.
 2. It creates one workspace per agent with disjoint explicit paths.
-3. Each agent uses `read_agent_workspace_file` and
+3. Each agent uses `list_agent_workspace_files`, `read_agent_workspace_file`, and
    `write_agent_workspace_files` against only its assigned task ID.
 4. The agent checks `get_agent_workspace_diff` and
    `validate_agent_workspace` before handing off.

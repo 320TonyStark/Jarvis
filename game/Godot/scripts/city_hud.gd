@@ -11,7 +11,7 @@ func _ready() -> void:
 	GameState.job_completed.connect(_on_job_completed)
 	status_label.text = "Explore the city • E interact • Esc release mouse"
 	status_label.modulate = Color("#d7e1e8")
-	hint_label.text = "WASD move  •  Shift sprint  •  Space jump  •  E interact"
+	hint_label.text = "WASD move  •  Shift sprint  •  Space jump  •  E interact/drive"
 	hint_label.modulate = Color("#f4e5c5")
 
 func _process(delta: float) -> void:

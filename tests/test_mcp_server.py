@@ -49,6 +49,7 @@ class MCPServerTests(unittest.TestCase):
         self.assertEqual(result["protocolVersion"], "2024-11-05")
         self.assertIn("tools", result["capabilities"])
         self.assertEqual(result["serverInfo"]["name"], "jarvis-task-queue")
+        self.assertIn("isolated multi-agent workspace", result["instructions"])
 
     def test_initialize_rejects_non_object_params(self):
         response = self.request("initialize", ["invalid"])

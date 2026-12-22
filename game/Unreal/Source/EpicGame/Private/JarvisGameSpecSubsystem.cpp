@@ -59,6 +59,7 @@ bool UJarvisGameSpecSubsystem::LoadGameSpec(const FString& FileName)
     const TSharedPtr<FJsonObject>* Source = nullptr;
     const TSharedPtr<FJsonObject>* Design = nullptr;
     const TArray<TSharedPtr<FJsonValue>>* Systems = nullptr;
+    const TArray<TSharedPtr<FJsonValue>>* Entities = nullptr;
     FString Prompt;
 
     if (!Parsed->TryGetNumberField(TEXT("schemaVersion"), SchemaVersion) ||
@@ -68,7 +69,8 @@ bool UJarvisGameSpecSubsystem::LoadGameSpec(const FString& FileName)
         !(*Source)->TryGetStringField(TEXT("prompt"), Prompt) || Prompt.TrimStartAndEnd().IsEmpty() ||
         !Parsed->TryGetObjectField(TEXT("design"), Design) ||
         !Design || !Design->IsValid() ||
-        !(*Design)->TryGetArrayField(TEXT("systems"), Systems) || !Systems)
+        !(*Design)->TryGetArrayField(TEXT("systems"), Systems) || !Systems ||
+        !(*Design)->TryGetArrayField(TEXT("entities"), Entities) || !Entities)
     {
         UE_LOG(LogTemp, Error, TEXT("Jarvis GameSpec failed schema validation (supported version: %d)."), SupportedSchemaVersion);
         return false;
@@ -81,6 +83,20 @@ bool UJarvisGameSpecSubsystem::LoadGameSpec(const FString& FileName)
         if (!System.IsValid() || !System->TryGetStringField(TEXT("id"), SystemId) || SystemId.IsEmpty())
         {
             UE_LOG(LogTemp, Error, TEXT("Jarvis GameSpec contains a malformed system entry."));
+            return false;
+        }
+    }
+
+    for (const TSharedPtr<FJsonValue>& EntityValue : *Entities)
+    {
+        const TSharedPtr<FJsonObject> Entity = EntityValue.IsValid() ? EntityValue->AsObject() : nullptr;
+        FString EntityId;
+        FString EntityKind;
+        if (!Entity.IsValid() ||
+            !Entity->TryGetStringField(TEXT("id"), EntityId) || EntityId.IsEmpty() ||
+            !Entity->TryGetStringField(TEXT("kind"), EntityKind) || EntityKind.IsEmpty())
+        {
+            UE_LOG(LogTemp, Error, TEXT("Jarvis GameSpec contains a malformed entity entry."));
             return false;
         }
     }

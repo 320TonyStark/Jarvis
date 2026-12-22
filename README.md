@@ -43,7 +43,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `ARCHITECTURE.md` — factory architecture and execution boundaries.
 - `CONTRIBUTING.md` — task, code, review, and merge rules.
 - `agents/` — registry and role definitions.
-- `intelligence/` — free-only local Ollama provider, local intelligence router, and Master Brain planning foundation (`HYBRID_INTELLIGENCE.md`).
+- `intelligence/` — local Ollama default, explicitly opt-in Anthropic Claude API provider, provider router, and Master Brain planning foundation (`HYBRID_INTELLIGENCE.md`).
 - `orchestration/` — coordination protocol, persistent local queue, model-backed worker, and isolated multi-agent Git worktrees (`orchestration/MULTI_AI_COORDINATION.md`). The V1 readiness check is `python -m orchestration.doctor`.
 - `shared-memory/` — durable decisions, facts, and lessons.
 - `game/Unreal/` — UE 5.9 C++ production project starter.
@@ -60,7 +60,7 @@ A portable x86_64 Linux AppImage and a Debian package are published on the [GitH
 
 ## Getting started — Jarvis V1
 
-Jarvis V1 is a local-first task workshop. It needs Python 3.10+, SQLite (included with Python), and [Ollama](https://ollama.com/) for real model-backed work. No paid API or cloud account is required.
+Jarvis V1 is a local-first task workshop. It needs Python 3.10+, SQLite (included with Python), and [Ollama](https://ollama.com/) for real model-backed work. No paid API or cloud account is required for the default local workflow. Claude API use is optional, separately billed, and never enabled automatically.
 
 ### 1. Get the project and prepare a model
 

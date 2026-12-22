@@ -35,13 +35,13 @@ The generated geometry is starter art for pipeline validation. It is not represe
 
 ## Import into Unreal
 
-The project descriptor enables Unreal's **Python Script Plugin** and **Editor Scripting Utilities**. On first open, accept any plugin activation/restart prompt, then run:
+The project descriptor enables Unreal's **Python Script Plugin** and **Editor Scripting Utilities**. The readiness report checks that both are enabled before marking Unreal import ready. On first open, accept any plugin activation/restart prompt, then run:
 
 ```bash
 python scripts/game_pipeline.py import-assets
 ```
 
-The driver starts `UnrealEditor-Cmd` in unattended mode and executes `Scripts/import_blender_assets.py`. The script imports the FBX as static meshes, preserves separate mesh objects, uses the Blender transform manifest to assemble them into a new editable `/Game/Generated/Maps/BlenderCity_Demo` level, adds a ground plane and PlayerStart, saves assets under `/Game/Generated/City`, and emits a machine-readable success line. The command is only considered successful when the Unreal process exits with code 0 and the import script reports imported assets in the log.
+The driver starts `UnrealEditor-Cmd` in unattended mode and executes `Scripts/import_blender_assets.py`. It captures the complete process log and requires the import script's `JARVIS_UNREAL_IMPORT_OK` marker; a zero exit code alone is not accepted as proof of import. Blender generation likewise requires its `JARVIS_BLENDER_EXPORT_OK` marker and both expected output files. The script imports the FBX as static meshes, preserves separate mesh objects, uses the Blender transform manifest to assemble them into a new editable `/Game/Generated/Maps/BlenderCity_Demo` level, adds a ground plane and PlayerStart, saves assets under `/Game/Generated/City`, and emits a machine-readable success line. The command is only considered successful when the Unreal process exits with code 0 and the import script reports imported assets in the log.
 
 ## Compile the UE editor target
 
@@ -51,7 +51,7 @@ Set `UE_ROOT` to the installed UE 5.9 root and run:
 python scripts/game_pipeline.py build
 ```
 
-This calls the platform Unreal Build Tool wrapper for the `EpicGameEditor` target. A successful compile does not by itself prove the game launches or plays correctly.
+This calls the platform Unreal Build Tool wrapper for the `EpicGameEditor` target (Windows, Linux, and macOS paths are resolved separately). A successful compile does not by itself prove the game launches or plays correctly.
 
 ## Verification ladder
 

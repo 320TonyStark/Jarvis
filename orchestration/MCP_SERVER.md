@@ -56,6 +56,7 @@ that every hosted client can launch local stdio processes.
 - `list_tasks()`: return up to the 100 newest tasks.
 - `get_task(task_id)`: return the current task record, including result/error.
 - `cancel_task(task_id, reason)`: cancel queued or leased work and revoke its active lease.
+- `list_agent_workspaces(status?, limit?)`: inspect the shared active/released workspace board without file contents.
 - `create_agent_workspace(agent_id, task_id, owned_paths, base_ref?)`: reserve exclusive paths and create a separate Git worktree/branch.
 - `read_agent_workspace_file(task_id, path)`: read one UTF-8 file within the reserved paths.
 - `write_agent_workspace_files(task_id, files)`: write up to 12 bounded UTF-8 files only within the reserved paths; changes remain uncommitted.

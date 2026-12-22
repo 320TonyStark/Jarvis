@@ -51,6 +51,43 @@ class GamePipelineTests(unittest.TestCase):
                 with patch("scripts.game_pipeline.platform.system", return_value="Darwin"):
                     self.assertEqual(game_pipeline.build_tool(), str(script))
 
+
+    def test_generate_assets_requires_preview_png(self):
+        with tempfile.TemporaryDirectory() as temp:
+            export = Path(temp)
+            fbx = export / "city.fbx"
+            manifest = export / "manifest.json"
+            preview = export / "preview.png"
+            def fake_run(*args, **kwargs):
+                fbx.write_bytes(b"fbx")
+                manifest.write_text("{}", encoding="utf-8")
+                return "JARVIS_BLENDER_EXPORT_OK {}"
+            with patch.object(game_pipeline, "find_blender", return_value="blender"):
+                with patch.object(game_pipeline, "EXPORT_DIR", export):
+                    with patch.object(game_pipeline, "FBX_PATH", fbx):
+                        with patch.object(game_pipeline, "MANIFEST_PATH", manifest):
+                            with patch.object(game_pipeline, "PREVIEW_PATH", preview):
+                                with patch.object(game_pipeline, "run", side_effect=fake_run):
+                                    with self.assertRaisesRegex(RuntimeError, "preview PNG"):
+                                        game_pipeline.generate_assets(SimpleNamespace(blender=None))
+
+    def test_generate_assets_passes_when_all_outputs_exist(self):
+        with tempfile.TemporaryDirectory() as temp:
+            export = Path(temp)
+            fbx, manifest, preview = export / "city.fbx", export / "manifest.json", export / "preview.png"
+            def fake_run(*args, **kwargs):
+                fbx.write_bytes(b"fbx")
+                manifest.write_text("{}", encoding="utf-8")
+                preview.write_bytes(b"png")
+                return "JARVIS_BLENDER_EXPORT_OK {}"
+            with patch.object(game_pipeline, "find_blender", return_value="blender"):
+                with patch.object(game_pipeline, "EXPORT_DIR", export):
+                    with patch.object(game_pipeline, "FBX_PATH", fbx):
+                        with patch.object(game_pipeline, "MANIFEST_PATH", manifest):
+                            with patch.object(game_pipeline, "PREVIEW_PATH", preview):
+                                with patch.object(game_pipeline, "run", side_effect=fake_run):
+                                    self.assertEqual(game_pipeline.generate_assets(SimpleNamespace(blender=None)), 0)
+
     def test_import_requires_unreal_completion_marker(self):
         with tempfile.TemporaryDirectory() as temp:
             fbx = Path(temp) / "city.fbx"

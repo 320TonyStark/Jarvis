@@ -83,7 +83,7 @@ def doctor(args: argparse.Namespace) -> int:
         "asset_manifest_exists": MANIFEST_PATH.is_file(),
         "import_script_exists": IMPORT_SCRIPT.is_file(),
         "ready_for_asset_generation": bool(blender),
-        "ready_for_unreal_import": bool(editor and FBX_PATH.is_file()),
+        "ready_for_unreal_import": bool(editor and FBX_PATH.is_file() and MANIFEST_PATH.is_file()),
         "ready_for_ue_build": bool(builder and PROJECT.is_file()),
         "limitations": [
             "A detected executable is not proof of a successful build.",

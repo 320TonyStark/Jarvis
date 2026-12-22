@@ -126,3 +126,6 @@ python -m scripts.health_check --db orchestration/local_tasks.sqlite3
 ```
 
 The command prints JSON and exits with code 0 when healthy, 1 when attention is needed, or 2 when the check cannot run. It checks SQLite integrity, expired leases, terminal failures, and the age of the oldest queued task. Set `--max-queue-age-seconds` to change the queue-age threshold. The report intentionally excludes task titles, payloads, results, and error text.
+
+
+See [MULTI_AI_COORDINATION.md](MULTI_AI_COORDINATION.md) for the multi-agent isolation protocol and the still-required Claude provider connection.

@@ -93,6 +93,10 @@ const mysteryIntent=interpretGamePrompt("A detective mystery in a haunted mansio
 assert.ok(mysteryIntent.unsupported.some(value=>value.includes("case-solving")),"mystery prompts disclose missing investigative logic");
 const rescueIntent=interpretGamePrompt("Rescue the crew in a derelict space station", "auto");
 assert.ok(rescueIntent.unsupported.some(value=>value.includes("rescue")),"rescue prompts disclose missing NPC interactions");
+assert.ok(buildPromptObjective(puzzleIntent,6).includes("not implemented yet"),"puzzle objective does not pretend the missing puzzle system exists");
+assert.ok(buildPromptObjective(mysteryIntent,6).includes("not implemented yet"),"mystery objective does not pretend to investigate clues");
+assert.ok(buildPromptObjective(rescueIntent,6).includes("not implemented yet"),"rescue objective does not pretend NPCs can be escorted");
+assert.equal(interpretGamePrompt("A dragon quest in a magical kingdom","auto").themeKey,"royal","dragon fantasy prompts use fantasy art direction");
 assert.equal(interpretGamePrompt("A parkour adventure", "arena").mode,"arena","a manual mode choice overrides automatic intent");
 
 const maze=buildMaze(createRandom(12345),31,21);

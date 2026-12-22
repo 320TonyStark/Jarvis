@@ -129,6 +129,9 @@ export function interpretGamePrompt(description, requestedMode = "auto") {
   const setting = inferSetting(text, themeKey);
   const theme = THEMES[themeKey];
   const unsupported = UNSUPPORTED_RULES.filter(rule => rule.terms.some(term => contains(text, term))).map(rule => rule.label);
+  if (detectedStyle === "puzzle") unsupported.push("multi-step puzzle logic and stateful mechanisms");
+  if (detectedStyle === "mystery") unsupported.push("investigative clue logic and case-solving");
+  if (detectedStyle === "rescue") unsupported.push("NPC rescue and escort interactions");
   if (detectedStyle === "stealth" && mode === "platformer") unsupported.push("stealth detection in the platformer runtime");
   if (detectedStyle === "parkour" && mode !== "platformer") unsupported.push("precision platforming mechanics in the selected mode");
   if (detectedStyle === "survival" && mode !== "arena") unsupported.push("survival-arena enemy behavior in the selected mode");

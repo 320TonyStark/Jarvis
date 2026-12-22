@@ -51,14 +51,15 @@ def _reject_json_constant(value: str) -> None:
 class JarvisMCPServer:
     """Handle MCP JSON-RPC messages against an existing LocalTaskQueue."""
 
-    def __init__(self, queue: LocalTaskQueue):
+    def __init__(self, queue: LocalTaskQueue, repo_root: str | Path | None = None):
         self.queue = queue
         self.initialized = False
+        self.repo_root = Path(repo_root).resolve() if repo_root is not None else Path(__file__).resolve().parents[1]
         self._coordinator: MultiAgentCoordinator | None = None
 
     def _get_coordinator(self) -> MultiAgentCoordinator:
         if self._coordinator is None:
-            self._coordinator = MultiAgentCoordinator(Path(__file__).resolve().parents[1])
+            self._coordinator = MultiAgentCoordinator(self.repo_root)
         return self._coordinator
 
     @staticmethod

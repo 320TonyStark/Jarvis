@@ -58,7 +58,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}.welcome{text-align:
 </head>
 <body>
 <div class="shell">
-<header><div class="brand"><div class="orb">✧</div><div><h1>JARVIS</h1><div class="sub">PRIVATE, IN-BROWSER AI</div></div></div><div style="display:flex;align-items:center;gap:12px"><button id="install-app" class="action" type="button" hidden>Add Jarvis</button><div class="status"><span class="dot" id="dot"></span><span id="status">Starting up…</span></div></div></header>
+<header><div class="brand"><div class="orb">✧</div><div><h1>JARVIS</h1><div class="sub">PRIVATE, IN-BROWSER AI</div></div></div><div style="display:flex;align-items:center;gap:12px"><a href="./index.html" style="color:var(--muted);font-size:12px;text-decoration:none">Game Studio</a><button id="install-app" class="action" type="button" hidden>Add Jarvis</button><div class="status"><span class="dot" id="dot"></span><span id="status">Starting up…</span></div></div></header>
 <main>
 <div class="mode-switch"><button id="assistant-tab" class="active" type="button">Assistant</button><button id="production-tab" type="button">About Jarvis</button></div>
 <section id="assistant-content">
@@ -173,7 +173,7 @@ async function initialize(){
     const adapter=await navigator.gpu.requestAdapter();
     if(!adapter)throw new Error('No compatible graphics adapter was found. This device/browser may not support local AI acceleration.');
     setStatus('Loading AI engine…');setProgress('Preparing the in-browser AI engine…',8);
-    const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.82');
+    const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
     engine=await webllm.CreateMLCEngine(MODEL_ID,{
       initProgressCallback:report=>{
         const p=typeof report.progress==='number'?report.progress:0;

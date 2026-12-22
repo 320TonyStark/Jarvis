@@ -26,6 +26,7 @@ test("creates rich specs for unrelated prompts without genre/template fields", (
     assert.equal("genreTemplate" in spec, false);
     assert.equal(validateDetailedGameSpec(spec).valid, true);
   }
+  assert.ok(specs[0].design.world.regions.some(region => region.name === "city"));
   assert.notDeepEqual(specs[0].capabilityReport.requested, specs[1].capabilityReport.requested);
   assert.notDeepEqual(specs[1].capabilityReport.requested, specs[2].capabilityReport.requested);
 });
@@ -81,4 +82,17 @@ test("reports malformed specs and unsupported registry references", () => {
   spec.requirements[0].id = "";
   assert.equal(validateDetailedGameSpec(spec).valid, false);
   assert.equal(validateDetailedGameSpec(null).valid, false);
+});
+
+test("registry reports the new Unreal construction slice as partial, not unsupported", () => {
+  const registry = createCapabilityRegistry();
+  assert.equal(registry["player.controller"].status, "partial");
+  assert.equal(registry["camera.rig"].status, "partial");
+  assert.equal(registry["movement.traversal"].status, "partial");
+  assert.equal(registry["world.environment"].status, "partial");
+  assert.equal(registry["interaction.use"].status, "partial");
+  assert.equal(registry["mission.graph"].status, "partial");
+  const spec = createDetailedGameSpec("Explore a city and complete a delivery mission.");
+  const plan = createBuildPlan(spec, registry);
+  assert.equal(plan.unresolved.some(item => item.capabilityId === "world.environment"), false);
 });

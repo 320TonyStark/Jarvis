@@ -11,7 +11,8 @@
 namespace
 {
     constexpr int64 MaxGameSpecBytes = 2 * 1024 * 1024;
-    constexpr int32 SupportedSchemaVersion = 1;
+    constexpr int32 MinSupportedSchemaVersion = 1;
+    constexpr int32 MaxSupportedSchemaVersion = 2;
 }
 
 bool UJarvisGameSpecSubsystem::LoadGameSpec(const FString& FileName)
@@ -55,6 +56,14 @@ bool UJarvisGameSpecSubsystem::LoadGameSpec(const FString& FileName)
         return false;
     }
 
+    // The detailed planner export is a { gameSpec, buildPlan } envelope.
+    // Only the validated GameSpec payload is passed to runtime consumers.
+    const TSharedPtr<FJsonObject>* WrappedSpec = nullptr;
+    if (Parsed->TryGetObjectField(TEXT("gameSpec"), WrappedSpec) && WrappedSpec && WrappedSpec->IsValid())
+    {
+        Parsed = *WrappedSpec;
+    }
+
     double SchemaVersion = 0.0;
     const TSharedPtr<FJsonObject>* Source = nullptr;
     const TSharedPtr<FJsonObject>* Design = nullptr;
@@ -63,7 +72,8 @@ bool UJarvisGameSpecSubsystem::LoadGameSpec(const FString& FileName)
     FString Prompt;
 
     if (!Parsed->TryGetNumberField(TEXT("schemaVersion"), SchemaVersion) ||
-        SchemaVersion != SupportedSchemaVersion ||
+        (SchemaVersion < MinSupportedSchemaVersion || SchemaVersion > MaxSupportedSchemaVersion ||
+            (SchemaVersion != 1.0 && SchemaVersion != 2.0)) ||
         !Parsed->TryGetObjectField(TEXT("source"), Source) ||
         !Source || !Source->IsValid() ||
         !(*Source)->TryGetStringField(TEXT("prompt"), Prompt) || Prompt.TrimStartAndEnd().IsEmpty() ||
@@ -72,7 +82,7 @@ bool UJarvisGameSpecSubsystem::LoadGameSpec(const FString& FileName)
         !(*Design)->TryGetArrayField(TEXT("systems"), Systems) || !Systems ||
         !(*Design)->TryGetArrayField(TEXT("entities"), Entities) || !Entities)
     {
-        UE_LOG(LogTemp, Error, TEXT("Jarvis GameSpec failed schema validation (supported version: %d)."), SupportedSchemaVersion);
+        UE_LOG(LogTemp, Error, TEXT("Jarvis GameSpec failed schema validation (supported versions: %d-%d)."), MinSupportedSchemaVersion, MaxSupportedSchemaVersion);
         return false;
     }
 
@@ -104,8 +114,8 @@ bool UJarvisGameSpecSubsystem::LoadGameSpec(const FString& FileName)
     LoadedGameSpec = Parsed;
     LoadedGameSpecJson = JsonText;
     bGameSpecLoaded = true;
-    UE_LOG(LogTemp, Log, TEXT("Jarvis loaded GameSpec v%d with %d requested systems."),
-        SupportedSchemaVersion, Systems->Num());
+    UE_LOG(LogTemp, Log, TEXT("Jarvis loaded GameSpec v%.0f with %d requested systems."),
+        SchemaVersion, Systems->Num());
     return true;
 }
 

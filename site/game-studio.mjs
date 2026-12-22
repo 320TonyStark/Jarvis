@@ -179,6 +179,7 @@ export function mountGameStudio(){
       "Camera: "+spec.design.camera.perspective,
       "World signals: "+(environments.join(", ")||"not specified"),
       "Requirements: "+spec.requirements.length+" · Build tasks: "+plan.tasks.length,
+      spec.capabilityReport.partial.length?"Partial support: "+spec.capabilityReport.partial.join(", "):"No partial capabilities detected.",
       spec.capabilityReport.unsupported.length?"Not implemented: "+spec.capabilityReport.unsupported.join(", "):"No unsupported capabilities detected."
     ];
     preview.textContent=summary.join(" · ");
@@ -251,10 +252,10 @@ export function mountGameStudio(){
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
     link.href=url;
-    link.download="Jarvis-BuildPlan-"+game.blueprint.id+".json";
+    link.download="Jarvis-GameSpec-BuildPlan-"+game.blueprint.id+".json";
     document.body.append(link);link.click();link.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),1000);
-    status("DETAILED GAME PLAN EXPORTED");
+    status("UNREAL GENERATION INPUT EXPORTED");
   }
   function exportGameSpec(){
     if(!game?.blueprint?.spec)return;

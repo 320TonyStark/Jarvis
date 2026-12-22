@@ -10,11 +10,11 @@ import { createGameSpec, validateGameSpec } from "./game-spec.mjs";
 export const PLANNER_SCHEMA_VERSION = 1;
 
 const CAPABILITIES = [
-  ["world.environment", "World environment and region layout", [], "planned", "UJarvisWorldBuilderComponent"],
-  ["player.controller", "Player controller and input mapping", [], "planned", "ACharacter + Enhanced Input"],
-  ["camera.rig", "Camera rig and perspective", ["player.controller"], "planned", "UCameraComponent"],
-  ["movement.traversal", "Movement and traversal rules", ["player.controller"], "planned", "UCharacterMovementComponent"],
-  ["interaction.use", "Contextual world interactions", ["player.controller"], "planned", "UJarvisInteractionComponent"],
+  ["world.environment", "World environment and region layout", [], "partial", "AJarvisGeneratedWorldActor"],
+  ["player.controller", "Starter first-person player controller and input mapping", [], "partial", "AEpicGameCharacter"],
+  ["camera.rig", "Fixed first-person camera", ["player.controller"], "partial", "AEpicGameCharacter + UCameraComponent"],
+  ["movement.traversal", "Walking and jumping movement", ["player.controller"], "partial", "AEpicGameCharacter + UCharacterMovementComponent"],
+  ["interaction.use", "Contextual world interactions", ["player.controller"], "partial", "APrototypeInteractableActor"],
   ["vehicle.driving", "Drivable vehicle simulation", ["player.controller", "world.environment"], "unsupported", null],
   ["npc.navigation", "NPC navigation and path following", ["world.environment"], "planned", "UAIController + NavMesh"],
   ["npc.behavior", "NPC goals, schedules, perception and state", ["npc.navigation"], "unsupported", null],
@@ -23,7 +23,7 @@ const CAPABILITIES = [
   ["combat.rules", "Combat state and resolution", ["player.controller"], "unsupported", null],
   ["stealth.perception", "Visibility, sound and detection rules", ["npc.behavior"], "unsupported", null],
   ["puzzle.logic", "Stateful puzzle rules and conditions", ["interaction.use"], "unsupported", null],
-  ["mission.graph", "Objectives, branches, fail states and completion", ["interaction.use"], "planned", "UJarvisMissionGraph"],
+  ["mission.graph", "Sequential objective progression and local persistence", ["interaction.use"], "partial", "UJarvisMissionSubsystem (linear objectives; branching/failure graphs not implemented)"],
   ["progression.save", "Progression and save-state persistence", ["mission.graph"], "unsupported", null],
   ["ui.hud", "HUD and feedback presentation", ["player.controller"], "planned", "UUserWidget"],
   ["audio.feedback", "World and interaction audio feedback", [], "planned", "UAudioComponent"],
@@ -96,7 +96,7 @@ export function createDetailedGameSpec(prompt, options = {}) {
   if (/\b(?:music|sound|audio|ambience|soundtrack)\b/i.test(text)) use("audio.feedback");
 
   const regions = [];
-  const regionPattern = /\b(?:in|inside|through|across|around|within)\s+(?:the\s+)?(city|town|village|forest|jungle|mountains?|desert|island|cave|dungeon|space station|spaceship|farm|school|hospital|office|castle|suburb)\b/gi;
+  const regionPattern = /\b(city|town|village|forest|jungle|mountains?|desert|island|cave|dungeon|space station|spaceship|farm|school|hospital|office|castle|suburb)\b/gi;
   for (const match of text.matchAll(regionPattern)) {
     const name = match[1].toLowerCase();
     if (!regions.some(r => r.name === name)) regions.push({ id: `region-${regions.length + 1}`, name, role: "prompt-derived", sourceText: match[0] });

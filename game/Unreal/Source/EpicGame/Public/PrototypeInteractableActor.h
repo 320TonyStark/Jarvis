@@ -15,10 +15,15 @@ public:
     APrototypeInteractableActor();
 
     void Interact();
+    void SetInteractionDescription(const FString& Description);
+    void SetObjectiveIndex(int32 Index) { ObjectiveIndex = Index; }
 
 private:
     UPROPERTY(VisibleAnywhere, Category = "Interaction")
     TObjectPtr<UStaticMeshComponent> Mesh;
 
     bool bActivated = false;
+
+    FString InteractionDescription = TEXT("Interaction activated.");
+    int32 ObjectiveIndex = INDEX_NONE;
 };

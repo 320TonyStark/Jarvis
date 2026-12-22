@@ -239,6 +239,20 @@ export function mountGameStudio(){
     $("hud-lives").textContent="♥".repeat(Math.max(0,game.player.lives))+"♡".repeat(Math.max(0,3-game.player.lives));
     $("hud-objective").textContent=game.blueprint.objective;
   }
+  function exportGameSpec(){
+    if(!game?.blueprint?.spec)return;
+    const json=JSON.stringify(game.blueprint.spec,null,2);
+    const blob=new Blob([json],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="Jarvis-GameSpec-"+game.blueprint.id+".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status("UNREAL GAME SPEC EXPORTED");
+  }
   function forge(restartCurrent=false,savedWorld=null){
     const prompt=restartCurrent&&game?game.blueprint.prompt:(savedWorld?.prompt||$("game-prompt").value.trim()||"A mysterious adventure through an ancient world");
     const requestedMode=restartCurrent&&game?game.requestedMode:(savedWorld?.requestedMode||mode);
@@ -247,6 +261,7 @@ export function mountGameStudio(){
     serial=Math.max(serial,worldSerial);
     const b=generateGameBlueprint(prompt,worldSerial,requestedMode),w=b.world;
     const specOutput=$("game-spec-output");if(specOutput)specOutput.textContent=JSON.stringify(b.spec,null,2);
+    const exportButton=$("export-game-spec-button");if(exportButton)exportButton.disabled=false;
     const player=b.mode==="platformer"
       ?{x:70,y:w.platforms[0].y-34,w:23,h:34,vx:0,vy:0,grounded:false,lives:3,invuln:0}
       :{x:b.mode==="explorer"?w.start.x*32+16:w.center.x,y:b.mode==="explorer"?w.start.y*32+16:w.center.y,r:12,lives:3,invuln:0,dash:0};
@@ -623,6 +638,7 @@ export function mountGameStudio(){
   document.querySelectorAll("[data-game-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.gameMode)));
   $("forge-button").addEventListener("click",()=>forge(false));$("new-seed-button").addEventListener("click",()=>forge(false));$("restart-button").addEventListener("click",()=>forge(true));$("pause-button").addEventListener("click",pause);
   $("save-world-button").addEventListener("click",saveCurrentWorld);
+  $("export-game-spec-button").addEventListener("click",exportGameSpec);
   $("share-world-button").addEventListener("click",shareCurrentWorld);
   $("load-world-button").addEventListener("click",loadSavedWorld);
   $("assistant-link").addEventListener("click",()=>{location.href="./assistant.html";});

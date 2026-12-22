@@ -1,5 +1,6 @@
 #include "JarvisGameSpecSubsystem.h"
 
+#include "HAL/FileManager.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Misc/FileHelper.h"

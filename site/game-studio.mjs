@@ -167,8 +167,17 @@ export function mountGameStudio(){
   function status(text){$("game-status").textContent=text;}
   function refreshPromptUnderstanding(){
     const preview=$("prompt-understanding");if(!preview)return;
-    const intent=interpretGamePrompt($("game-prompt").value,mode);
-    preview.textContent=intent.preview;preview.classList.toggle("warning",intent.unsupported.length>0);
+    const spec=createGameSpec($("game-prompt").value);
+    const systems=spec.design.systems.map(system=>system.id+" ("+system.verbs.join(", ")+")");
+    const environments=spec.design.world.environment.map(item=>item.id);
+    const summary=[
+      systems.length?"Requested systems: "+systems.join("; "):"No explicit gameplay verbs detected yet.",
+      "Camera: "+spec.design.camera.perspective,
+      "World signals: "+(environments.join(", ")||"not specified"),
+      spec.validation.unsupportedCapabilities.length?"Runtime gaps: "+spec.validation.unsupportedCapabilities.join(", "):"No unimplemented systems detected."
+    ];
+    preview.textContent=summary.join(" · ");
+    preview.classList.toggle("warning",spec.validation.unsupportedCapabilities.length>0);
   }
   function readSavedWorlds(){
     try{
@@ -237,6 +246,7 @@ export function mountGameStudio(){
     const worldSerial=restartCurrent&&game?game.serial:(savedSerial??(serial+1));
     serial=Math.max(serial,worldSerial);
     const b=generateGameBlueprint(prompt,worldSerial,requestedMode),w=b.world;
+    const specOutput=$("game-spec-output");if(specOutput)specOutput.textContent=JSON.stringify(b.spec,null,2);
     const player=b.mode==="platformer"
       ?{x:70,y:w.platforms[0].y-34,w:23,h:34,vx:0,vy:0,grounded:false,lives:3,invuln:0}
       :{x:b.mode==="explorer"?w.start.x*32+16:w.center.x,y:b.mode==="explorer"?w.start.y*32+16:w.center.y,r:12,lives:3,invuln:0,dash:0};

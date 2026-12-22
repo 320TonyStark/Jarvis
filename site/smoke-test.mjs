@@ -107,8 +107,9 @@ const mazeItem=toWorldPoint("explorer",{x:3,y:7,id:"sigil"});
 assert.deepEqual(mazeItem,{x:112,y:240,id:"sigil"},"maze relics and enemies are converted from cells to world pixels");
 const arenaItem=toWorldPoint("arena",{x:123,y:456});
 assert.deepEqual(arenaItem,{x:123,y:456},"arena entities stay in world coordinates");
-assert.ok(forge.includes('function forge(restartCurrent=false)'),"restart can reuse the existing world seed");
-assert.ok(forge.includes('const worldSerial=restartCurrent&&game?game.serial:++serial'),"restart does not silently create another world");
+assert.ok(forge.includes('function forge(restartCurrent=false,savedWorld=null)'),"forge supports both deterministic restart and saved-world loading");
+assert.ok(forge.includes('const worldSerial=restartCurrent&&game?game.serial:'),"restart reuses the current world serial instead of generating a new one");
+assert.ok(forge.includes('serial=Math.max(serial,worldSerial)'),"loading a saved world keeps later generated serials fresh");
 assert.ok(forge.includes('addEventListener("click",()=>forge(true))'),"restart action replays the same world");
 // Exercise many independent seeds so random layouts do not rely on one lucky fixture.
 for(let seed=1;seed<=40;seed++){

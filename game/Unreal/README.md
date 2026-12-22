@@ -2,18 +2,19 @@
 
 **Engine target:** Unreal Engine 5.9  
 **Project:** `EpicGame.uproject`  
-**Project type:** C++ desktop game starter
+**Project type:** C++ desktop game runtime  
+**3D authoring:** Blender 4.5 LTS → FBX
 
-This is the first engine-specific source scaffold in the repository. It is intentionally a small foundation, not a finished game.
+This is the production-engine foundation for prompt-generated games. The existing first-person starter is still a scaffold; the new integration makes Unreal able to consume Jarvis's versioned game-design artifact.
 
 ## Included foundation
 
 - UE 5.9 project descriptor and game/editor C++ targets.
-- C++ first-person character with capsule collision and a camera attached at eye height.
-- WASD movement, mouse-look, and Space jump using project input configuration.
-- A simple runtime test floor and four landmark blocks using Unreal's built-in cube mesh.
-- A GameMode that spawns the first-person character and a simple test objective.
-- An E-key interaction trace: look at the test console within roughly five metres and press E to activate it. The console disappears and displays an objective-complete message.
+- C++ first-person character with capsule collision and an eye-height camera.
+- WASD movement, mouse-look, and Space jump.
+- A lightweight runtime test floor, landmarks, and E-key interaction objective.
+- `UJarvisGameSpecSubsystem`, a Blueprint-accessible GameInstance subsystem that loads and validates the prompt-derived JSON artifact.
+- A local Blender-to-Unreal FBX export workflow and asset manifest.
 
 ## Controls
 
@@ -22,40 +23,70 @@ This is the first engine-specific source scaffold in the repository. It is inten
 | W / A / S / D | Move |
 | Mouse | Look |
 | Space | Jump |
-| E | Interact with the test console you are looking at |
+| E | Interact with the test console |
+
+## Prompt-to-runtime data handoff
+
+Jarvis's Game Studio produces a versioned `GameSpec.json`. Copy the exported file into:
+
+```text
+game/Unreal/Saved/Jarvis/GameSpec.json
+```
+
+At runtime, call `GetGameInstanceSubsystem<UJarvisGameSpecSubsystem>()` and then `LoadGameSpec()`. The subsystem:
+
+- accepts only a filename within `Saved/Jarvis` (no absolute paths or traversal);
+- rejects empty files and files larger than 2 MiB;
+- validates schema version 1, a non-empty source prompt, a design object, and well-formed system IDs;
+- exposes `HasRequestedSystem`, `GetRequestedSystems`, and the original JSON to Blueprint/C++.
+
+This is a safe data bridge, not an arbitrary code execution system. It does not yet construct every scene, gameplay system, or objective from the JSON. Those runtime builders are the next implementation stage.
+
+## Blender asset workflow
+
+See [the Blender pipeline guide](../Blender/README.md). In short:
+
+1. Create reusable models, materials, rigs, and animations in Blender.
+2. Organize exportable assets into named collections.
+3. Export each collection as FBX and generate `jarvis-assets.json`.
+4. Import reviewed FBX files into Unreal's Content Browser.
+5. Assign imported assets to generated scenes and actors.
+
+No cloud asset service, paid plugin, or external Python package is required.
 
 ## Open and build
 
-1. Install Unreal Engine **5.9** and the C++ toolchain required by your operating system.
+1. Install Unreal Engine **5.9** and the platform's C++ toolchain.
 2. Open `EpicGame.uproject` in Unreal Editor.
 3. Allow Unreal to generate project files and compile the `EpicGame` module.
-4. Launch the project. The configured engine Entry map is used as a lightweight startup map; the GameMode creates the test floor and landmarks at runtime.
+4. Launch the project.
 
-If Unreal reports that project files need to be generated, use the editor's prompt or the platform's Unreal project-file generation command. Do not change the pinned engine version without updating the project descriptor and running the verification steps again.
+Do not change the pinned engine version without updating the descriptor and rerunning validation.
 
-## Runtime verification checklist
+## Verification checklist
 
-These checks must be performed in Unreal Editor on a supported machine; the repository's Python checks cannot substitute for them.
+These checks require Unreal Editor on a supported machine:
 
 - [ ] Unreal regenerates project files and compiles the C++ module without errors.
-- [ ] The project launches into the test environment without a startup crash.
-- [ ] The player can move forward, backward, left, and right with WASD.
-- [ ] Mouse movement turns and pitches the first-person camera continuously.
-- [ ] Space makes the player jump and the player lands on the floor.
-- [ ] Looking at the test console and pressing E activates it.
-- [ ] Pressing E while looking away from the console does not activate it.
-- [ ] No repeating errors appear in the Output Log during the checks.
+- [ ] The project launches without a startup crash.
+- [ ] WASD movement, continuous mouse look, jumping, and landing work.
+- [ ] The E-key test interaction activates only when the console is targeted.
+- [ ] A valid GameSpec loads and exposes its requested systems.
+- [ ] Invalid JSON, unsupported schema versions, path traversal, and oversized files are rejected.
+- [ ] Blender exports a real test scene and the FBX files import correctly into Unreal.
+- [ ] No repeating errors appear in the Output Log.
 - [ ] A packaged build launches independently of the editor.
 
-Record the operating system, CPU, GPU, resolution, graphics settings, build configuration, and measured frame-time results before making any 60 FPS claim.
+Record OS, CPU, GPU, resolution, settings, build configuration, and measured frame times before making any 60 FPS claim.
 
 ## Verification status
 
-The repository can validate the project descriptor, startup configuration, expected source files, and configured controls without Unreal installed. That is **structural validation only**. A real Unreal Editor compile, launch, packaged build, input test, and FPS benchmark have not yet been run or claimed.
+Python CI can check source structure and the data-contract guardrails. It cannot compile Unreal C++, launch Unreal Editor, run Blender's exporter, import FBX assets, or verify packaged gameplay. Those application-level checks remain open until performed on a machine with Unreal Engine 5.9 and Blender installed.
 
-## Next vertical-slice tasks
+## Next runtime milestones
 
-1. Add a dedicated authored test map and lighting pass.
-2. Replace the temporary test console with the first designed gameplay activity.
-3. Add automated in-engine functional tests and execute the runtime checklist above.
-4. Establish minimum reference hardware and profile before performance optimization.
+1. Turn each registered design system into a tested Unreal runtime component.
+2. Construct prompt-derived entities, scenes, rules, and objectives from the spec.
+3. Import the Blender manifest into a controlled Unreal asset registry.
+4. Add in-engine functional tests, deterministic generation checks, and packaged-build tests.
+5. Profile the actual target hardware before optimizing quality/performance trade-offs.

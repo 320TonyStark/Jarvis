@@ -2,6 +2,7 @@ name: Deploy Jarvis V1.2 browser beta
 on:
   push:
     branches:
+      - main
       - beta/jarvis-v1.2-human-test
   pull_request:
     branches:

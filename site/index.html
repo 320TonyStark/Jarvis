@@ -2,240 +2,154 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10141d">
-<meta name="description" content="Jarvis — private, browser-native AI that runs on your device.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="Jarvis Game Studio — describe a game, forge a fresh world, and play it immediately.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Jarvis">
-<title>Jarvis — Browser AI</title>
+<title>Jarvis — Game Studio</title>
 <style>
-:root{color-scheme:dark;--bg:#0b0f16;--panel:#121925;--line:#293649;--text:#edf3fb;--muted:#94a4b8;--accent:#68c7ff;--user:#18354a}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b3448 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-.shell{max-width:920px;margin:auto;padding:24px 18px;min-height:100vh;display:flex;flex-direction:column}
-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 2px 18px}
-.brand{display:flex;gap:12px;align-items:center}.orb{width:42px;height:42px;border:1px solid #4b91b7;border-radius:50%;display:grid;place-items:center;color:var(--accent);font-size:22px;box-shadow:0 0 24px #3caee533}
-h1{font-size:19px;margin:0;letter-spacing:.08em}.sub{font-size:12px;color:var(--muted)}
-.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:#d39b52}.dot.ok{background:#53d69a}
-main{flex:1;display:flex;flex-direction:column;min-height:0}.welcome{text-align:center;margin:auto auto 20px;padding:30px 12px 8px}.welcome h2{font-size:26px;margin:0 0 8px}.welcome p{color:var(--muted);max-width:570px;margin:auto}
-#messages{display:flex;flex-direction:column;gap:14px;padding:24px 2px;flex:1;overflow:auto}.msg{max-width:82%;padding:13px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;background:var(--user);border-color:#28516c}.msg.assistant{align-self:flex-start}.msg .who{font-size:11px;letter-spacing:.08em;color:var(--accent);margin-bottom:5px}
-.composer{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px;display:flex;gap:10px;align-items:flex-end}.composer textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:10px}.composer button,.action{border:0;border-radius:12px;background:var(--accent);color:#07131d;font-weight:700;padding:12px 18px;cursor:pointer}.composer button:disabled,.action:disabled{opacity:.45;cursor:wait}
-.tools{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;padding:9px 4px 0}.tools button{background:none;border:0;color:var(--muted);cursor:pointer}
-.progress-wrap{height:6px;background:#263447;border-radius:99px;overflow:hidden;margin:12px auto 0;max-width:420px}.progress{height:100%;width:0;background:var(--accent);transition:width .2s}
-.panel{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:#0f1621;padding:12px 14px;color:var(--muted);font-size:13px}.panel strong{color:var(--text)}
-.note{margin:12px 2px 0;color:var(--muted);font-size:11px;text-align:center}
-@media(max-width:600px){.shell{padding:14px 12px}.msg{max-width:94%}.welcome h2{font-size:22px}.status{max-width:150px}}
-
-
-.suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px auto 14px;max-width:720px}
-.suggestion{background:#111d2b;border:1px solid #2e4b63;color:#c9eaff;border-radius:999px;padding:9px 13px;font:inherit;font-size:12px;cursor:pointer;transition:background .15s,border-color .15s}
-.suggestion:hover{background:#18354a;border-color:#68c7ff}
-.suggestion:focus-visible,.mode-switch button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media(max-width:600px){.suggestions{display:grid;grid-template-columns:1fr}.suggestion{width:100%}}
-
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2a;--line:#26364c;--text:#edf5ff;--muted:#91a5bf;--cyan:#68d9ff;--mint:#86f2c0;--pink:#f59ed7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -14%,#1c3852 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,textarea{font:inherit}
 [hidden]{display:none!important}
-.mode-switch{display:flex;gap:8px;margin:18px 0 4px}
-.mode-switch button{background:#121925;border:1px solid #293649;color:#94a4b8;border-radius:10px;padding:9px 15px;font:inherit;cursor:pointer}
-.mode-switch button.active{color:#edf3fb;border-color:#68c7ff;background:#18354a}
-.production{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:18px;margin:16px 0}
-.production h2{margin:0 0 6px;font-size:20px}
-.production p,.production .hint{color:var(--muted);font-size:13px}
-.production form{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
-.production input,.production select{flex:1;min-width:180px;background:#0b0f16;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
-.production button{border:0;border-radius:10px;background:var(--accent);color:#07131d;font-weight:700;padding:11px 14px;cursor:pointer}
-.production button.secondary{background:#263447;color:var(--text);border:1px solid var(--line)}
-.production button:disabled{opacity:.5;cursor:wait}
-.studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
-.studio-card{border:1px solid var(--line);border-radius:12px;background:#0b111b;padding:12px;min-width:0}
-.studio-card header{border:0;padding:0;display:flex;gap:8px;justify-content:space-between}
-.studio-card b{text-transform:capitalize}
-.studio-card small,.studio-card p{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
-.backend-status{font-size:12px;color:var(--muted);margin-top:10px}
-@media(max-width:600px){.studio-grid{grid-template-columns:1fr}.production form{display:grid}.production input,.production select{width:100%}}
-
+.shell{max-width:1120px;margin:0 auto;padding:clamp(14px,3vw,30px);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:4px 0 18px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid #4ca6c8;border-radius:50%;color:var(--cyan);font-size:23px;box-shadow:0 0 26px #56cfff28}
+.brand-name{font-size:19px;font-weight:850;letter-spacing:.14em;line-height:1.1}
+.brand-sub{font-size:10px;letter-spacing:.19em;color:var(--muted);margin-top:4px}
+.top-actions{display:flex;align-items:center;gap:12px}
+.status{display:flex;align-items:center;gap:8px;color:var(--mint);font-size:11px;font-weight:750;letter-spacing:.1em}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint)}
+.text-link{color:var(--muted);text-decoration:none;font-size:12px}
+.text-link:hover{color:var(--cyan)}
+.hero{padding:28px 0 18px}
+.eyebrow{font-size:10px;letter-spacing:.22em;font-weight:800;color:var(--cyan);text-transform:uppercase}
+h1{font-size:clamp(32px,6vw,58px);line-height:1.02;letter-spacing:-.045em;margin:9px 0 10px}
+.hero p{color:var(--muted);max-width:650px;margin:0}
+.studio-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,.8fr);gap:16px;align-items:start}
+.panel{background:linear-gradient(150deg,#131f31,#0e1726);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 18px 50px #00000024}
+.panel-title{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+label{display:block;color:#c7d6e8;font-size:12px;font-weight:700;margin-bottom:8px}
+textarea{display:block;width:100%;min-height:112px;resize:vertical;border:1px solid #334761;border-radius:13px;background:#091321;color:var(--text);padding:13px;outline:none;line-height:1.5}
+textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #68d9ff18}
+textarea::placeholder{color:#6f849f}
+.examples{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}
+.example,.mode-chip{border:1px solid #30445e;background:#0b1726;color:#b7cbe0;border-radius:999px;padding:7px 10px;font-size:11px;cursor:pointer}
+.example:hover,.mode-chip:hover{border-color:var(--cyan);color:#fff}
+.mode-row{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0 16px}
+.mode-chip.selected{background:#12354a;border-color:var(--cyan);color:#e4f9ff;box-shadow:inset 0 0 0 1px #68d9ff33}
+.primary{width:100%;border:0;border-radius:13px;padding:13px 16px;background:linear-gradient(100deg,#66d8ff,#8ef0c0);color:#071421;font-weight:900;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 24px #54d7ff28}
+.primary:active{transform:translateY(1px)}
+.primary:disabled{opacity:.55;cursor:wait}
+.fineprint{font-size:11px;color:var(--muted);margin:11px 0 0}
+.preview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:11px}
+.preview-head h2{font-size:18px;margin:0 0 3px;line-height:1.2}
+.preview-meta{font-size:10px;color:var(--cyan);font-weight:800;letter-spacing:.12em}
+#game-status{color:var(--mint);font-size:10px;font-weight:800;letter-spacing:.1em;text-align:right}
+.game-stage{position:relative;border:1px solid #395471;border-radius:15px;overflow:hidden;background:#06111e;box-shadow:0 0 35px #2aa9df13}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
+.placeholder{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px;background:radial-gradient(ellipse at center,#18334b90,transparent 70%)}
+.placeholder-icon{font-size:44px;color:var(--cyan);text-shadow:0 0 25px #5ddcff88}
+.placeholder strong{font-size:19px;margin:8px 0 4px}
+.placeholder span{max-width:320px;color:var(--muted);font-size:12px}
+.hud{padding:13px 2px 0}
+.hud-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hud-title{font-size:15px;font-weight:850}
+.hud-mode{font-size:9px;color:var(--cyan);font-weight:900;letter-spacing:.16em}
+.hud-stats{display:flex;gap:14px;align-items:center;color:#c8d8e9;font-size:12px;font-weight:750}
+.hud-objective{color:var(--muted);font-size:11px;margin-top:6px}
+.game-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.saved-world-row{display:flex;gap:8px;margin:10px 0 14px}
+.saved-world-row select{flex:1;min-width:0;background:#091321;color:var(--text);border:1px solid #334761;border-radius:10px;padding:9px;font-size:11px}
+.secondary{flex:1;background:#14253a;border:1px solid #334b68;color:#e1efff;border-radius:10px;padding:9px 12px;font-size:11px;font-weight:750;cursor:pointer}
+.secondary:hover{border-color:var(--cyan)}
+.touch-controls{display:none;justify-content:space-between;align-items:end;gap:10px;margin-top:12px;user-select:none}
+.dpad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px}
+.touch-btn{border:1px solid #385575;border-radius:11px;background:#172b42;color:#e9f7ff;font-size:18px;font-weight:800;touch-action:none;user-select:none}
+.touch-btn:active{background:#246081}
+.dpad .up{grid-column:2}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}
+.action-pad{display:flex;gap:8px}
+.action-pad .touch-btn{width:58px;height:58px;font-size:11px}
+#game-hud[hidden],#game-actions[hidden],#touch-controls[hidden]{display:none}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.feature{border:1px solid var(--line);border-radius:14px;background:#0d1725;padding:13px}
+.feature b{display:block;font-size:11px;margin-bottom:4px}
+.feature span{display:block;color:var(--muted);font-size:10px}
+.footer{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);margin-top:22px;padding-top:14px;color:#7288a2;font-size:10px}
+@media(max-width:780px){.studio-grid{grid-template-columns:1fr}.prompt-panel{grid-row:1}.preview-panel{grid-row:2}.features{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.shell{padding:12px}.topbar{padding-bottom:13px}.brand-mark{width:36px;height:36px}.brand-name{font-size:17px}.status{font-size:9px}.hero{padding:22px 0 14px}.panel{padding:13px;border-radius:15px}.touch-controls{display:flex}.dpad{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,38px)}.action-pad .touch-btn{width:52px;height:52px}.features{grid-template-columns:1fr 1fr}.footer{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
 <div class="shell">
-<header><div class="brand"><div class="orb">✧</div><div><h1>JARVIS</h1><div class="sub">PRIVATE, IN-BROWSER AI</div></div></div><div style="display:flex;align-items:center;gap:12px"><button id="install-app" class="action" type="button" hidden>Add Jarvis</button><div class="status"><span class="dot" id="dot"></span><span id="status">Starting up…</span></div></div></header>
-<main>
-<div class="mode-switch"><button id="assistant-tab" class="active" type="button">Assistant</button><button id="production-tab" type="button">About Jarvis</button></div>
-<section id="assistant-content">
-<div class="welcome" id="welcome">
-<h2>Good to see you.</h2>
-<p>Meet Jarvis: a private AI assistant that runs its language model directly in your browser.</p>
-<div class="suggestions" aria-label="Try a sample prompt">
-<button class="suggestion" type="button" data-prompt="Explain how an AI model can run privately on my own device.">How does local AI work?</button>
-<button class="suggestion" type="button" data-prompt="Help me plan a creative video game project, starting with a strong original idea.">Plan a game project</button>
-<button class="suggestion" type="button" data-prompt="Teach me an interesting science concept in a clear, memorable way.">Teach me something</button>
-</div>
-<div class="progress-wrap" id="progress-wrap"><div class="progress" id="progress"></div></div>
-<p id="progress-label" aria-live="polite" style="font-size:12px;margin-top:8px;color:var(--muted)">Checking browser support…</p>
-</div>
-<div id="messages" aria-live="polite"></div>
-<div class="composer"><textarea id="prompt" placeholder="Message Jarvis…" rows="2" disabled></textarea><button id="send" disabled>Send</button></div>
-<div class="tools"><span id="model-label">On-device model · downloads once</span><button id="clear">Clear conversation</button></div>
-<div class="panel"><strong>First launch:</strong> Jarvis downloads its small AI model the first time you open it. This needs internet and may take a few minutes. The model is then cached by your browser. After it loads, prompts are processed locally on your device. Your chat messages are not sent to an AI server. Code generation uses a compact, code-tuned model; verify generated code before relying on it.</div>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">✧</div><div><div class="brand-name">JARVIS</div><div class="brand-sub">INFINITE GAME STUDIO</div></div></div>
+  <div class="top-actions"><a class="text-link" id="assistant-link" href="./assistant.html">Assistant</a><div class="status"><span class="status-dot"></span>ENGINE READY</div></div>
+</header>
+<section class="hero">
+  <div class="eyebrow">Your imagination is the game design document</div>
+  <h1>Dream it.<br>Forge it. Play it.</h1>
+  <p>Describe a world, a feeling, or a game mechanic. Jarvis builds a fresh playable world on this device—then you jump straight in. No download, no waiting for a build.</p>
 </section>
-<section id="production-content" hidden>
-  <div class="production">
-    <h2>Built to run on your device</h2>
-    <p>Jarvis is a local-first AI project. This beta brings the assistant to Chrome as an installable app, without a paid AI account or a command-line setup.</p>
-  </div>
-  <div class="studio-grid">
-    <article class="studio-card"><b>Private inference</b><p>Your prompts are processed by the model inside the browser, on this device.</p></article>
-    <article class="studio-card"><b>Installable app</b><p>Add Jarvis from Chrome and launch it from your Chromebook app launcher.</p></article>
-    <article class="studio-card"><b>WebGPU engine</b><p>Uses Chrome's graphics compute support to run a compact language model locally.</p></article>
-    <article class="studio-card"><b>No paid AI API</b><p>The first launch downloads the model and engine. The assistant does not send your prompts to a hosted inference API.</p></article>
-  </div>
-  <div class="production" id="diagnostic-panel" hidden>
-    <h2>Help Jarvis diagnose a problem</h2>
-    <p id="diagnostic-status">If Jarvis encounters a browser error, you can choose to send a limited diagnostic report to your local Jarvis agents. Nothing is sent automatically.</p>
-    <button id="send-diagnostic" type="button" disabled>Send diagnostic to local agents</button>
-  </div>
-  <div class="production">
-    <h2>What comes next</h2>
-    <p>The full Jarvis desktop backend is a separate part of the project. Its persistent task queue, MCP bridge, background worker, and game-production studios are not included in this browser beta yet. They are not presented here as working features.</p>
-    <p><strong>Current milestone:</strong> prove the no-Terminal Chromebook experience, validate local inference, and gather real device feedback before expanding the product.</p>
-  </div>
-</section>
+<main class="studio-grid">
+  <section class="panel preview-panel">
+    <div class="preview-head"><div><h2 id="game-title">Your next world</h2><div class="preview-meta">LIVE PLAYABLE PREVIEW</div></div><div id="game-status">AWAITING CREATION</div></div>
+    <div class="game-stage" id="game-stage">
+      <canvas id="game-canvas" width="960" height="540" aria-label="Playable generated game"></canvas>
+      <div class="placeholder" id="game-placeholder"><div class="placeholder-icon">✧</div><strong>Your world is waiting.</strong><span>Describe a game and press Forge. A new map, objective, and challenge will be created for you.</span></div>
+    </div>
+    <div class="hud" id="game-hud" hidden>
+      <div class="hud-top"><div><div class="hud-title" id="hud-title"></div><div class="hud-mode" id="hud-mode"></div></div><div class="hud-stats"><span id="hud-relics">0/0</span><span id="hud-lives">♥♥♥</span></div></div>
+      <div class="hud-objective" id="hud-objective"></div>
+    </div>
+    <div class="game-actions" id="game-actions" hidden><button class="secondary" id="pause-button">Pause / Resume</button><button class="secondary" id="restart-button">Restart world</button><button class="secondary" id="new-seed-button">New world seed</button><button class="secondary" id="save-world-button">Save world</button><button class="secondary" id="share-world-button">Share seed</button></div>
+    <div class="touch-controls" id="touch-controls" hidden>
+      <div class="dpad"><button class="touch-btn up" data-touch="up" aria-label="Move up">↑</button><button class="touch-btn left" data-touch="left" aria-label="Move left">←</button><button class="touch-btn down" data-touch="down" aria-label="Move down">↓</button><button class="touch-btn right" data-touch="right" aria-label="Move right">→</button></div>
+      <div class="action-pad"><button class="touch-btn" data-touch="dash">DASH</button><button class="touch-btn" data-touch="jump">JUMP</button></div>
+    </div>
+    <p class="fineprint">Keyboard: WASD / arrow keys. Platformer jump: Space. Dash: Shift. Pause: P or Escape. On a phone, use the touch controls.</p>
+  </section>
+  <section class="panel prompt-panel">
+    <div class="panel-title">01 / Describe your game</div>
+    <label for="game-prompt">What do you want to play?</label>
+    <textarea id="game-prompt" maxlength="500" placeholder="A mysterious explorer in a glowing underwater city, collecting lost memories while avoiding ancient guardians...">A mysterious explorer in a glowing underwater city, collecting lost memories while avoiding ancient guardians</textarea>
+    <div class="examples" aria-label="Prompt examples">
+      <button class="example" data-example="A parkour platformer across floating sky islands">Sky-island parkour</button>
+      <button class="example" data-example="A neon arena where I dodge waves of security drones">Neon survival arena</button>
+      <button class="example" data-example="A secret forest temple full of puzzles and hidden relics">Forest temple</button>
+    </div>
+    <div class="saved-world-row"><select id="saved-worlds" aria-label="Saved worlds"><option value="">No saved worlds yet</option></select><button class="secondary" id="load-world-button" type="button">Load</button></div>
+    <div class="panel-title">02 / Choose the gameplay</div>
+    <div class="mode-row">
+      <button class="mode-chip selected" data-game-mode="auto">Auto</button>
+      <button class="mode-chip" data-game-mode="explorer">Explorer</button>
+      <button class="mode-chip" data-game-mode="platformer">Platformer</button>
+      <button class="mode-chip" data-game-mode="arena">Arena</button>
+    </div>
+    <button class="primary" id="forge-button">✧ FORGE MY GAME</button>
+    <p class="fineprint">Every forge creates a new seed, layout, collectible placement, and challenge. Your prompt shapes the theme and gameplay mode. More game systems can be added to this factory over time.</p>
+  </section>
 </main>
-<div class="note">Jarvis · Browser-native AI · WebGPU acceleration · No Ollama required</div>
+<section class="features" aria-label="Game studio capabilities">
+  <div class="feature"><b>Fresh worlds</b><span>Procedural maps and layouts on every generation.</span></div>
+  <div class="feature"><b>Three game styles</b><span>Explore, platform, or survive an arena.</span></div>
+  <div class="feature"><b>Play immediately</b><span>Real movement, collision, objectives, enemies, and win states.</span></div>
+</section>
+<footer class="footer"><span>JARVIS GAME STUDIO · LOCAL-FIRST PLAYABLE PROTOTYPE</span><span>Built to expand into a full game-generation factory.</span></footer>
 </div>
 <script type="module">
-const $=id=>document.getElementById(id);
-const MODEL_ID='Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC';
-const SYSTEM_PROMPT='You are Jarvis, a helpful local AI assistant with strong care for programming tasks. Be honest about your capabilities and limitations. For code requests, produce a complete, self-contained, runnable solution in the language requested; include required imports, setup notes, and brief usage instructions. Avoid placeholders, omitted sections, and unexplained pseudocode. If the request is too large, explain the scope and deliver a complete smaller first step. Keep responses clear, thoughtful, and age-appropriate.';
-let installPrompt=null;
-const installButton=document.getElementById('install-app');
-window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;installButton.hidden=false;});
-window.addEventListener('appinstalled',()=>{installPrompt=null;installButton.hidden=true;});
-installButton.addEventListener('click',async()=>{if(!installPrompt)return;installButton.disabled=true;try{await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true;}finally{installButton.disabled=false;}});
-const history=[];
-let engine=null,busy=false,ready=false;
-let latestDiagnostic=null,diagnosticToken=null;
-const loopbackHosts=new Set(["localhost","127.0.0.1","[::1]","::1"]);
-function rememberDiagnostic(error,source){
-  const message=String(error?.message||error||"Unknown browser error").slice(0,1200);
-  const stack=String(error?.stack||"").slice(0,5000);
-  latestDiagnostic={source,message,stack,model:MODEL_ID,user_agent:navigator.userAgent.slice(0,1200),url:location.origin+location.pathname,timestamp:new Date().toISOString()};
-  const panel=$("diagnostic-panel");
-  if(panel) panel.hidden=false;
-  showMode("about");
-  const status=$("diagnostic-status");
-  if(status) status.textContent="A diagnostic is ready. Review and choose whether to send it. It includes the error message, shortened stack, model, browser identifier, and page path — not chat contents.";
-  const button=$("send-diagnostic");
-  if(button) button.disabled=!diagnosticToken;
-}
-async function prepareDiagnosticIntake(){
-  if(!loopbackHosts.has(location.hostname)) return;
-  try{
-    const response=await fetch("/app-config",{cache:"no-store",credentials:"same-origin"});
-    if(!response.ok) return;
-    const config=await response.json();
-    if(typeof config.token!=="string"||config.token.length<24) return;
-    diagnosticToken=config.token;
-    $("diagnostic-panel").hidden=false;
-    $("diagnostic-status").textContent="Local Jarvis Desktop detected. Browser errors stay on this device unless you press Send.";
-    $("send-diagnostic").disabled=!latestDiagnostic;
-  }catch{}
-}
-$("send-diagnostic").addEventListener("click",async()=>{
-  if(!latestDiagnostic||!diagnosticToken) return;
-  const button=$("send-diagnostic"),status=$("diagnostic-status");
-  button.disabled=true;status.textContent="Sending the selected diagnostic to your local Jarvis queue…";
-  try{
-    const response=await fetch("/v1/diagnostics",{
-      method:"POST",credentials:"same-origin",
-      headers:{"Authorization":"Bearer "+diagnosticToken,"Content-Type":"application/json"},
-      body:JSON.stringify(latestDiagnostic)
-    });
-    const result=await response.json();
-    if(!response.ok) throw new Error(result.error||"Local diagnostic request failed");
-    status.textContent="Queued for engineering diagnosis and QA test planning. The local worker must be running before agents can process it.";
-  }catch(error){
-    status.textContent="Could not send diagnostic: "+(error?.message||String(error));
-    button.disabled=false;
-  }
-});
-window.addEventListener("error",event=>rememberDiagnostic(event.error||event.message,"browser_error"));
-window.addEventListener("unhandledrejection",event=>rememberDiagnostic(event.reason,"unhandled_rejection"));
-
-function setStatus(text,ok=false){$('status').textContent=text;$('dot').classList.toggle('ok',ok)}
-function setProgress(text,percent){$('progress-label').textContent=text;$('progress').style.width=Math.max(0,Math.min(100,percent||0))+'%'}
-function addMessage(role,text){$('welcome').hidden=true;const el=document.createElement('div');el.className='msg '+role;const who=document.createElement('div');who.className='who';who.textContent=role==='user'?'YOU':'JARVIS';const body=document.createElement('div');body.textContent=text;el.append(who,body);$('messages').append(el);$('messages').scrollTop=$('messages').scrollHeight;return body}
-async function initialize(){
-  try{
-    if(!window.isSecureContext && location.protocol!=='file:')throw new Error('Open Jarvis in a secure Chrome tab to use its local AI engine.');
-    if(!navigator.gpu)throw new Error('This browser does not expose WebGPU. Update Chrome and check that graphics acceleration is enabled.');
-    setStatus('Checking graphics…');setProgress('Checking WebGPU graphics support…',3);
-    const adapter=await navigator.gpu.requestAdapter();
-    if(!adapter)throw new Error('No compatible graphics adapter was found. This device/browser may not support local AI acceleration.');
-    setStatus('Loading AI engine…');setProgress('Preparing the in-browser AI engine…',8);
-    const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.82');
-    engine=await webllm.CreateMLCEngine(MODEL_ID,{
-      initProgressCallback:report=>{
-        const p=typeof report.progress==='number'?report.progress:0;
-        const label=report.text||'Preparing the local model…';
-        setProgress(label,10+p*88);
-        setStatus('Preparing model…');
-      },
-      logLevel:'WARN'
-    });
-    ready=true;$('prompt').disabled=false;$('send').disabled=false;
-    $('model-label').textContent='Ready · '+MODEL_ID;
-    $('progress-wrap').hidden=true;$('progress-label').textContent='Ready. Your AI is running in this browser.';
-    setStatus('Jarvis is ready',true);
-  }catch(error){
-    rememberDiagnostic(error,"webllm_initialization");
-    setStatus('Setup needs attention');
-    setProgress('Jarvis could not start: '+(error?.message||String(error)),0);
-    addMessage('assistant','I could not start the local AI engine. '+(error?.message||String(error))+'\n\nTry the latest Chrome browser. This device needs WebGPU support and enough available memory. No Ollama or terminal setup is required.');
-  }
-}
-async function send(){
-  const text=$('prompt').value.trim();if(!text||busy||!ready)return;
-  busy=true;$('send').disabled=true;$('prompt').disabled=true;$('prompt').value='';
-  history.push({role:'user',content:text});addMessage('user',text);
-  const bubble=addMessage('assistant','Thinking…');setStatus('Thinking…');
-  try{
-    const response=await engine.chat.completions.create({
-      messages:[{role:'system',content:SYSTEM_PROMPT},...history.slice(-10)],
-      temperature:0.4,max_tokens:768,stream:false
-    });
-    const answer=response.choices?.[0]?.message?.content?.trim()||'I could not produce a response. Please try again.';
-    bubble.textContent=answer;history.push({role:'assistant',content:answer});
-    setStatus('Jarvis is ready',true);
-  }catch(error){rememberDiagnostic(error,"webllm_generation");bubble.textContent='The local model ran into a problem: '+(error?.message||String(error));setStatus('Model error')}
-  finally{busy=false;$('send').disabled=false;$('prompt').disabled=false;$('prompt').focus()}
-}
-$('send').addEventListener('click',send);
-$('prompt').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}});
-$('clear').addEventListener('click',()=>{history.length=0;$('messages').replaceChildren();$('welcome').hidden=false;setStatus(ready?'Jarvis is ready':'Starting up…',ready)});
-
-function showMode(mode){
-  const about=mode==="about";
-  $("assistant-content").hidden=about;
-  $("production-content").hidden=!about;
-  $("assistant-tab").classList.toggle("active",!about);
-  $("production-tab").classList.toggle("active",about);
-}
-$("assistant-tab").addEventListener("click",()=>showMode("assistant"));
-$("production-tab").addEventListener("click",()=>showMode("about"));
-document.querySelectorAll("[data-prompt]").forEach(button=>{
-  button.addEventListener("click",()=>{
-    $("prompt").value=button.dataset.prompt;
-    $("prompt").focus();
-    if(ready) send();
-  });
-});
-prepareDiagnosticIntake();
-initialize();
+import { mountGameStudio } from "./game-studio.mjs";
+document.querySelectorAll("[data-example]").forEach(button=>button.addEventListener("click",()=>{
+  document.getElementById("game-prompt").value=button.dataset.example;
+}));
+try{mountGameStudio();}catch(error){document.getElementById("game-status").textContent="ENGINE ERROR";console.error(error);}
 </script>
 <script>
-if('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));
+if("serviceWorker" in navigator && location.protocol!=="file:"){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{}));
 }
 </script>
 </body>

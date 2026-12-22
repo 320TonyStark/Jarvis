@@ -1,5 +1,5 @@
-const CACHE = "jarvis-v1.2-pwa-shell-v4";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "jarvis-v1.2-pwa-shell-v5";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./game-studio.mjs", "./assistant.html"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
   self.skipWaiting();

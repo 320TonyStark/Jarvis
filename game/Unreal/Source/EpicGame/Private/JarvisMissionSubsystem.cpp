@@ -19,6 +19,7 @@ bool UJarvisMissionSubsystem::InitializeFromGameSpecJson(const FString& JsonText
     ObjectiveDescriptions.Reset();
     CompletedObjectiveCount = 0;
     GameSeed = 0;
+    GamePrompt.Reset();
 
     TSharedPtr<FJsonObject> Root;
     const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
@@ -35,8 +36,11 @@ bool UJarvisMissionSubsystem::InitializeFromGameSpecJson(const FString& JsonText
     }
 
     const TSharedPtr<FJsonObject>* Design = nullptr;
+    const TSharedPtr<FJsonObject>* Source = nullptr;
     const TArray<TSharedPtr<FJsonValue>>* Objectives = nullptr;
-    if (!Root->TryGetObjectField(TEXT("design"), Design) || !Design || !Design->IsValid())
+    if (!Root->TryGetObjectField(TEXT("source"), Source) || !Source || !Source->IsValid() ||
+        !(*Source)->TryGetStringField(TEXT("prompt"), GamePrompt) || GamePrompt.TrimStartAndEnd().IsEmpty() ||
+        !Root->TryGetObjectField(TEXT("design"), Design) || !Design || !Design->IsValid())
     {
         UE_LOG(LogTemp, Error, TEXT("Jarvis mission subsystem requires a design object."));
         return false;
@@ -95,6 +99,7 @@ bool UJarvisMissionSubsystem::SaveProgress() const
     Progress->SetNumberField(TEXT("seed"), static_cast<double>(GameSeed));
     Progress->SetNumberField(TEXT("completedObjectives"), CompletedObjectiveCount);
     Progress->SetNumberField(TEXT("totalObjectives"), ObjectiveDescriptions.Num());
+    Progress->SetStringField(TEXT("prompt"), GamePrompt);
 
     FString Output;
     const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Output);
@@ -132,13 +137,16 @@ void UJarvisMissionSubsystem::LoadProgress()
     double SavedSeed = 0.0;
     double SavedTotal = 0.0;
     double SavedCompleted = 0.0;
+    FString SavedPrompt;
     if (!Progress->TryGetNumberField(TEXT("schemaVersion"), Version) ||
         Version != ProgressSchemaVersion ||
         !Progress->TryGetNumberField(TEXT("seed"), SavedSeed) ||
         !Progress->TryGetNumberField(TEXT("totalObjectives"), SavedTotal) ||
         !Progress->TryGetNumberField(TEXT("completedObjectives"), SavedCompleted) ||
+        !Progress->TryGetStringField(TEXT("prompt"), SavedPrompt) ||
         !FMath::IsNearlyEqual(SavedSeed, static_cast<double>(GameSeed)) ||
-        !FMath::IsNearlyEqual(SavedTotal, static_cast<double>(ObjectiveDescriptions.Num())))
+        !FMath::IsNearlyEqual(SavedTotal, static_cast<double>(ObjectiveDescriptions.Num())) ||
+        SavedPrompt != GamePrompt)
     {
         UE_LOG(LogTemp, Log, TEXT("Jarvis ignored mission progress from a different game specification."));
         return;

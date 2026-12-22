@@ -119,7 +119,6 @@ def create_preview(out, assets):
     scene.render.film_transparent = False
     scene.world.color = (0.055, 0.07, 0.09)
     scene.view_settings.view_transform = "Standard"
-    scene.view_settings.look = "Medium High Contrast"
     camera.data.dof.use_dof = False
     preview_path = out / "Jarvis_Modular_City_Preview.png"
     scene.render.filepath = str(preview_path)

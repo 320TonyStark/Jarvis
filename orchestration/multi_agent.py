@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sqlite3
+import tempfile
 import subprocess
 from pathlib import Path, PurePosixPath
 from typing import Iterable
@@ -152,10 +154,7 @@ class MultiAgentCoordinator:
                 "worktree": str(worktree), "base_sha": base_sha, "owned_paths": owned}
 
     def validate(self, task_id: str) -> dict:
-        with self._connect() as db:
-            row = db.execute("SELECT * FROM assignments WHERE task_id=?", (task_id,)).fetchone()
-        if row is None:
-            raise CoordinationError("Unknown task assignment")
+        row = self._assignment(task_id)
         worktree = Path(row["worktree"])
         if not worktree.is_dir():
             raise CoordinationError("Assigned worktree is missing")
@@ -170,6 +169,124 @@ class MultiAgentCoordinator:
         return {"task_id": task_id, "agent_id": row["agent_id"],
                 "changed_files": changed, "unauthorized_files": unauthorized,
                 "valid": not unauthorized}
+
+
+    def _assignment(self, task_id: str) -> sqlite3.Row:
+        task = _safe_id(task_id, "task_id")
+        with self._connect() as db:
+            row = db.execute("SELECT * FROM assignments WHERE task_id=?", (task,)).fetchone()
+        if row is None:
+            raise CoordinationError("Unknown task assignment")
+        if row["status"] != "active":
+            raise CoordinationError("Task assignment is released; files are read-only")
+        worktree = Path(row["worktree"])
+        if not worktree.is_dir():
+            raise CoordinationError("Assigned worktree is missing")
+        return row
+
+    def _owned_file(self, row: sqlite3.Row, relative_path: str) -> Path:
+        if (not isinstance(relative_path, str) or not relative_path
+                or len(relative_path) > 240 or "\\\\" in relative_path
+                or any(ord(char) < 32 or ord(char) == 127 for char in relative_path)):
+            raise CoordinationError("File path must be a safe relative POSIX path")
+        parts = relative_path.split("/")
+        path = PurePosixPath(relative_path)
+        if path.is_absolute() or any(part in ("", ".", "..") for part in parts):
+            raise CoordinationError("Unsafe relative file path")
+        scopes = json.loads(row["scopes_json"])
+        if not any(relative_path == scope or relative_path.startswith(scope.rstrip("/") + "/")
+                   for scope in scopes):
+            raise CoordinationError("File is outside this agent's reserved paths")
+        root = Path(row["worktree"]).resolve()
+        target = root.joinpath(*parts)
+        cursor = root
+        for part in parts[:-1]:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise CoordinationError("Refusing to traverse a symbolic link")
+        if target.is_symlink():
+            raise CoordinationError("Refusing to read or overwrite a symbolic link")
+        resolved_parent = target.parent.resolve()
+        if resolved_parent != root and root not in resolved_parent.parents:
+            raise CoordinationError("File path escaped the assigned worktree")
+        return target
+
+    def read_file(self, task_id: str, relative_path: str) -> dict:
+        row = self._assignment(task_id)
+        target = self._owned_file(row, relative_path)
+        if not target.is_file():
+            raise CoordinationError("File does not exist in the assigned worktree")
+        try:
+            raw = target.read_bytes()
+            if len(raw) > 40_000:
+                raise CoordinationError("File exceeds the 40 KB read limit")
+            content = raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise CoordinationError("Only UTF-8 text files can be read through this tool") from exc
+        return {"task_id": task_id, "path": relative_path, "content": content,
+                "size_bytes": len(raw)}
+
+    def write_files(self, task_id: str, files: list[dict]) -> dict:
+        row = self._assignment(task_id)
+        if not isinstance(files, list) or not 1 <= len(files) <= 12:
+            raise CoordinationError("files must contain between 1 and 12 entries")
+        seen: set[str] = set()
+        total = 0
+        prepared = []
+        for item in files:
+            if not isinstance(item, dict) or set(item) != {"path", "content"}:
+                raise CoordinationError("Each file must contain exactly path and content")
+            relative = item["path"]
+            content = item["content"]
+            if not isinstance(content, str) or not content.strip():
+                raise CoordinationError("File content must be non-empty UTF-8 text")
+            if relative in seen:
+                raise CoordinationError("Duplicate file path: " + str(relative)[:120])
+            seen.add(relative)
+            encoded = content.encode("utf-8")
+            if len(encoded) > 40_000:
+                raise CoordinationError("File exceeds the 40 KB write limit: " + str(relative)[:120])
+            total += len(encoded)
+            if total > 120_000:
+                raise CoordinationError("Batch exceeds the 120 KB total write limit")
+            target = self._owned_file(row, relative)
+            prepared.append((target, content))
+        written = []
+        for target, content in prepared:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            # Re-check after directory creation to catch symlinked parents.
+            target = self._owned_file(row, target.relative_to(Path(row["worktree"])).as_posix())
+            temporary_path = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    mode="w", encoding="utf-8", newline="", dir=target.parent,
+                    prefix=".jarvis-agent-", suffix=".tmp", delete=False
+                ) as temporary:
+                    temporary.write(content)
+                    temporary_path = temporary.name
+                os.replace(temporary_path, target)
+            finally:
+                if temporary_path and os.path.exists(temporary_path):
+                    os.unlink(temporary_path)
+            written.append(target.relative_to(Path(row["worktree"])).as_posix())
+        return {"task_id": task_id, "written_files": written,
+                "total_bytes": total, "status": "written_uncommitted"}
+
+    def diff(self, task_id: str) -> dict:
+        row = self._assignment(task_id)
+        result = subprocess.run(
+            ["git", "-C", row["worktree"], "diff", "--no-ext-diff",
+             "--unified=3", row["base_ref"]],
+            check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, timeout=60,
+        )
+        if result.returncode:
+            raise CoordinationError(result.stderr.strip()[:1000] or "Git diff failed")
+        patch = result.stdout
+        if len(patch.encode("utf-8")) > 100_000:
+            patch = patch[:100_000] + "\\n[diff truncated at 100 KB]"
+        return {"task_id": task_id, "patch": patch,
+                "validation": self.validate(task_id)}
 
     def release(self, task_id: str) -> None:
         with self._connect() as db:

@@ -139,6 +139,10 @@ export function generateGameBlueprint(description,serial=1,requestedMode="auto")
   return {id:seed.toString(16).padStart(8,"0"),seed,prompt,mode,themeKey,theme,title:pick(rng,TITLES[themeKey]),objective:objectives[mode],world};
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function isTextInputTarget(target){
+  const tag=String(target?.tagName||"").toUpperCase();
+  return Boolean(target?.isContentEditable)||["INPUT","TEXTAREA","SELECT"].includes(tag);
+}
 function circleRect(x,y,r,o){
   const px=clamp(x,o.x,o.x+o.w),py=clamp(y,o.y,o.y+o.h);
   return Math.hypot(x-px,y-py)<r;
@@ -348,6 +352,7 @@ export function mountGameStudio(){
   $("forge-button").addEventListener("click",()=>forge(false));$("new-seed-button").addEventListener("click",()=>forge(false));$("restart-button").addEventListener("click",()=>forge(true));$("pause-button").addEventListener("click",pause);
   $("assistant-link").addEventListener("click",()=>{location.href="./assistant.html";});
   window.addEventListener("keydown",e=>{
+    if(isTextInputTarget(e.target))return;
     if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();
     if(e.code==="Escape"||e.code==="KeyP"){pause();return;}if(e.code==="Space")jumpQueued=true;keys.add(e.code);
   },{passive:false});

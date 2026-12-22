@@ -21,6 +21,14 @@ assert.ok(html.includes('data-game-mode="arena"'),"arena selector exists");
 assert.ok(html.includes('data-game-mode="explorer"'),"explorer selector exists");
 assert.ok(html.includes('import { mountGameStudio } from "./game-studio.mjs"'),"runtime is loaded as a local module");
 assert.ok(html.includes('href="./assistant.html"'),"the local chat remains available separately");
+assert.ok(html.includes('id="assistant-link"'),"the assistant navigation target expected by the runtime exists");
+assert.ok(html.includes('id="saved-worlds"'),"saved worlds can be selected");
+assert.ok(html.includes('id="load-world-button"'),"saved worlds can be loaded");
+assert.ok(html.includes('id="save-world-button"'),"current worlds can be saved");
+assert.ok(html.includes('id="share-world-button"'),"current worlds can be shared");
+for(const id of new Set([...forge.matchAll(/\$\("([^"]+)"\)/g)].map(match=>match[1]))){
+  assert.ok(html.includes('id="'+id+'"'),"runtime references an existing DOM element: "+id);
+}
 assert.ok(assistant.includes("@mlc-ai/web-llm@0.2.89"),"the secondary assistant uses the refreshed WebLLM runtime");
 assert.ok(assistant.includes('href="./index.html"'),"the secondary assistant links back to Game Studio");
 assert.ok(assistant.includes('id="send"'),"the assistant message composer remains available");
@@ -35,6 +43,12 @@ assert.equal(isTextInputTarget({tagName:"INPUT"}),true,"keyboard controls do not
 assert.equal(isTextInputTarget({tagName:"DIV",isContentEditable:true}),true,"keyboard controls respect editable content");
 assert.equal(isTextInputTarget({tagName:"BUTTON"}),false,"game controls still work when buttons are focused");
 assert.ok(forge.includes("if(isTextInputTarget(e.target))return;"),"global game controls ignore text-entry focus");
+assert.ok(forge.includes("localStorage.setItem(SAVE_KEY"),"worlds are saved locally on the device");
+assert.ok(forge.includes("navigator.share"),"worlds can be shared using the native share sheet when available");
+assert.ok(forge.includes("new URLSearchParams(location.search)"),"shared world links recreate the same seed");
+const sharedParams=new URLSearchParams("prompt=neon%20forest&mode=arena&serial=12");
+const sharedBlueprint=generateGameBlueprint(sharedParams.get("prompt"),Number(sharedParams.get("serial")),sharedParams.get("mode"));
+assert.equal(sharedBlueprint.seed,generateGameBlueprint("neon forest",12,"arena").seed,"a shared URL reproduces the same world seed");
 assert.ok(forge.includes("buildMaze"),"procedural explorer generator exists");
 assert.ok(forge.includes("buildPlatformer"),"procedural platformer generator exists");
 assert.ok(forge.includes("buildArena"),"procedural arena generator exists");

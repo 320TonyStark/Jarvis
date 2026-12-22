@@ -238,6 +238,8 @@ class MultiAgentCoordinator:
                 raise CoordinationError("Each file must contain exactly path and content")
             relative = item["path"]
             content = item["content"]
+            if not isinstance(relative, str):
+                raise CoordinationError("File path must be text")
             if not isinstance(content, str) or not content.strip():
                 raise CoordinationError("File content must be non-empty UTF-8 text")
             if relative in seen:
@@ -289,10 +291,11 @@ class MultiAgentCoordinator:
                 "validation": self.validate(task_id)}
 
     def release(self, task_id: str) -> None:
+        task = _safe_id(task_id, "task_id")
         with self._connect() as db:
             changed = db.execute(
                 "UPDATE assignments SET status='released' WHERE task_id=? AND status='active'",
-                (task_id,),
+                (task,),
             ).rowcount
             if changed != 1:
                 raise CoordinationError("No active assignment found for task")

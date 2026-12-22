@@ -42,6 +42,25 @@ At runtime, call `GetGameInstanceSubsystem<UJarvisGameSpecSubsystem>()` and then
 
 This is a safe data bridge, not an arbitrary code execution system. It does not yet construct every scene, gameplay system, or objective from the JSON. Those runtime builders are the next implementation stage.
 
+## Prompt-derived Unreal construction (Step 2)
+
+Game Studio's **Export Detailed GameSpec + Build Plan** downloads a JSON envelope containing `gameSpec` (schema v2) and `buildPlan`. Copy that file to:
+
+```text
+game/Unreal/Saved/Jarvis/GameSpec.json
+```
+
+When the project starts, `AEpicGameMode` asks `UJarvisGameSpecSubsystem` to load and validate the file. The loader accepts the legacy v1 GameSpec or the v2 export envelope, still rejects unsafe filenames, malformed JSON, unsupported versions, empty prompts, malformed systems/entities, and files larger than 2 MiB.
+
+If a valid spec is present, `AJarvisGeneratedWorldActor` constructs a collision-enabled greybox directly from the spec:
+- Creates one spatial region per prompt-derived region (bounded to 16), with deterministic placement, floor, perimeter walls, and landmarks.
+- Creates visual entity markers from requested entity records (bounded to 128).
+- Spawns E-key interactable objective actors from objective descriptions (bounded to 64).
+- Uses engine-provided cube geometry and instanced meshes, so no downloaded or paid assets are required.
+- Logs generated region/entity/objective counts. If loading or construction fails, the game falls back to the safe starter environment.
+
+This is a real data-to-level construction path, but it is deliberately a **greybox vertical slice**. Entity markers are not yet fully modeled/animated characters, buildings are not enterable interiors, objective actors do not yet execute arbitrary mission graph branching, and the builder does not claim to implement unsupported mechanics such as traffic, farming, stealth AI, or a full NPC simulation. Blender-generated assets are not automatically produced in this step.
+
 ## Blender asset workflow
 
 See [the Blender pipeline guide](../Blender/README.md). In short:

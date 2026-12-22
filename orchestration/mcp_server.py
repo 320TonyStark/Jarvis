@@ -211,6 +211,21 @@ class JarvisMCPServer:
                 "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
             },
             {
+                "name": "inspect_unreal_editor",
+                "description": "Run UnrealEditor-Cmd to inspect the project level and write a machine-readable actor inventory.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+            {
+                "name": "read_editor_inspection",
+                "description": "Read the latest Unreal Editor level and actor inventory JSON report.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+            {
+                "name": "get_unreal_preview",
+                "description": "Return the latest interactive Unreal Editor viewport screenshot as an MCP image, if one has been captured.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+            {
                 "name": "cancel_task",
                 "description": "Cancel a queued or leased task and revoke its active worker lease. Completed, failed, or already-cancelled tasks cannot be cancelled.",
                 "inputSchema": {
@@ -234,6 +249,7 @@ class JarvisMCPServer:
             "generate_city_assets": ("generate-assets", 1200),
             "import_city_assets": ("import-assets", 1800),
             "build_unreal_editor": ("build", 2400),
+            "inspect_unreal_editor": ("inspect-editor", 180),
         }
         if name in engine_commands:
             if arguments:
@@ -302,6 +318,36 @@ class JarvisMCPServer:
                 raise ValueError("City preview not found; run generate_city_assets first")
             if preview.stat().st_size > 10_000_000:
                 raise ValueError("City preview exceeds the 10 MB image limit")
+            encoded = base64.b64encode(preview.read_bytes()).decode("ascii")
+            return {"content": [{"type": "image", "data": encoded, "mimeType": "image/png"}]}
+
+
+        if name == "read_editor_inspection":
+            if arguments:
+                raise ValueError("read_editor_inspection takes no arguments")
+            report_path = (self.project_root / "game" / "Unreal" / "Artifacts" /
+                           "UnrealEditor" / "editor_inspection.json").resolve()
+            allowed = (self.project_root / "game" / "Unreal" / "Artifacts" / "UnrealEditor").resolve()
+            if allowed not in report_path.parents or not report_path.is_file():
+                raise ValueError("Unreal Editor inspection report not found; run inspect_unreal_editor first")
+            if report_path.stat().st_size > 2_000_000:
+                raise ValueError("Unreal Editor inspection report exceeds 2 MB")
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            return {"content": [{"type": "text", "text": _json_text(report)}]}
+
+        if name == "get_unreal_preview":
+            if arguments:
+                raise ValueError("get_unreal_preview takes no arguments")
+            base = (self.project_root / "game" / "Unreal" / "Artifacts" /
+                    "UnrealEditor").resolve()
+            preview = (base / "Unreal_Editor_Preview.png").resolve()
+            if base not in preview.parents or not preview.is_file():
+                raise ValueError(
+                    "Unreal Editor preview not found; open the project in the interactive editor "
+                    "and run game/Unreal/Scripts/capture_editor_preview.py"
+                )
+            if preview.stat().st_size > 10_000_000:
+                raise ValueError("Unreal Editor preview exceeds the 10 MB image limit")
             encoded = base64.b64encode(preview.read_bytes()).decode("ascii")
             return {"content": [{"type": "image", "data": encoded, "mimeType": "image/png"}]}
 

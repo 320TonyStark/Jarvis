@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "game" / "Unreal" / "EpicGame.uproject"
 BLENDER_SCRIPT = ROOT / "scripts" / "blender" / "generate_city_assets.py"
 IMPORT_SCRIPT = ROOT / "game" / "Unreal" / "Scripts" / "import_blender_assets.py"
-EXPORT_DIR = ROOT / "game" / "Unreal" / "Content" / "Generated" / "Exports"
+EXPORT_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "BlenderExports"
 FBX_PATH = EXPORT_DIR / "Jarvis_Modular_City.fbx"
 
 
@@ -125,7 +125,7 @@ def build(args: argparse.Namespace) -> int:
     if not tool:
         raise RuntimeError("UE_ROOT must point to an installed UE 5.9 directory containing the platform Build script.")
     target = "EpicGameEditor"
-    platform_name = "Win64" if platform.system() == "Windows" else "Linux"
+    platform_name = {"Windows": "Win64", "Darwin": "Mac", "Linux": "Linux"}.get(platform.system(), "Linux")
     run([tool, target, platform_name, "Development", "-Project=" + str(PROJECT), "-WaitMutex"])
     print("PASS: Unreal build command exited successfully. Launch and gameplay tests are still separate gates.")
     return 0

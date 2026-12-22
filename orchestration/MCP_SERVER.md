@@ -52,3 +52,67 @@ runners and free compute quotas remain bounded.
 python -m unittest tests.test_mcp_server -v
 python -m unittest discover -s tests -v
 ```
+
+
+## Authenticated Streamable HTTP transport
+
+A second transport is available for compatible remote MCP clients and private
+tunnel connectors. It is stateless Streamable HTTP and uses only the Python
+standard library; stdio remains the default and is unchanged.
+
+Create a long random bearer token and keep it private:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Set it as `JARVIS_MCP_TOKEN`, then start the HTTP listener:
+
+```bash
+# Linux/macOS
+export JARVIS_MCP_TOKEN='paste-a-random-token-here'
+python -m orchestration.mcp_http_server --db orchestration/local_tasks.sqlite3 --host 127.0.0.1 --port 8765
+
+# Windows PowerShell
+$env:JARVIS_MCP_TOKEN = 'paste-a-random-token-here'
+python -m orchestration.mcp_http_server --db orchestration/local_tasks.sqlite3 --host 127.0.0.1 --port 8765
+```
+
+The endpoint is `http://127.0.0.1:8765/mcp`. It always binds to loopback;
+attempts to bind a public interface are rejected. For remote use, place a
+private TLS tunnel/access gateway in front of this local endpoint. Configure
+that gateway to require user authentication, and pass its forwarded Host name
+with `--allowed-host your-private-host.example`. The MCP bearer token remains
+required behind the tunnel. Do not expose plain HTTP directly to the internet,
+publish the token, or disable the gateway's access checks.
+
+The HTTP transport requires the bearer token, rejects browser Origin requests,
+validates the Host header, limits request bodies to 1 MB, rejects transfer
+encoding, uses constant-time token comparison, and returns no-store responses.
+It does not implement browser CORS, sessions, server-initiated notifications,
+or resumable SSE; it supports stateless JSON request/response exchanges. Use
+stdio when a client needs server-pushed events or session features.
+
+## Unreal Editor inspection and visual artifacts
+
+MCP tools now include:
+
+- `inspect_unreal_editor` — opens the project with UnrealEditor-Cmd, inspects
+  the loaded level, and writes a JSON actor inventory.
+- `read_editor_inspection` — returns that inventory through MCP.
+- `get_unreal_preview` — returns a captured Unreal viewport PNG as MCP image
+  content.
+- `get_city_preview` — returns the Blender render as MCP image content.
+
+For a real interactive viewport image, open `game/Unreal/EpicGame.uproject`
+in the Unreal Editor and run
+`game/Unreal/Scripts/capture_editor_preview.py` using the Editor's Python
+script execution interface. The script requests a 1280×720 high-resolution
+viewport capture and saves it to
+`game/Unreal/Artifacts/UnrealEditor/Unreal_Editor_Preview.png`. Then call
+`get_unreal_preview` through the connected MCP client. This interactive
+capture must run inside the graphical Editor; the headless inspection command
+does not pretend to produce a viewport screenshot.
+
+The JSON inspection is useful for verifying level identity and actor inventory,
+but it is not a substitute for a visual review or gameplay test.

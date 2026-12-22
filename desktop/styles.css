@@ -53,3 +53,5 @@
 .chat-content code{font:.92em ui-monospace,SFMono-Regular,Consolas,monospace;background:#0b1725;border:1px solid #263b53;border-radius:4px;padding:2px 5px;color:#aee7f0}
 .chat-content pre code{padding:0;border:0;background:transparent;color:inherit}.chat-content a{color:#83dce9;text-decoration:underline;text-underline-offset:3px}
 .chat-content hr{border:0;border-top:1px solid #34445a;margin:16px 0}.chat-content strong{color:#fff;font-weight:700}
+
+.chat-bubble .chat-content{display:block;min-width:0}.chat-content p{font-size:inherit;line-height:inherit;color:inherit}

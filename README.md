@@ -44,7 +44,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `CONTRIBUTING.md` — task, code, review, and merge rules.
 - `agents/` — registry and role definitions.
 - `intelligence/` — free-only local Ollama provider, local intelligence router, and Master Brain planning foundation (`HYBRID_INTELLIGENCE.md`).
-- `orchestration/` — coordination protocol, persistent local queue, and model-backed worker (`orchestration/AI_WORKER.md`). The V1 readiness check is `python -m orchestration.doctor`.
+- `orchestration/` — coordination protocol, persistent local queue, model-backed worker, and isolated multi-agent Git worktrees (`orchestration/MULTI_AI_COORDINATION.md`). The V1 readiness check is `python -m orchestration.doctor`.
 - `shared-memory/` — durable decisions, facts, and lessons.
 - `game/Unreal/` — UE 5.9 C++ production project starter.
 - `game/contenders/` — separate browser-based studio prototypes and review artifacts.
@@ -191,3 +191,8 @@ See [VISION.md](VISION.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [orchestrati
 ## V1 verification evidence
 
 The first real local-model and MCP stdio acceptance run passed. The recorded model, task ID, elapsed time, CI runs, and limitations are in [V1_ACCEPTANCE_EVIDENCE.md](V1_ACCEPTANCE_EVIDENCE.md). This verifies Jarvis's local task-workshop workflow only; it does not verify a playable game, game performance, or the experimental multi-studio pipeline.
+
+
+## Multi-AI collaboration (experimental)
+
+The `feat/multi-ai-coordination` work adds exclusive file-scope reservations and per-agent Git worktrees. See [orchestration/MULTI_AI_COORDINATION.md](orchestration/MULTI_AI_COORDINATION.md). Claude is not connected by this code yet; a provider adapter and authenticated smoke test remain required. Changes are isolated on this feature branch and are not merged into `main`.

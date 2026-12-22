@@ -220,6 +220,8 @@ class DesktopAppTests(unittest.TestCase):
         sent = json.loads(ollama_request.data.decode())
         self.assertEqual(sent["messages"][-1]["content"], "Hello")
         self.assertEqual(sent["messages"][0]["role"], "system")
+        self.assertEqual(sent["options"]["num_predict"], 1800)
+        self.assertIn("Finish every answer with a complete sentence", sent["messages"][0]["content"])
 
     def test_chat_rejects_oversized_local_model_response(self):
         request = Request(
@@ -239,6 +241,28 @@ class DesktopAppTests(unittest.TestCase):
         detail = json.loads(caught.exception.read().decode())
         self.assertIn("exceeded 32 bytes", detail["detail"])
 
+    @patch("desktop.server.urlopen")
+    def test_chat_reports_model_token_limit_instead_of_returning_truncated_text(self, mocked_urlopen):
+        payload = {"message": {"content": "This answer stops unexpectedly"}, "done": True, "done_reason": "length"}
+        mocked_urlopen.return_value = io.BytesIO(json.dumps(payload).encode())
+        request = Request(
+            self.base + "/v1/chat",
+            data=json.dumps({"messages": [{"role": "user", "content": "Explain this"}]}).encode(),
+            headers={"Authorization": "Bearer " + self.token, "Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(request)
+        self.assertEqual(caught.exception.code, 503)
+        detail = json.loads(caught.exception.read().decode())
+        self.assertIn("response-length limit", detail["detail"])
+
+    def test_desktop_serves_markdown_renderer(self):
+        with urlopen(self.base + "/markdown.js") as response:
+            source = response.read().decode()
+        self.assertIn("renderJarvisMarkdown", source)
+        app = (Path(__file__).resolve().parents[1] / "desktop" / "app.js").read_text()
+        self.assertIn("window.renderJarvisMarkdown(content)", app)
     def test_chat_rejects_invalid_message_roles(self):
         request = Request(
             self.base + "/v1/chat",

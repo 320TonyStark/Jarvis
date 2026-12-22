@@ -92,7 +92,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
 <section class="hero">
   <div class="eyebrow">Your imagination is the game design document</div>
   <h1>Dream it.<br>Forge it. Play it.</h1>
-  <p>Describe a game idea. Jarvis interprets the setting and gameplay it can support, builds a playable prototype on this device, and shows you where the current engine has limitations.</p>
+  <p>Describe a game idea. Jarvis builds a structured design, previews supported mechanics here, and exports the design for the Unreal Engine 5.9 production runtime and Blender asset pipeline.</p>
 </section>
 <main class="studio-grid">
   <section class="panel preview-panel">
@@ -128,6 +128,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
       <summary>Inspect generated game specification</summary>
       <pre id="game-spec-output" aria-live="polite">Your structured game design will appear here after generation.</pre>
     </details>
+    <button class="secondary" id="export-game-spec-button" type="button" disabled>Export GameSpec for Unreal Engine 5</button>
+    <p class="fineprint">After export, copy the JSON file to game/Unreal/Saved/Jarvis/GameSpec.json in your Unreal project. Create and export 3D assets with the Blender pipeline.</p>
     <button class="primary" id="forge-button">✧ FORGE MY GAME</button>
     <p class="fineprint">Every forge creates a new seed, layout, collectible placement, and challenge. The preview shows what the current prototype can represent. Unsupported systems are flagged instead of silently presented as finished mechanics.</p>
   </section>

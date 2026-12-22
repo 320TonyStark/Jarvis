@@ -17,8 +17,8 @@ namespace
     constexpr int32 MaxGeneratedRegions = 16;
     constexpr int32 MaxGeneratedEntities = 128;
     constexpr int32 MaxGeneratedObjectives = 64;
-    constexpr float RegionSpacing = 1800.0f;
-    constexpr float RegionHalfExtent = 600.0f;
+    constexpr float RegionSpacing = 18000.0f;
+    constexpr float RegionHalfExtent = 6000.0f;
 }
 
 AJarvisGeneratedWorldActor::AJarvisGeneratedWorldActor()
@@ -118,15 +118,15 @@ bool AJarvisGeneratedWorldActor::BuildFromGameSpecJson(const FString& JsonText)
         const FVector Center(Column * RegionSpacing, Row * RegionSpacing, 0.0f);
 
         // Each generated region is a traversable 1.2 km x 1.2 km greybox zone.
-        AddBlock(EnvironmentInstances, Center + FVector(0.0f, 0.0f, -25.0f), FVector(12.0f, 12.0f, 0.5f));
-        AddBlock(EnvironmentInstances, Center + FVector(0.0f, RegionHalfExtent, 125.0f), FVector(12.0f, 0.15f, 2.5f));
+        AddBlock(EnvironmentInstances, Center + FVector(0.0f, 0.0f, -25.0f), FVector(120.0f, 120.0f, 0.5f));
+        AddBlock(EnvironmentInstances, Center + FVector(0.0f, RegionHalfExtent, 125.0f), FVector(120.0f, 0.15f, 2.5f));
         AddBlock(EnvironmentInstances, Center + FVector(0.0f, -RegionHalfExtent, 125.0f), FVector(12.0f, 0.15f, 2.5f));
-        AddBlock(EnvironmentInstances, Center + FVector(RegionHalfExtent, 0.0f, 125.0f), FVector(0.15f, 12.0f, 2.5f));
+        AddBlock(EnvironmentInstances, Center + FVector(RegionHalfExtent, 0.0f, 125.0f), FVector(0.15f, 120.0f, 2.5f));
         AddBlock(EnvironmentInstances, Center + FVector(-RegionHalfExtent, 0.0f, 125.0f), FVector(0.15f, 12.0f, 2.5f));
 
         // Simple raised landmarks provide visible region identity in the first construction slice.
-        AddBlock(EnvironmentInstances, Center + FVector(-350.0f, 250.0f, 80.0f), FVector(1.2f, 1.2f, 1.6f));
-        AddBlock(EnvironmentInstances, Center + FVector(300.0f, -250.0f, 55.0f), FVector(0.8f, 0.8f, 1.1f));
+        AddBlock(EnvironmentInstances, Center + FVector(-3500.0f, 2500.0f, 80.0f), FVector(12.0f, 12.0f, 1.6f));
+        AddBlock(EnvironmentInstances, Center + FVector(3000.0f, -2500.0f, 55.0f), FVector(8.0f, 8.0f, 1.1f));
         ++GeneratedRegionCount;
     }
 
@@ -148,8 +148,8 @@ bool AJarvisGeneratedWorldActor::BuildFromGameSpecJson(const FString& JsonText)
         const int32 RegionIndex = Index % RegionCount;
         const FVector Center((RegionIndex % 3) * RegionSpacing, (RegionIndex / 3) * RegionSpacing, 0.0f);
         const float Angle = static_cast<float>(Index) * 2.39996323f;
-        const FVector Offset(FMath::Cos(Angle) * 260.0f, FMath::Sin(Angle) * 260.0f, 70.0f);
-        AddBlock(EntityInstances, Center + Offset, FVector(0.45f, 0.45f, 0.7f));
+        const FVector Offset(FMath::Cos(Angle) * 2600.0f, FMath::Sin(Angle) * 2600.0f, 70.0f);
+        AddBlock(EntityInstances, Center + Offset, FVector(4.5f, 4.5f, 7.0f));
         ++GeneratedEntityCount;
     }
 

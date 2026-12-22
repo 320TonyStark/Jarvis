@@ -28,7 +28,9 @@ STATIC_ROOT = Path(__file__).resolve().parent
 DEFAULT_MODEL = "qwen2.5-coder:1.5b"
 MAX_CHAT_RESPONSE_BYTES = 8_000_000
 CHAT_SYSTEM_PROMPT = """You are Jarvis, a helpful local AI assistant inside the user's browser.
-Be clear, practical, honest, and concise. You run locally through Ollama.
+Be clear, practical, honest, and concise. Use readable Markdown: short paragraphs,
+descriptive headings when useful, bullets for grouped points, and fenced code blocks
+for code. Finish every answer with a complete sentence. You run locally through Ollama.
 You can answer questions and help plan tasks, but do not claim you changed files,
 ran commands, tested software, or performed actions unless the system actually did so.
 You do not have direct filesystem, shell, browser, or internet access in this chat.
@@ -183,7 +185,7 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                 "model": model,
                 "stream": False,
                 "messages": [{"role": "system", "content": CHAT_SYSTEM_PROMPT}, *normalized],
-                "options": {"num_predict": 900, "temperature": 0.6},
+                "options": {"num_predict": 1800, "temperature": 0.6},
                 "keep_alive": "30m",
             }).encode("utf-8")
             request = Request(
@@ -199,6 +201,10 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                         )
                     result = json.loads(raw_response.decode("utf-8"))
                 reply = result.get("message", {}).get("content")
+                if result.get("done_reason") == "length":
+                    raise RuntimeError("The local model reached its response-length limit. Please ask for a shorter answer or split the request into parts.")
+                if result.get("done") is False:
+                    raise RuntimeError("The local model did not finish generating its response. Please retry.")
                 if not isinstance(reply, str) or not reply.strip():
                     raise RuntimeError("The local model returned an empty response.")
                 # The local chat endpoint currently returns complete responses, not tokens.

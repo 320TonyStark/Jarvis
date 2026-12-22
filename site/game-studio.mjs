@@ -170,17 +170,19 @@ export function mountGameStudio(){
   function status(text){$("game-status").textContent=text;}
   function refreshPromptUnderstanding(){
     const preview=$("prompt-understanding");if(!preview)return;
-    const spec=createGameSpec($("game-prompt").value);
+    const spec=createDetailedGameSpec($("game-prompt").value);
+    const plan=createBuildPlan(spec);
     const systems=spec.design.systems.map(system=>system.id+" ("+system.verbs.join(", ")+")");
     const environments=spec.design.world.environment.map(item=>item.id);
     const summary=[
       systems.length?"Requested systems: "+systems.join("; "):"No explicit gameplay verbs detected yet.",
       "Camera: "+spec.design.camera.perspective,
       "World signals: "+(environments.join(", ")||"not specified"),
-      spec.validation.unsupportedCapabilities.length?"Runtime gaps: "+spec.validation.unsupportedCapabilities.join(", "):"No unimplemented systems detected."
+      "Requirements: "+spec.requirements.length+" · Build tasks: "+plan.tasks.length,
+      spec.capabilityReport.unsupported.length?"Not implemented: "+spec.capabilityReport.unsupported.join(", "):"No unsupported capabilities detected."
     ];
     preview.textContent=summary.join(" · ");
-    preview.classList.toggle("warning",spec.validation.unsupportedCapabilities.length>0);
+    preview.classList.toggle("warning",spec.capabilityReport.unsupported.length>0);
   }
   function readSavedWorlds(){
     try{

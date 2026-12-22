@@ -206,8 +206,8 @@ class MultiAgentCoordinator:
         if row["status"] != "active":
             raise CoordinationError("Task assignment is released; files are read-only")
         worktree = Path(row["worktree"])
-        if not worktree.is_dir():
-            raise CoordinationError("Assigned worktree is missing")
+        if worktree.is_symlink() or not worktree.is_dir():
+            raise CoordinationError("Assigned worktree is missing or unsafe")
         return row
 
     def _owned_file(self, row: sqlite3.Row, relative_path: str) -> Path:

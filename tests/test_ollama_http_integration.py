@@ -13,7 +13,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from orchestration.ai_worker import OllamaBackend, process_one
+from orchestration.ai_worker import ARTIFACT_PACKAGE_SCHEMA, OllamaBackend, process_one
 from orchestration.local_queue import LocalTaskQueue
 
 
@@ -82,7 +82,9 @@ class OllamaHttpIntegrationTests(unittest.TestCase):
         request = FakeOllamaHandler.received_requests[0]
         self.assertEqual(request["model"], "fake-test-model")
         self.assertFalse(request["stream"])
-        self.assertEqual(request["format"], "json")
+        self.assertEqual(request["format"], ARTIFACT_PACKAGE_SCHEMA)
+        self.assertEqual(request["format"]["required"], ["summary", "files"])
+        self.assertFalse(request["format"]["additionalProperties"])
         self.assertEqual(request["messages"][-1], {
             "role": "user", "content": "test prompt"
         })

@@ -23,7 +23,7 @@ python scripts/game_pipeline.py import-assets
 python scripts/game_pipeline.py build
 ```
 
-The Unreal Python Editor Script Plugin must be enabled before importing. The driver fails with a useful error when a required tool is missing; it never downloads software, changes the pinned engine version, or pretends a build passed.
+The project descriptor enables Unreal's Python Script Plugin and Editor Scripting Utilities; accept any first-open activation/restart prompt. The driver fails with a useful error when a required tool is missing; it never downloads software, changes the pinned engine version, or pretends a build passed.
 
 ## Production verification gates
 

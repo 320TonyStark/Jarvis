@@ -5,12 +5,14 @@
 - `local_queue.py`: SQLite task queue with atomic claims, leases, renewal,
   retries, deduplication, ownership checks, task cancellation, append-only
   lifecycle events, and task lookup.
-- `mcp_server.py`: dependency-free MCP stdio server exposing `submit_task`,
-  `list_tasks`, and `get_task` against the shared SQLite queue.
+- `mcp_server.py`: dependency-free MCP stdio server exposing queue operations,
+  isolated Git worktree creation, scoped file reads/writes, diff review, and
+  assignment validation for connected AI clients.
 - `remote_api.py`: optional bearer-authenticated HTTP control API for one
   trusted host; see [REMOTE_CONTROL_API.md](REMOTE_CONTROL_API.md).
-- `ai_worker.py`: bounded worker process using local Ollama inference by default;
-  validates model output and persists approved artifact packages.
+- `ai_worker.py`: bounded worker process using local Ollama inference by default
+  or an explicitly selected Anthropic Claude API provider; validates model output
+  and persists approved artifact packages.
 - `swarm_coordinator.py` and `agent_workforce.py`: studio scheduling,
   specialist contributions, lead synthesis, peer-review tasks, and activity snapshots.
 - `scripts/run_production_pipeline.py`: fail-fast coordinator connecting all
@@ -129,3 +131,6 @@ The command prints JSON and exits with code 0 when healthy, 1 when attention is 
 
 
 See [MULTI_AI_COORDINATION.md](MULTI_AI_COORDINATION.md) for the multi-agent isolation protocol and the still-required Claude provider connection.
+
+
+See [MCP_SERVER.md](MCP_SERVER.md) for connecting multiple local MCP clients to the same queue and scoped workspaces. See [MULTI_AI_COORDINATION.md](MULTI_AI_COORDINATION.md) for branch isolation, review, and integration gates.

@@ -28,6 +28,7 @@ IMPORT_SCRIPT = ROOT / "game" / "Unreal" / "Scripts" / "import_blender_assets.py
 EXPORT_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "BlenderExports"
 FBX_PATH = EXPORT_DIR / "Jarvis_Modular_City.fbx"
 MANIFEST_PATH = EXPORT_DIR / "asset_manifest.json"
+PREVIEW_PATH = EXPORT_DIR / "Jarvis_Modular_City_Preview.png"
 
 
 def find_blender(explicit: str | None = None) -> str | None:
@@ -137,9 +138,9 @@ def generate_assets(args: argparse.Namespace) -> int:
                   "--output-dir", str(EXPORT_DIR)])
     if "JARVIS_BLENDER_EXPORT_OK " not in output:
         raise RuntimeError("Blender exited without its JARVIS_BLENDER_EXPORT_OK completion marker.")
-    if not FBX_PATH.is_file() or not MANIFEST_PATH.is_file():
-        raise RuntimeError("Blender did not produce both the expected FBX and asset manifest.")
-    print("PASS: Blender generated", FBX_PATH)
+    if not FBX_PATH.is_file() or not MANIFEST_PATH.is_file() or not PREVIEW_PATH.is_file():
+        raise RuntimeError("Blender did not produce the expected FBX, asset manifest, and preview PNG.")
+    print("PASS: Blender generated", FBX_PATH, "and preview", PREVIEW_PATH)
     return 0
 
 

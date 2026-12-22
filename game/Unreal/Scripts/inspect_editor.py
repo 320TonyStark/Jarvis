@@ -47,7 +47,7 @@ def main():
     }
     with open(output, "w", encoding="utf-8") as stream:
         json.dump(report, stream, indent=2)
-        stream.write("\\n")
+        stream.write("\n")
     unreal.log("JARVIS_EDITOR_INSPECTION_OK " + json.dumps({
         "path": output, "actor_count": len(actors), "level": report["level"]
     }))

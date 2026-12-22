@@ -10,11 +10,11 @@ import { createGameSpec, validateGameSpec } from "./game-spec.mjs";
 export const PLANNER_SCHEMA_VERSION = 1;
 
 const CAPABILITIES = [
-  ["world.environment", "World environment and region layout", [], "planned", "UJarvisWorldBuilderComponent"],
+  ["world.environment", "World environment and region layout", [], "partial", "AJarvisGeneratedWorldActor"],
   ["player.controller", "Player controller and input mapping", [], "planned", "ACharacter + Enhanced Input"],
   ["camera.rig", "Camera rig and perspective", ["player.controller"], "planned", "UCameraComponent"],
   ["movement.traversal", "Movement and traversal rules", ["player.controller"], "planned", "UCharacterMovementComponent"],
-  ["interaction.use", "Contextual world interactions", ["player.controller"], "planned", "UJarvisInteractionComponent"],
+  ["interaction.use", "Contextual world interactions", ["player.controller"], "partial", "APrototypeInteractableActor"],
   ["vehicle.driving", "Drivable vehicle simulation", ["player.controller", "world.environment"], "unsupported", null],
   ["npc.navigation", "NPC navigation and path following", ["world.environment"], "planned", "UAIController + NavMesh"],
   ["npc.behavior", "NPC goals, schedules, perception and state", ["npc.navigation"], "unsupported", null],
@@ -23,7 +23,7 @@ const CAPABILITIES = [
   ["combat.rules", "Combat state and resolution", ["player.controller"], "unsupported", null],
   ["stealth.perception", "Visibility, sound and detection rules", ["npc.behavior"], "unsupported", null],
   ["puzzle.logic", "Stateful puzzle rules and conditions", ["interaction.use"], "unsupported", null],
-  ["mission.graph", "Objectives, branches, fail states and completion", ["interaction.use"], "planned", "UJarvisMissionGraph"],
+  ["mission.graph", "Prompt-derived objective actors and mission graph construction", ["interaction.use"], "partial", "APrototypeInteractableActor (linear objective interaction only)"],
   ["progression.save", "Progression and save-state persistence", ["mission.graph"], "unsupported", null],
   ["ui.hud", "HUD and feedback presentation", ["player.controller"], "planned", "UUserWidget"],
   ["audio.feedback", "World and interaction audio feedback", [], "planned", "UAudioComponent"],

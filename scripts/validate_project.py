@@ -15,7 +15,7 @@ REQUIRED_FILES = [
     "game/Godot/scenes/main.tscn", "game/Godot/scenes/interior_room.tscn",
     "game/Godot/scenes/city_hud.tscn", "game/Godot/scripts/player_controller.gd",
     "game/Godot/scripts/city_world.gd", "game/Godot/scripts/game_state.gd",
-    "game/Godot/scripts/pedestrian.gd", "game/Godot/scripts/traffic_car.gd",
+    "game/Godot/scripts/pedestrian.gd", "game/Godot/scripts/traffic_car.gd", "game/Godot/scripts/driveable_car.gd",
     "game/Godot/scripts/interior_room.gd", "scripts/game_pipeline.py",
     "scripts/blender/generate_godot_assets.py", "tests/test_game_pipeline.py",
     "tests/test_godot_project.py",

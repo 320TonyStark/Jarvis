@@ -97,8 +97,8 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 	door_shape_node.shape = door_shape
 	door.add_child(door_shape_node)
 	door.set_script(load("res://scripts/interactable_building.gd"))
-	door.building_label = building.name
-	door.room_title = ["Corner Cafe","Neighborhood Office","Design Studio","Community Center"][int((x+z)%4)]
+	door.set("building_label", building.name)
+	door.set("room_title", ["Corner Cafe","Neighborhood Office","Design Studio","Community Center"][int((x+z)%4)])
 	building.add_child(door)
 
 func _solid_box(label: String, position: Vector3, size: Vector3, color: Color) -> void:
@@ -162,9 +162,9 @@ func _spawn_traffic(count: int, half: float) -> void:
 	for i in range(count):
 		var car := Node3D.new()
 		car.set_script(load("res://scripts/traffic_car.gd"))
-		car.route = route
-		car.target_index = (i+1)%route.size()
-		car.global_position = route[i] + Vector3(0,0,0)
+		car.set("route", route)
+		car.set("target_index", (i+1)%route.size())
+		car.position = route[i]
 		add_child(car)
 
 func _spawn_pedestrians(count: int) -> void:
@@ -174,7 +174,7 @@ func _spawn_pedestrians(count: int) -> void:
 	for i in range(count):
 		var pedestrian := CharacterBody3D.new()
 		pedestrian.set_script(load("res://scripts/pedestrian.gd"))
-		pedestrian.waypoints = route
-		pedestrian.target_index = (i+1)%route.size()
-		pedestrian.global_position = route[i%route.size()] + Vector3(float(i%3)*0.6,0,float(i/3)*0.8)
+		pedestrian.set("waypoints", route)
+		pedestrian.set("target_index", (i+1)%route.size())
+		pedestrian.position = route[i%route.size()] + Vector3(float(i%3)*0.6,0,float(i/3)*0.8)
 		add_child(pedestrian)

@@ -11,7 +11,7 @@ const ACTIONS = [
   ["investigate", /\b(?:investigate|search|examine|track|discover|solve|decode)\b/gi],
   ["navigate", /\b(?:explore|navigate|map|find|reach|escape|rescue|deliver)\b/gi],
   ["manage", /\b(?:manage|trade|buy|sell|hire|schedule|upgrade|budget)\b/gi],
-  ["survive", /\b(?:survive|protect|endure|evade|hide|sneak|infiltrate)\b/g]
+  ["survive", /\b(?:survive|protect|endure|evade|hide|sneak|infiltrate)\b/gi]
 ];
 const PERSPECTIVES = [
   ["first-person", /\b(?:first person|first-person|from my eyes|through the character's eyes)\b/],
@@ -25,7 +25,7 @@ const ENVIRONMENT_HINTS = [
   ["natural", /\b(?:forest|jungle|mountain|island|ocean|river|desert|cave|wilderness)\b/gi],
   ["interior", /\b(?:house|building|office|school|hospital|station|castle|room|interior)\b/gi],
   ["space", /\b(?:space|planet|moon|orbital|spaceship|station|galaxy)\b/gi],
-  ["underground", /\b(?:underground|sewer|mine|dungeon|cavern|subway)\b/g]
+  ["underground", /\b(?:underground|sewer|mine|dungeon|cavern|subway)\b/gi]
 ];
 const LIMITS = Object.freeze({ promptLength: 2000, maxTerms: 32, maxRequirements: 48 });
 function cleanText(value) {

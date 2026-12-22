@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { interpretGamePrompt, buildPromptObjective } from "./game-intent.mjs";
+import { createGameSpec, validateGameSpec } from "./game-spec.mjs";
 import {
   buildArena, buildMaze, buildPlatformer, createRandom, findMazePathWaypoint,
   generateGameBlueprint, hashSeed, toWorldPoint, isTextInputTarget
@@ -267,4 +268,26 @@ async function simulateServiceWorker(){
   assert.equal(post,false,"POST requests are not intercepted");
 }
 for(let i=0;i<20;i++)await simulateServiceWorker();
+
+const composedCity=createGameSpec("A first-person city driving game. Drive through neighborhoods, steer cars, inspect buildings, and deliver packages. Goal: deliver every package before sunset.",{seed:42});
+assert.equal(composedCity.design.camera.perspective,"first-person","spec preserves requested camera perspective");
+assert.ok(composedCity.design.world.environment.some(item=>item.id==="urban"),"spec infers the requested urban environment");
+assert.ok(composedCity.design.systems.some(item=>item.id==="move"),"spec extracts movement mechanics");
+assert.ok(composedCity.design.systems.some(item=>item.id==="interact"),"spec extracts interactions");
+assert.equal(composedCity.design.objectives[0].description,"deliver every package before sunset","spec preserves explicit objective");
+assert.equal("mode" in composedCity,false,"new spec is not routed through a fixed game mode");
+assert.equal(validateGameSpec(composedCity).valid,true,"composed specification passes structural validation");
+const composedFarm=createGameSpec("Plant crops, water fields, harvest wheat, trade goods, and manage a farm.");
+const composedMystery=createGameSpec("Investigate a strange disappearance, search rooms, examine clues, and solve the case.");
+assert.ok(composedFarm.design.systems.some(item=>item.id==="build"),"farming prompt produces construction and cultivation capability");
+assert.ok(composedFarm.design.systems.some(item=>item.id==="manage"),"farming prompt produces management capability");
+assert.ok(composedMystery.design.systems.some(item=>item.id==="investigate"),"mystery prompt produces investigation capability");
+assert.notDeepEqual(composedCity.design.systems,composedFarm.design.systems,"city and farming prompts request distinct system sets");
+assert.notDeepEqual(composedFarm.design.systems,composedMystery.design.systems,"farming and mystery prompts request distinct system sets");
+const limitedSpec=createGameSpec("Sneak through a guarded building, investigate the archive, and escape.",{capabilityRegistry:{move:true}});
+assert.ok(limitedSpec.validation.unsupportedCapabilities.includes("survive"),"unsupported mechanics are reported explicitly");
+assert.ok(limitedSpec.validation.unsupportedCapabilities.includes("investigate"),"unimplemented systems are not silently claimed");
+assert.deepEqual(createGameSpec("Explore a forest, climb the ridge, and discover the hidden observatory.",{seed:99}),createGameSpec("Explore a forest, climb the ridge, and discover the hidden observatory.",{seed:99}),"same prompt and seed produce deterministic specs");
+assert.equal(createGameSpec("   ").validation.status,"invalid","empty prompts are rejected");
+
 console.log("Jarvis Game Forge checks passed: semantic prompt interpretation, supported-feature warnings, themed objectives, stealth detection, corridor-aware enemy paths, connected mazes, spaced arena props across 40 seeds, physically simulated platformer jumps, mobile controls, and 20 PWA cache/offline cycles.");

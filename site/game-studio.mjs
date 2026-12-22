@@ -30,6 +30,9 @@ export function createRandom(seed){
 }
 const pick=(rng,items)=>items[Math.floor(rng()*items.length)];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+export function toWorldPoint(mode,point,cellSize=32){
+  return mode==="explorer"?{...point,x:point.x*cellSize+cellSize/2,y:point.y*cellSize+cellSize/2}:{...point};
+}
 function chooseTheme(prompt){
   const p=prompt.toLowerCase();
   if(/forest|wood|jungle|nature|mushroom|plant|fairy/.test(p))return "forest";
@@ -154,7 +157,7 @@ export function mountGameStudio(){
     const player=b.mode==="platformer"
       ?{x:70,y:w.platforms[0].y-34,w:23,h:34,vx:0,vy:0,grounded:false,lives:3,invuln:0}
       :{x:b.mode==="explorer"?w.start.x*32+16:w.center.x,y:b.mode==="explorer"?w.start.y*32+16:w.center.y,r:12,lives:3,invuln:0,dash:0};
-    const worldPoint=e=>b.mode==="explorer"?{...e,x:e.x*32+16,y:e.y*32+16}:{...e};
+    const worldPoint=e=>toWorldPoint(b.mode,e,32);
     game={blueprint:b,serial:worldSerial,requestedMode,player,playerStart:{x:player.x,y:player.y},collected:0,state:"playing",enemies:w.enemies.map((e,i)=>({...worldPoint(e),r:b.mode==="platformer"?13:12,speed:b.mode==="arena"?80+i*8:b.mode==="explorer"?42+i*7:50})),
       relics:w.relics.map((e,i)=>({...worldPoint(e),active:true,phase:i*1.7})),particles:[],camera:{x:0,y:0},dashCooldown:0,hitFlash:0,paused:false,message:""};
     $("game-placeholder").hidden=true;$("game-hud").hidden=false;$("game-actions").hidden=false;$("touch-controls").hidden=false;

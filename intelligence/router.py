@@ -1,10 +1,10 @@
-"""Strictly free local-only intelligence routing."""
+"""Explicit provider routing; local Ollama remains the safe default."""
 from __future__ import annotations
 from typing import Any
 from .providers import AnthropicProvider, OllamaProvider
 
 class IntelligenceRouter:
-    """Stable provider-neutral interface backed exclusively by local Ollama."""
+    """Stable provider-neutral interface; hosted providers require explicit opt-in."""
     def __init__(self, local: Any, route: str = "local"):
         self.local, self.last_route, self.route = local, route, route
     @staticmethod

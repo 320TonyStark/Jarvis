@@ -91,6 +91,32 @@ assert.deepEqual(arenaItem,{x:123,y:456},"arena entities stay in world coordinat
 assert.ok(forge.includes('function forge(restartCurrent=false)'),"restart can reuse the existing world seed");
 assert.ok(forge.includes('const worldSerial=restartCurrent&&game?game.serial:++serial'),"restart does not silently create another world");
 assert.ok(forge.includes('addEventListener("click",()=>forge(true))'),"restart action replays the same world");
+// Exercise many independent seeds so random layouts do not rely on one lucky fixture.
+for(let seed=1;seed<=40;seed++){
+  const generatedMaze=buildMaze(createRandom(seed*7919),31,21);
+  const seen=mazeReachable(generatedMaze.map,generatedMaze.start);
+  assert.ok(seen.has(generatedMaze.exit.x+","+generatedMaze.exit.y),`maze exit remains reachable for seed ${seed}`);
+  assert.equal(generatedMaze.relics.length,6,`maze objectives remain complete for seed ${seed}`);
+  for(const point of [...generatedMaze.relics,...generatedMaze.enemies]){
+    assert.equal(generatedMaze.map[point.y][point.x],1,`maze actors remain on walkable tiles for seed ${seed}`);
+  }
+
+  const generatedArena=buildArena(createRandom(seed*15401));
+  for(const point of [generatedArena.center,generatedArena.exit,...generatedArena.relics,...generatedArena.enemies]){
+    assert.ok(!generatedArena.obstacles.some(o=>circleHitsRect(point.x,point.y,18,o)),`arena placement remains unobstructed for seed ${seed}`);
+  }
+
+  const generatedPlatformer=buildPlatformer(createRandom(seed*31337));
+  assert.ok(generatedPlatformer.exit.x>=generatedPlatformer.platforms.at(-1).x&&
+    generatedPlatformer.exit.x<=generatedPlatformer.platforms.at(-1).x+generatedPlatformer.platforms.at(-1).w,
+    `platformer exit remains on the final platform for seed ${seed}`);
+  for(let i=1;i<generatedPlatformer.platforms.length;i++){
+    const previous=generatedPlatformer.platforms[i-1],current=generatedPlatformer.platforms[i];
+    const gap=current.x-(previous.x+previous.w);
+    assert.ok(gap>=0&&gap<=101,`platform jump gap remains in range for seed ${seed}`);
+    assert.ok(Math.abs(current.y-previous.y)<=48,`platform height change remains manageable for seed ${seed}`);
+  }
+}
 assert.equal(hashSeed("jarvis"),hashSeed("jarvis"),"seed hashing is stable");
 
 async function simulateServiceWorker(){

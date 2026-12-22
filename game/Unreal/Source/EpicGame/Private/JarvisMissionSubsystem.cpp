@@ -74,8 +74,8 @@ bool UJarvisMissionSubsystem::InitializeFromGameSpecJson(const FString& JsonText
     if (Root->TryGetNumberField(TEXT("seed"), SeedValue))
     {
         if (!FMath::IsFinite(SeedValue) || SeedValue < 0.0 ||
-            SeedValue > static_cast<double>(MAX_int64) ||
-            !FMath::IsNearlyEqual(SeedValue, FMath::RoundToDouble(SeedValue)))
+            SeedValue > 9007199254740991.0 ||
+            static_cast<double>(static_cast<int64>(SeedValue)) != SeedValue)
         {
             UE_LOG(LogTemp, Error, TEXT("Jarvis mission subsystem rejected an invalid game seed."));
             return false;
@@ -164,7 +164,7 @@ void UJarvisMissionSubsystem::LoadProgress()
         !FMath::IsNearlyEqual(SavedSeed, static_cast<double>(GameSeed)) ||
         !FMath::IsNearlyEqual(SavedTotal, static_cast<double>(ObjectiveDescriptions.Num())) ||
         SavedCompleted < 0.0 || SavedCompleted > static_cast<double>(ObjectiveDescriptions.Num()) ||
-        !FMath::IsNearlyEqual(SavedCompleted, FMath::RoundToDouble(SavedCompleted)) ||
+        static_cast<double>(static_cast<int32>(SavedCompleted)) != SavedCompleted ||
         SavedPrompt != GamePrompt)
     {
         UE_LOG(LogTemp, Log, TEXT("Jarvis ignored mission progress from a different game specification."));

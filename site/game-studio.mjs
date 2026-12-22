@@ -37,23 +37,6 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function toWorldPoint(mode,point,cellSize=32){
   return mode==="explorer"?{...point,x:point.x*cellSize+cellSize/2,y:point.y*cellSize+cellSize/2}:{...point};
 }
-function chooseTheme(prompt){
-  const p=prompt.toLowerCase();
-  if(/forest|wood|jungle|nature|mushroom|plant|fairy/.test(p))return "forest";
-  if(/cyber|neon|robot|space|sci.?fi|future|computer|alien|galaxy/.test(p))return "cyber";
-  if(/ocean|underwater|sea|water|island|pirate|submarine/.test(p))return "ocean";
-  if(/desert|sand|egypt|dune|western|sun/.test(p))return "desert";
-  if(/ice|snow|frost|winter|glacier/.test(p))return "ice";
-  if(/lava|volcano|fire|ember|dragon|ash/.test(p))return "ember";
-  return ["forest","cyber","ocean","desert","ice","ember"][hashSeed(prompt)%6];
-}
-function chooseMode(prompt,requested){
-  if(["explorer","platformer","arena"].includes(requested))return requested;
-  const p=prompt.toLowerCase();
-  if(/platform|jump|side.?scroll|climb|parkour/.test(p))return "platformer";
-  if(/arena|surviv|dodge|waves|horde|avoid/.test(p))return "arena";
-  return "explorer";
-}
 function reachable(map,start){
   const h=map.length,w=map[0].length,seen=Array.from({length:h},()=>Array(w).fill(false)),queue=[start],out=[];
   seen[start.y][start.x]=true;
@@ -237,8 +220,9 @@ export function mountGameStudio(){
       ?{x:70,y:w.platforms[0].y-34,w:23,h:34,vx:0,vy:0,grounded:false,lives:3,invuln:0}
       :{x:b.mode==="explorer"?w.start.x*32+16:w.center.x,y:b.mode==="explorer"?w.start.y*32+16:w.center.y,r:12,lives:3,invuln:0,dash:0};
     const worldPoint=e=>toWorldPoint(b.mode,e,32);
-    game={blueprint:b,serial:worldSerial,requestedMode,player,playerStart:{x:player.x,y:player.y},collected:0,state:"playing",enemies:w.enemies.map((e,i)=>({...worldPoint(e),r:b.mode==="platformer"?13:12,speed:b.mode==="arena"?80+i*8:b.mode==="explorer"?42+i*7:50})),
-      relics:w.relics.map((e,i)=>({...worldPoint(e),active:true,phase:i*1.7})),particles:[],camera:{x:0,y:0},dashCooldown:0,hitFlash:0,paused:false,message:""};
+    game={blueprint:b,serial:worldSerial,requestedMode,player,playerStart:{x:player.x,y:player.y},collected:0,state:"playing",elapsed:0,enemies:w.enemies.map((e,i)=>{
+        const point=worldPoint(e);return {...point,homeX:point.x,homeY:point.y,phase:i*1.73,alert:false,r:b.mode==="platformer"?13:12,speed:b.mode==="arena"?80+i*8:b.mode==="explorer"?42+i*7:50};
+      }),relics:w.relics.map((e,i)=>({...worldPoint(e),active:true,phase:i*1.7})),particles:[],camera:{x:0,y:0},dashCooldown:0,hitFlash:0,paused:false,message:""};
     $("game-placeholder").hidden=true;$("game-hud").hidden=false;$("game-actions").hidden=false;$("touch-controls").hidden=false;
     $("game-title").textContent=b.title;$("forge-button").textContent="FORGE ANOTHER";$("game-stage").classList.add("active");
     hud();status("WORLD FORGED · "+b.intent.styleLabel.toUpperCase()+" · SEED "+b.id.toUpperCase()+(b.intent.unsupported.length?" · APPROXIMATION":""));$("game-stage").scrollIntoView({behavior:"smooth",block:"nearest"});last=0;render(0);
@@ -258,6 +242,14 @@ export function mountGameStudio(){
       return w.obstacles.some(o=>circleRect(x,y,r,o));
     }
     return false;
+  }
+  function hasLineOfSight(ax,ay,bx,by){
+    const distance=Math.hypot(bx-ax,by-ay),steps=Math.ceil(distance/8);
+    for(let i=1;i<steps;i++){
+      const x=ax+(bx-ax)*i/steps,y=ay+(by-ay)*i/steps;
+      if(solid(x,y,2))return false;
+    }
+    return true;
   }
   function hurt(){
     if(game.player.invuln>0||game.state!=="playing")return;
@@ -279,8 +271,8 @@ export function mountGameStudio(){
   }
   function update(dt){
     if(!game||game.state!=="playing"||game.paused)return;
-    const p=game.player,w=game.blueprint.world,m=game.blueprint.mode;
-    p.invuln=Math.max(0,p.invuln-dt);game.hitFlash=Math.max(0,game.hitFlash-dt);
+    const p=game.player,w=game.blueprint.world,m=game.blueprint.mode,b=game.blueprint;
+    game.elapsed+=dt;p.invuln=Math.max(0,p.invuln-dt);game.hitFlash=Math.max(0,game.hitFlash-dt);
     const dx=(keys.has("ArrowRight")||keys.has("KeyD")||touch.has("right")?1:0)-(keys.has("ArrowLeft")||keys.has("KeyA")||touch.has("left")?1:0);
     const dy=(keys.has("ArrowDown")||keys.has("KeyS")||touch.has("down")?1:0)-(keys.has("ArrowUp")||keys.has("KeyW")||touch.has("up")?1:0);
     if(m!=="platformer"){
@@ -290,8 +282,19 @@ export function mountGameStudio(){
       if(!solid(p.x+dx/length*step,p.y,p.r))p.x+=dx/length*step;
       if(!solid(p.x,p.y+dy/length*step,p.r))p.y+=dy/length*step;
       p.dash=Math.max(0,(p.dash||0)-dt);game.dashCooldown=Math.max(0,game.dashCooldown-dt);
+      let spotted=false;
       for(const enemy of game.enemies){
-        const vx=p.x-enemy.x,vy=p.y-enemy.y,len=Math.hypot(vx,vy)||1,ex=vx/len*enemy.speed*dt,ey=vy/len*enemy.speed*dt;
+        const toPlayerX=p.x-enemy.x,toPlayerY=p.y-enemy.y,distance=Math.hypot(toPlayerX,toPlayerY)||1;
+        let vx=toPlayerX,vy=toPlayerY,speed=enemy.speed;
+        if(b.intent.style==="stealth"){
+          enemy.alert=distance<174&&hasLineOfSight(enemy.x,enemy.y,p.x,p.y);spotted=spotted||enemy.alert;
+          if(!enemy.alert){
+            const targetX=enemy.homeX+Math.cos(game.elapsed*.9+enemy.phase)*22;
+            const targetY=enemy.homeY+Math.sin(game.elapsed*.9+enemy.phase)*18;
+            vx=targetX-enemy.x;vy=targetY-enemy.y;speed*=.62;
+          }else speed*=1.25;
+        }
+        const len=Math.hypot(vx,vy)||1,ex=vx/len*speed*dt,ey=vy/len*speed*dt;
         if(!solid(enemy.x+ex,enemy.y,enemy.r))enemy.x+=ex;
         if(!solid(enemy.x,enemy.y+ey,enemy.r))enemy.y+=ey;
         if(Math.hypot(p.x-enemy.x,p.y-enemy.y)<p.r+enemy.r)hurt();
@@ -302,6 +305,7 @@ export function mountGameStudio(){
         if(game.collected>=w.relics.length){game.state="won";game.message="Gate unlocked. You made it through this world.";}
         else game.message="The gate needs "+(w.relics.length-game.collected)+" more spark(s).";
       }else game.message="";
+      if(b.intent.style==="stealth"&&spotted&&game.state==="playing"&&!game.message)game.message="SPOTTED · BREAK LINE OF SIGHT";
     }else{
       p.vx=dx*250;if(jumpQueued&&p.grounded){p.vy=-650;p.grounded=false;}jumpQueued=false;
       const previousBottom=p.y+p.h;p.x=clamp(p.x+p.vx*dt,0,w.width-p.w);p.vy=Math.min(900,p.vy+1650*dt);p.y+=p.vy*dt;p.grounded=false;
@@ -333,9 +337,21 @@ export function mountGameStudio(){
     if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
   }
   function crystal(x,y,size,color,time){
-    ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time*2+y)*.15);ctx.shadowColor=color;ctx.shadowBlur=18;ctx.fillStyle=color;
-    ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(size*.7,0);ctx.lineTo(0,size);ctx.lineTo(-size*.7,0);ctx.closePath();ctx.fill();ctx.shadowBlur=0;
-    ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.moveTo(0,-size*.55);ctx.lineTo(size*.25,0);ctx.lineTo(0,size*.35);ctx.lineTo(-size*.25,0);ctx.closePath();ctx.fill();ctx.restore();
+    const key=game.blueprint.themeKey;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time*2+y)*.12);ctx.shadowColor=color;ctx.shadowBlur=18;ctx.fillStyle=color;
+    if(key==="ocean"){
+      const pearl=ctx.createRadialGradient(-size*.3,-size*.35,1,0,0,size*1.2);pearl.addColorStop(0,"#fff");pearl.addColorStop(.45,color);pearl.addColorStop(1,"#14506a");ctx.fillStyle=pearl;ctx.beginPath();ctx.arc(0,0,size*.82,0,TAU);ctx.fill();ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,size*.55,0,TAU);ctx.stroke();
+    }else if(key==="cyber"){
+      ctx.beginPath();ctx.roundRect(-size*.8,-size*.8,size*1.6,size*1.6,3);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.strokeRect(-size*.38,-size*.38,size*.76,size*.76);
+    }else if(key==="haunt"){
+      ctx.beginPath();ctx.roundRect(-size*.58,-size*.7,size*1.16,size*1.4,3);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#342346";ctx.fillRect(-size*.34,-size*.35,size*.68,size*.7);ctx.fillStyle="#fff0c4";ctx.beginPath();ctx.arc(0,0,size*.18,0,TAU);ctx.fill();
+    }else if(key==="royal"){
+      ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(size*.82,-size*.35);ctx.lineTo(size*.62,size*.62);ctx.lineTo(0,size);ctx.lineTo(-size*.62,size*.62);ctx.lineTo(-size*.82,-size*.35);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#fff2c9";ctx.beginPath();ctx.arc(0,0,size*.23,0,TAU);ctx.fill();
+    }else if(key==="forest"){
+      ctx.beginPath();ctx.ellipse(0,0,size*.55,size,Math.PI/4,0,TAU);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#eaffc9";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-size*.35,size*.45);ctx.lineTo(size*.35,-size*.45);ctx.stroke();
+    }else{
+      ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(size*.7,0);ctx.lineTo(0,size);ctx.lineTo(-size*.7,0);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.moveTo(0,-size*.55);ctx.lineTo(size*.25,0);ctx.lineTo(0,size*.35);ctx.lineTo(-size*.25,0);ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
   }
   function actor(x,y,r,time,enemy){
     const b=game.blueprint,t=b.theme,c=enemy?t.hazard:t.glow;

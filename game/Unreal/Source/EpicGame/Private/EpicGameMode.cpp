@@ -31,23 +31,23 @@ void AEpicGameMode::StartPlay()
             }
             else
             {
-            FActorSpawnParameters BuilderParameters;
-            BuilderParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-            AJarvisGeneratedWorldActor* GeneratedWorld = GetWorld()->SpawnActor<AJarvisGeneratedWorldActor>(
-                AJarvisGeneratedWorldActor::StaticClass(),
-                FVector::ZeroVector,
-                FRotator::ZeroRotator,
-                BuilderParameters);
-            if (GeneratedWorld && GeneratedWorld->BuildFromGameSpecJson(GameSpec->GetLoadedGameSpecJson()))
-            {
-                UE_LOG(LogTemp, Log, TEXT("Jarvis constructed the prompt-derived Unreal greybox world."));
-                return;
-            }
-            if (GeneratedWorld)
-            {
-                GeneratedWorld->Destroy();
-            }
-            UE_LOG(LogTemp, Error, TEXT("Jarvis could not construct the generated world; loading the safe starter environment."));
+                FActorSpawnParameters BuilderParameters;
+                BuilderParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                AJarvisGeneratedWorldActor* GeneratedWorld = GetWorld()->SpawnActor<AJarvisGeneratedWorldActor>(
+                    AJarvisGeneratedWorldActor::StaticClass(),
+                    FVector::ZeroVector,
+                    FRotator::ZeroRotator,
+                    BuilderParameters);
+                if (GeneratedWorld && GeneratedWorld->BuildFromGameSpecJson(GameSpec->GetLoadedGameSpecJson()))
+                {
+                    UE_LOG(LogTemp, Log, TEXT("Jarvis constructed the prompt-derived Unreal greybox world."));
+                    return;
+                }
+                if (GeneratedWorld)
+                {
+                    GeneratedWorld->Destroy();
+                }
+                UE_LOG(LogTemp, Error, TEXT("Jarvis could not construct the generated world; loading the safe starter environment."));
             }
         }
     }

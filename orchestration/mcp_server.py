@@ -66,7 +66,7 @@ class JarvisMCPServer:
             name=params.get("name")
             if not isinstance(name,str) or not name: return self._error(request_id,-32602,"tools/call name must be a non-empty string")
             try: result=self._call_tool(name,params.get("arguments",{}))
-            except (QueueError,ValueError,TypeError) as exc:
+            except (QueueError,ValueError,TypeError,RuntimeError) as exc:
                 result={"content":[{"type":"text","text":str(exc)}],"isError":True}
             return self._response(request_id,result)
         if method.startswith("notifications/") or notification: return None

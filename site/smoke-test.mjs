@@ -77,6 +77,8 @@ const stealthIntent=interpretGamePrompt("A stealth mystery inside a haunted mans
 assert.equal(stealthIntent.themeKey,"haunt","haunted settings receive their own art direction");
 assert.equal(stealthIntent.mode,"explorer","stealth missions use the exploration runtime");
 assert.equal(stealthIntent.style,"stealth","stealth intent is not discarded");
+assert.ok(stealthIntent.matchedStyles.includes("mystery"),"combined gameplay intent is retained");
+assert.ok(stealthIntent.unsupported.some(value=>value.includes("case-solving")),"a secondary mystery request is not silently discarded");
 assert.equal(stealthIntent.setting,"Haunted Mansion","the named setting is retained");
 assert.ok(buildPromptObjective(stealthIntent,6).includes("hollow spirits"),"mission objective names the prompt-matched threat");
 const cosmicIntent=interpretGamePrompt("Explore a derelict space station", "auto");

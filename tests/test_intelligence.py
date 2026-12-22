@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 from intelligence.master_brain import MasterBrain, PlanningError
 from intelligence.router import IntelligenceRouter, build_router
-from intelligence.providers import OllamaProvider
+from intelligence.providers import AnthropicProvider, OllamaProvider
 
 class Fake:
     def __init__(self, *values):
@@ -32,10 +32,37 @@ class IntelligenceTests(unittest.TestCase):
         self.assertIsInstance(router.local, OllamaProvider)
         self.assertFalse(hasattr(router, "cloud"))
 
-    def test_paid_provider_modes_are_rejected(self):
-        for mode in ("hybrid", "cloud"):
-            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "free-only"):
+    def test_unknown_cloud_provider_modes_are_rejected(self):
+        for mode in ("hybrid", "cloud", "openai"):
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "provider must be"):
                 build_router("test-model", "http://127.0.0.1:11434", 10, mode)
+
+    def test_anthropic_provider_requires_explicit_api_key(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "ANTHROPIC_API_KEY"):
+                build_router("claude-model-id", "http://127.0.0.1:11434", 10, "anthropic")
+
+    def test_anthropic_provider_is_explicit_and_sends_messages_api_request(self):
+        from unittest.mock import MagicMock
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = json.dumps({
+            "content": [{"type": "text", "text": '{"summary":"ok","files":[]}'}]
+        }).encode()
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-secret"}):
+            with patch("intelligence.providers.urlopen", return_value=response) as request:
+                router = build_router("claude-model-id", "http://127.0.0.1:11434", 10, "anthropic")
+                output = router.generate("Create a small artifact")
+        self.assertEqual(router.last_route, "anthropic")
+        self.assertIn('"summary":"ok"', output)
+        sent = request.call_args.args[0]
+        self.assertEqual(sent.full_url, AnthropicProvider.ENDPOINT)
+        self.assertEqual(sent.get_header("X-api-key"), "test-secret")
+        self.assertEqual(json.loads(sent.data)["model"], "claude-model-id")
+
+    def test_anthropic_provider_rejects_empty_model_id(self):
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-secret"}):
+            with self.assertRaisesRegex(ValueError, "explicit Anthropic model ID"):
+                AnthropicProvider(" ")
 
     def test_remote_model_endpoint_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "local Ollama URL"):

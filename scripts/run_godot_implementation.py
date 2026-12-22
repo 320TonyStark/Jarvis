@@ -35,6 +35,15 @@ ALLOWED_PATHS = frozenset({
 MAX_SELECTED_FILES = 4
 
 
+def _has_symlink_component(root: Path, relative: str) -> bool:
+    current = root
+    for part in Path(relative).parts:
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
 def validate_requested_paths(paths: list[str], project: Path) -> dict[str, str]:
     """Return current source text and reject paths outside the fixed ownership list."""
     if not isinstance(paths, list) or not 1 <= len(paths) <= MAX_SELECTED_FILES:
@@ -49,7 +58,7 @@ def validate_requested_paths(paths: list[str], project: Path) -> dict[str, str]:
         if relative not in ALLOWED_PATHS:
             raise ValueError("Path is not in the Godot implementation allowlist: " + str(relative))
         target = root / relative
-        if target.is_symlink() or not target.is_file():
+        if _has_symlink_component(root, relative) or not target.is_file():
             raise ValueError("Implementation source is missing or is a symbolic link: " + relative)
         if root not in target.resolve().parents:
             raise ValueError("Implementation source escaped the Godot project")
@@ -100,7 +109,7 @@ def publish_validated_changes(
         if path not in ALLOWED_PATHS:
             raise ValueError("Refusing to publish a path outside the allowlist: " + path)
         target = root / path
-        if target.is_symlink() or not target.is_file() or root not in target.resolve().parents:
+        if _has_symlink_component(root, path) or not target.is_file() or root not in target.resolve().parents:
             raise ValueError("Refusing unsafe implementation target: " + path)
         if _digest(target.read_text(encoding="utf-8")) != _digest(baseline[path]):
             raise RuntimeError("Source changed during generation; refusing to overwrite: " + path)
@@ -162,6 +171,7 @@ def implement(
         shutil.copytree(
             project_path, staging,
             ignore=shutil.ignore_patterns(".godot", ".git", "__pycache__"),
+            symlinks=True,
         )
         for item in package["files"]:
             target = staging / item["path"]

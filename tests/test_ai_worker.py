@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 from unittest.mock import patch
 
-from orchestration.ai_worker import (ARTIFACT_PACKAGE_SCHEMA, DEFAULT_PROJECT_CONTEXT_FILES, OllamaBackend, load_project_context, make_task_input, process_one, parse_artifact_package)
+from orchestration.ai_worker import (ARTIFACT_PACKAGE_SCHEMA, DEFAULT_PROJECT_CONTEXT_FILES, OllamaBackend, generate_artifact_package, load_project_context, make_task_input, process_one, parse_artifact_package)
 from orchestration.local_queue import LocalTaskQueue, QueueError
 
 
@@ -424,6 +424,35 @@ class WorkerTests(unittest.TestCase):
         self.assertTrue(any(event["event_type"] == "lease_expired" for event in events))
         self.assertFalse(workspace.exists())
 
+    def test_worker_repairs_malformed_package_envelopes(self):
+        valid = json.dumps({
+            "summary": "Repaired the artifact envelope.",
+            "files": [{"path": "REPAIR.md", "content": "A complete repaired artifact."}],
+        })
+        malformed_responses = [
+            json.dumps({"files": [{"path": "REPAIR.md", "content": "Complete content."}]}),
+            json.dumps({"summary": "Missing files.", "files": []}),
+            json.dumps({"summary": "Missing artifact fields.", "files": [{"name": "REPAIR.md"}]}),
+            "not valid JSON",
+        ]
+        for malformed in malformed_responses:
+            with self.subTest(malformed=malformed[:60]):
+                class RepairBackend:
+                    model = "fake-local-repair"
+                    def __init__(self):
+                        self.responses = iter([malformed, valid])
+                        self.prompts = []
+                    def generate(self, prompt):
+                        self.prompts.append(prompt)
+                        return next(self.responses)
+
+                backend = RepairBackend()
+                package = generate_artifact_package(backend, "Build a small artifact.")
+                self.assertEqual(package["summary"], "Repaired the artifact envelope.")
+                self.assertEqual(len(backend.prompts), 2)
+                self.assertIn("untrusted data", backend.prompts[1])
+                self.assertIn("validation_error", backend.prompts[1])
+
     def test_worker_repairs_invalid_first_response_using_saved_diagnostic(self):
         class RepairBackend:
             model = "fake-local-repair"
@@ -449,19 +478,10 @@ class WorkerTests(unittest.TestCase):
         self.assertTrue(process_one(
             self.queue, backend, "worker-repair", workspace=workspace
         ))
-        first = self.queue.list_tasks()[0]
-        self.assertEqual(first["status"], "queued")
-        self.assertEqual(first["attempts"], 1)
-        self.assertIn("valid JSON", first["error"])
-        self.assertFalse((workspace / "art").exists())
-
-        self.assertTrue(process_one(
-            self.queue, backend, "worker-repair", workspace=workspace
-        ))
         repaired = self.queue.list_tasks()[0]
         self.assertEqual(repaired["status"], "completed")
-        self.assertEqual(repaired["attempts"], 2)
-        self.assertIn("previous_attempt_error", backend.prompts[1])
+        self.assertEqual(repaired["attempts"], 1)
+        self.assertIn("REPAIR YOUR PREVIOUS ARTIFACT RESPONSE", backend.prompts[1])
         self.assertIn("valid JSON", backend.prompts[1])
         self.assertEqual(
             (workspace / "art" / "index.html").read_text(encoding="utf-8"),

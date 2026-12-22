@@ -13,9 +13,11 @@ The existing local Ollama worker and MCP queue remain unchanged.
 2. An SQLite assignment ledger reserves explicit repository-relative path roots.
 3. Active assignments with overlapping path roots are rejected.
 4. Wildcard scopes are disallowed; assign concrete directories or files.
-5. Before review, validate the changed-file list against the assignment's scope.
-6. Agents never merge to `main`. Integration is a separate human/reviewer action.
-7. Keep credentials in each provider's local secret store or environment. Never
+5. Agents can read/write only explicit reserved paths through MCP tools; the
+   bridge rejects traversal, symbolic links, duplicate paths, and oversized batches.
+6. Before review, validate the changed-file list against the assignment's scope.
+7. Agents never merge to `main`. Integration is a separate human/reviewer action.
+8. Keep credentials in each provider's local secret store or environment. Never
    put API keys in task payloads, repository files, logs, or shared memory.
 
 The ownership ledger is a coordination guard, not a security sandbox. An agent

@@ -18,7 +18,7 @@ const THEME_RULES = [
   { key: "desert", terms: ["glass dunes", "desert city", "desert", "sahara", "dunes", "dune", "egypt", "canyon", "oasis", "western"] },
   { key: "ice", terms: ["ice castle", "glacier", "blizzard", "arctic", "frozen", "snow", "frost", "winter", "ice"] },
   { key: "ember", terms: ["volcanic island", "volcano", "volcanic", "lava", "magma", "inferno", "molten", "ember", "fire", "ash"] },
-  { key: "royal", terms: ["medieval kingdom", "castle", "kingdom", "knight", "wizard", "dungeon", "medieval", "fantasy"] },
+  { key: "royal", terms: ["medieval kingdom", "castle", "kingdom", "knight", "wizard", "dungeon", "medieval", "fantasy", "sky islands", "floating islands"] },
   { key: "cyber", terms: ["cyberpunk", "neon", "robot", "android", "futuristic", "computer", "digital", "hacker", "high tech", "city streets", "city"] }
 ];
 
@@ -45,11 +45,14 @@ const SETTING_RULES = [
 ];
 
 const UNSUPPORTED_RULES = [
-  { label: "vehicle physics and racing", terms: ["racing", "race car", "car chase", "driving game", "drive a car"] },
+  { label: "vehicle physics and racing", terms: ["racing", "race car", "race cars", "car chase", "driving game", "drive a car", "vehicles", "vehicle"] },
   { label: "sports rules and teams", terms: ["soccer", "football", "basketball", "baseball", "tennis match"] },
   { label: "building and crafting systems", terms: ["city builder", "base building", "crafting", "farming", "build a village"] },
   { label: "branching dialogue and RPG progression", terms: ["rpg", "role playing", "branching dialogue", "dialogue choices", "conversation system"] },
-  { label: "ranged weapon combat", terms: ["shooter", "shooting", "gunplay", "first person shooter"] }
+  { label: "ranged weapon combat", terms: ["shooter", "shooting", "gunplay", "first person shooter"] },
+  { label: "wave-based enemy progression", terms: ["waves", "horde", "endless waves"] },
+  { label: "NPC rescue and escort interactions", terms: ["escort", "escort the crew", "rescue survivors", "save the crew"] },
+  { label: "interactive switches and multi-step puzzles", terms: ["switches", "levers", "riddle", "escape room"] }
 ];
 
 function normalize(value) {

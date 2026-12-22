@@ -126,7 +126,7 @@ class MultiAgentCoordinator:
                     )
             if db.execute("SELECT 1 FROM assignments WHERE task_id=?", (task,)).fetchone():
                 raise CoordinationError("task_id has already been assigned; use a new task ID")
-            if worktree.exists():
+            if worktree.exists() or worktree.is_symlink():
                 raise CoordinationError("Worktree directory already exists; inspect it before reuse")
             worktree.parent.mkdir(parents=True, exist_ok=True)
             created = False
@@ -156,8 +156,8 @@ class MultiAgentCoordinator:
     def validate(self, task_id: str) -> dict:
         row = self._assignment(task_id)
         worktree = Path(row["worktree"])
-        if not worktree.is_dir():
-            raise CoordinationError("Assigned worktree is missing")
+        if worktree.is_symlink() or not worktree.is_dir():
+            raise CoordinationError("Assigned worktree is missing or unsafe")
         changed_text = _run_git(worktree, "diff", "--name-only", "-z", row["base_ref"])
         untracked_text = _run_git(worktree, "ls-files", "--others", "--exclude-standard", "-z")
         changed = sorted({path for path in (changed_text + "\0" + untracked_text).split("\0") if path})

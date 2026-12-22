@@ -109,6 +109,10 @@ assert.ok(buildPromptObjective(mysteryIntent,6).includes("not implemented yet"),
 assert.ok(buildPromptObjective(rescueIntent,6).includes("not implemented yet"),"rescue objective does not pretend NPCs can be escorted");
 assert.equal(interpretGamePrompt("A dragon quest in a magical kingdom","auto").themeKey,"royal","dragon fantasy prompts use fantasy art direction");
 assert.equal(interpretGamePrompt("A parkour adventure", "arena").mode,"arena","a manual mode choice overrides automatic intent");
+assert.ok(interpretGamePrompt("A boss fight in an open world", "auto").unsupported.some(value=>value.includes("boss fights")),"boss combat is not advertised before it exists");
+assert.ok(interpretGamePrompt("A multiplayer co-op adventure", "auto").unsupported.some(value=>value.includes("multiplayer")),"networked multiplayer is disclosed as unsupported");
+assert.ok(interpretGamePrompt("Ride a dragon across the kingdom", "auto").unsupported.some(value=>value.includes("flight")),"mounted flight is disclosed as unsupported");
+assert.ok(buildPromptObjective(interpretGamePrompt("A parkour adventure","arena"),6).includes("Prototype approximation"),"manual mode overrides do not promise platforming mechanics");
 
 const maze=buildMaze(createRandom(12345),31,21);
 function mazeReachable(map,start){

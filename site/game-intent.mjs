@@ -18,7 +18,7 @@ const THEME_RULES = [
   { key: "desert", terms: ["glass dunes", "desert city", "desert", "sahara", "dunes", "dune", "egypt", "canyon", "oasis", "western"] },
   { key: "ice", terms: ["ice castle", "glacier", "blizzard", "arctic", "frozen", "snow", "frost", "winter", "ice"] },
   { key: "ember", terms: ["volcanic island", "volcano", "volcanic", "lava", "magma", "inferno", "molten", "ember", "fire", "ash"] },
-  { key: "royal", terms: ["medieval kingdom", "castle", "kingdom", "knight", "wizard", "dungeon", "medieval", "fantasy", "sky islands", "floating islands"] },
+  { key: "royal", terms: ["medieval kingdom", "castle", "kingdom", "knight", "wizard", "dungeon", "medieval", "fantasy", "dragon", "dragons", "mythical", "magic", "sky islands", "floating islands"] },
   { key: "cyber", terms: ["cyberpunk", "neon", "robot", "android", "futuristic", "computer", "digital", "hacker", "high tech", "city streets", "city"] }
 ];
 
@@ -158,9 +158,9 @@ export function buildPromptObjective(intent, itemCount) {
   const count = Math.max(1, Number(itemCount) || 1);
   const items = count + " " + intent.collectibleName;
   if (intent.style === "stealth") return "Avoid the " + intent.enemyName + ", recover all " + items + ", then slip through the " + intent.exitName + ".";
-  if (intent.style === "puzzle") return "Find all " + items + " to unlock the " + intent.exitName + " while navigating the " + intent.enemyName + ".";
-  if (intent.style === "mystery") return "Gather all " + items + " as clues, evade the " + intent.enemyName + ", and uncover what lies beyond the " + intent.exitName + ".";
-  if (intent.style === "rescue") return "Follow the rescue signals, recover all " + items + ", and reach the " + intent.exitName + " to complete the mission.";
+  if (intent.style === "puzzle") return "Prototype approximation: collect all " + items + " and reach the " + intent.exitName + ". Multi-step puzzle logic is not implemented yet.";
+  if (intent.style === "mystery") return "Prototype approximation: collect all " + items + " and reach the " + intent.exitName + ". Investigation and case-solving logic are not implemented yet.";
+  if (intent.style === "rescue") return "Prototype approximation: collect all " + items + " and reach the " + intent.exitName + ". NPC rescue and escort interactions are not implemented yet.";
   if (intent.style === "survival") return "Outlast the " + intent.enemyName + ", gather all " + items + ", and activate the " + intent.exitName + ".";
   if (intent.style === "parkour") return "Leap across the course, collect all " + items + ", and reach the " + intent.exitName + ".";
   return "Explore " + intent.setting + ", collect all " + items + ", and reach the " + intent.exitName + ".";

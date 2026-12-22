@@ -23,6 +23,8 @@ REQUIRED = (
     "Source/EpicGame/Private/PrototypeInteractableActor.cpp",
     "Source/EpicGame/Public/JarvisGameSpecSubsystem.h",
     "Source/EpicGame/Private/JarvisGameSpecSubsystem.cpp",
+    "Source/EpicGame/Public/JarvisGeneratedWorldActor.h",
+    "Source/EpicGame/Private/JarvisGeneratedWorldActor.cpp",
     "Content/Python/import_jarvis_assets.py",
 )
 
@@ -72,6 +74,8 @@ def validate():
     assert "DefaultPawnClass = AEpicGameCharacter::StaticClass()" in game_mode
     assert "SpawnActor<AStaticMeshActor>" in game_mode
     assert "SpawnActor<APrototypeInteractableActor>" in game_mode
+    assert "UJarvisGameSpecSubsystem" in game_mode
+    assert "BuildFromGameSpecJson" in game_mode
 
     interactable = (PROJECT / "Source/EpicGame/Private/PrototypeInteractableActor.cpp").read_text(encoding="utf-8")
     assert "Objective complete" in interactable
@@ -85,13 +89,18 @@ def validate():
     spec_source = (PROJECT / "Source/EpicGame/Private/JarvisGameSpecSubsystem.cpp").read_text(encoding="utf-8")
     for required_api in ("LoadGameSpec", "HasRequestedSystem", "GetRequestedSystems"):
         assert required_api in spec_header and required_api in spec_source
-    for safety_check in ("MaxGameSpecBytes", "GetCleanFilename", "SupportedSchemaVersion", 'TryGetArrayField(TEXT("entities")', "EntityKind"):
+    for safety_check in ("MaxGameSpecBytes", "GetCleanFilename", "MinSupportedSchemaVersion", "MaxSupportedSchemaVersion", 'TryGetArrayField(TEXT("entities")', "EntityKind"):
         assert safety_check in spec_source
     assert "Saved" in spec_source and "Jarvis" in spec_source
+
+    world_builder = (PROJECT / "Source/EpicGame/Private/JarvisGeneratedWorldActor.cpp").read_text(encoding="utf-8")
+    for generated_feature in ("BuildFromGameSpecJson", "MaxGeneratedRegions", "MaxGeneratedEntities", "MaxGeneratedObjectives", "AddInstance", "SpawnActor<APrototypeInteractableActor>", "schemaVersion"):
+        assert generated_feature in world_builder, f"Missing generated-world feature: {generated_feature}"
+    assert 'TryGetObjectField(TEXT("gameSpec")' in world_builder
     return True
 
 
 if __name__ == "__main__":
     validate()
-    print("PASS: UE 5.9 project structure, controls, starter interaction, and Jarvis GameSpec bridge are present.")
+    print("PASS: UE 5.9 project structure, controls, GameSpec v1/v2 bridge, and data-driven greybox construction are present.")
     print("NOTE: This is structural validation only—not an Unreal C++ compile or runtime test.")

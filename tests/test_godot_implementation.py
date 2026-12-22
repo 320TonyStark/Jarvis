@@ -72,7 +72,7 @@ class GodotImplementationTests(unittest.TestCase):
                 backend=FakeBackend(self.package()),
                 validator=reject_symlink,
             )
-        self.assertEqual(self.source.read_text(), "extends CharacterBody3D\\n")
+        self.assertEqual(self.source.read_text(), "extends CharacterBody3D\n")
 
     def test_missing_source_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "missing"):

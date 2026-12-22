@@ -22,6 +22,8 @@ def validate():
         "object_metadata",
         "parse_args",
         "output-dir",
+        "used_filenames",
+        "destination.is_file()",
     ):
         assert token in source, f"Blender exporter is missing {token!r}"
 

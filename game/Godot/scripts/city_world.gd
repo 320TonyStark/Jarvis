@@ -31,6 +31,7 @@ func generate_city() -> void:
 			_make_building(center, x, z)
 	_spawn_traffic(4, half)
 	_spawn_pedestrians(10)
+	_spawn_player_car()
 
 func _make_ground() -> void:
 	_solid_box("Ground", Vector3(0,-0.4,0), Vector3(210,0.8,210), Color("#65756d"))
@@ -178,3 +179,11 @@ func _spawn_pedestrians(count: int) -> void:
 		pedestrian.set("target_index", (i+1)%route.size())
 		pedestrian.position = route[i%route.size()] + Vector3(float(i%3)*0.6,0,float(i/3)*0.8)
 		add_child(pedestrian)
+
+func _spawn_player_car() -> void:
+	var car := CharacterBody3D.new()
+	car.name = "PlayerCar"
+	car.set_script(load("res://scripts/driveable_car.gd"))
+	car.position = Vector3(22.5,0,4.4)
+	car.rotation.y = PI
+	add_child(car)

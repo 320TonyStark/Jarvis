@@ -37,6 +37,11 @@ class MultiAgentScopeTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(CoordinationError):
                 normalize_scopes([path])
 
+    def test_rejects_credential_and_git_metadata_scopes(self):
+        for path in (".env", ".git", "src/.env.production", "config/secrets"):
+            with self.subTest(path=path), self.assertRaises(CoordinationError):
+                normalize_scopes([path])
+
     def test_rejects_wildcards(self):
         with self.assertRaises(CoordinationError):
             normalize_scopes(["game/**/*.cpp"])
@@ -136,6 +141,13 @@ class MultiAgentWorktreeTests(unittest.TestCase):
         with self.assertRaisesRegex(CoordinationError, "symbolic link"):
             self.manager.write_files("feature-001", [
                 {"path": "game/feature/escape.py", "content": "bad"},
+            ])
+
+    def test_agent_file_tools_block_nested_credentials(self):
+        self.manager.create("claude", "feature-001", ["config"])
+        with self.assertRaisesRegex(CoordinationError, "Protected credential"):
+            self.manager.write_files("feature-001", [
+                {"path": "config/.env", "content": "SECRET=not-for-agents"},
             ])
 
     def test_agent_write_limits_and_duplicate_paths(self):

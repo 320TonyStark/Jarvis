@@ -110,7 +110,9 @@ export function buildPlatformer(rng){
   }
   const relics=platforms.slice(1,-1).filter((p,i)=>i%2===0).map((p,i)=>({x:p.x+p.w*(.35+(i%2)*.3),y:p.y-45-(i%3)*12}));
   const enemies=platforms.slice(3,-1).filter((p,i)=>i%3===0).map((p,i)=>({x:p.x+p.w/2,y:p.y-24,minX:p.x+22,maxX:p.x+p.w-22,dir:i%2?-1:1}));
-  return {width:x+platforms[platforms.length-1].w+300,height:700,platforms,relics,enemies,exit:{x:x+platforms[platforms.length-1].w+120,y:500}};
+  const finalX=platforms[platforms.length-1].x+platforms[platforms.length-1].w;
+  platforms.push({x:finalX,y:500,w:300,h:26});
+  return {width:finalX+300,height:700,platforms,relics,enemies,exit:{x:finalX+150,y:500}};
 }
 export function generateGameBlueprint(description,serial=1,requestedMode="auto"){
   const prompt=String(description||"A mysterious adventure").trim().slice(0,500),seed=hashSeed(prompt+"|"+serial),rng=createRandom(seed);

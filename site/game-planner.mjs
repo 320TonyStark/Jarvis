@@ -148,7 +148,7 @@ export function createDetailedGameSpec(prompt, options = {}) {
     assetBriefs: design.entities.map(e => ({ entityId: e.id, brief: e.assetBrief }))
   };
   design.audioDirection = {
-    description: /\\b(?:music|sound|audio|ambience|soundtrack)\\b/i.test(text) ? "Audio requested; detailed sound design needs interpretation." : null,
+    description: /\b(?:music|sound|audio|ambience|soundtrack)\b/i.test(text) ? "Audio requested; detailed sound design needs interpretation." : null,
     requested: requested.has("audio.feedback")
   };
   design.levelStructure = {

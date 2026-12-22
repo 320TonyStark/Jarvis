@@ -266,13 +266,13 @@ class MultiAgentCoordinator:
                 if any(part in ignored for part in parts):
                     continue
                 found.add(relative)
-                if len(found) >= limit:
+                if len(found) > limit:
                     break
-            if len(found) >= limit:
+            if len(found) > limit:
                 break
-        files = sorted(found)
-        return {"task_id": task_id, "files": files, "count": len(files),
-                "truncated": len(found) >= limit}
+        ordered = sorted(found)
+        return {"task_id": task_id, "files": ordered[:limit], "count": min(len(ordered), limit),
+                "truncated": len(ordered) > limit}
 
     def read_file(self, task_id: str, relative_path: str) -> dict:
         row = self._assignment(task_id)

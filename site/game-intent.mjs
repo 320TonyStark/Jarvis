@@ -120,6 +120,7 @@ export function interpretGamePrompt(description, requestedMode = "auto") {
   const rawPrompt = String(description || "A mysterious adventure").trim().slice(0, 500);
   const text = normalize(rawPrompt);
   const themeKey = chooseRule(text, THEME_RULES, "forest");
+  const matchedStyles = STYLE_RULES.filter(rule => scoreTerms(text, rule.terms) > 0).map(rule => rule.key);
   const detectedStyle = chooseRule(text, STYLE_RULES, "exploration");
   const mode = ["explorer", "platformer", "arena"].includes(requestedMode)
     ? requestedMode
@@ -129,12 +130,13 @@ export function interpretGamePrompt(description, requestedMode = "auto") {
   const setting = inferSetting(text, themeKey);
   const theme = THEMES[themeKey];
   const unsupported = UNSUPPORTED_RULES.filter(rule => rule.terms.some(term => contains(text, term))).map(rule => rule.label);
-  if (detectedStyle === "puzzle") unsupported.push("multi-step puzzle logic and stateful mechanisms");
-  if (detectedStyle === "mystery") unsupported.push("investigative clue logic and case-solving");
-  if (detectedStyle === "rescue") unsupported.push("NPC rescue and escort interactions");
-  if (detectedStyle === "stealth" && mode === "platformer") unsupported.push("stealth detection in the platformer runtime");
-  if (detectedStyle === "parkour" && mode !== "platformer") unsupported.push("precision platforming mechanics in the selected mode");
-  if (detectedStyle === "survival" && mode !== "arena") unsupported.push("survival-arena enemy behavior in the selected mode");
+  if (matchedStyles.includes("puzzle")) unsupported.push("multi-step puzzle logic and stateful mechanisms");
+  if (matchedStyles.includes("mystery")) unsupported.push("investigative clue logic and case-solving");
+  if (matchedStyles.includes("rescue")) unsupported.push("NPC rescue and escort interactions");
+  if (matchedStyles.includes("survival")) unsupported.push("timed enemy waves and survival progression");
+  if (matchedStyles.includes("stealth") && mode === "platformer") unsupported.push("stealth detection in the platformer runtime");
+  if (matchedStyles.includes("parkour") && mode !== "platformer") unsupported.push("precision platforming mechanics in the selected mode");
+  if (matchedStyles.includes("survival") && mode !== "arena") unsupported.push("survival-arena enemy behavior in the selected mode");
   const styleLabel = STYLE_RULES.find(rule => rule.key === detectedStyle)?.label || "Adventure";
   const preview = unsupported.length
     ? "Best-fit prototype: " + styleLabel + " " + MODE_LABELS[mode] + " in " + setting + ". Not implemented yet: " + unsupported.join(", ") + "."
@@ -143,6 +145,7 @@ export function interpretGamePrompt(description, requestedMode = "auto") {
     mode,
     themeKey,
     style: detectedStyle,
+    matchedStyles,
     styleLabel,
     setting,
     collectibleName: theme.collectible,

@@ -122,15 +122,15 @@ class MultiAgentCoordinator:
                 raise CoordinationError("task_id has already been assigned; use a new task ID")
             if worktree.exists():
                 raise CoordinationError("Worktree directory already exists; inspect it before reuse")
-            _run_git(self.root, "worktree", "add", "-b", branch, str(worktree), base_ref)
+            _run_git(self.root, "worktree", "add", "-b", branch, str(worktree), base_sha)
             db.execute(
                 "INSERT INTO assignments(agent_id,task_id,branch,worktree,base_ref,scopes_json,status) "
                 "VALUES(?,?,?,?,?,?, 'active')",
-                (agent, task, branch, str(worktree), base_ref, json.dumps(owned)),
+                (agent, task, branch, str(worktree), base_sha, json.dumps(owned)),
             )
             db.commit()
         return {"agent_id": agent, "task_id": task, "branch": branch,
-                "worktree": str(worktree), "base_ref": base_ref, "owned_paths": owned}
+                "worktree": str(worktree), "base_sha": base_sha, "owned_paths": owned}
 
     def validate(self, task_id: str) -> dict:
         with self._connect() as db:
@@ -140,8 +140,9 @@ class MultiAgentCoordinator:
         worktree = Path(row["worktree"])
         if not worktree.is_dir():
             raise CoordinationError("Assigned worktree is missing")
-        changed_text = _run_git(worktree, "diff", "--name-only", f"{row['base_ref']}...HEAD")
-        changed = [line for line in changed_text.splitlines() if line]
+        changed_text = _run_git(worktree, "diff", "--name-only", row["base_ref"])
+        untracked_text = _run_git(worktree, "ls-files", "--others", "--exclude-standard")
+        changed = sorted({line for line in (changed_text + "\n" + untracked_text).splitlines() if line})
         scopes = json.loads(row["scopes_json"])
         unauthorized = [
             path for path in changed

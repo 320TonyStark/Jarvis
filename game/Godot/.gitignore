@@ -1,0 +1,6 @@
+# Godot editor cache and generated imports
+game/Godot/.godot/
+game/Godot/artifacts/
+game/Godot/assets/generated/*.blend
+game/Godot/assets/generated/*.glb
+game/Godot/assets/generated/*.json

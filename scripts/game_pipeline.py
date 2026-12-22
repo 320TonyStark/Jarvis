@@ -1,250 +1,169 @@
 #!/usr/bin/env python3
-"""Jarvis UE5 + Blender production pipeline driver.
-
-Commands:
-  python scripts/game_pipeline.py doctor
-  python scripts/game_pipeline.py generate-assets
-  python scripts/game_pipeline.py import-assets
-  python scripts/game_pipeline.py build
-
-Configure BLENDER_EXECUTABLE and UNREAL_EDITOR_CMD, or UE_ROOT. This driver
-never downloads software, changes engine versions, or claims an unrun build.
-"""
+"""Godot-only game factory pipeline with Blender glTF handoff."""
 from __future__ import annotations
-
-import argparse
-import json
-import os
-import platform
-import shutil
-import subprocess
-import sys
+import argparse, json, os, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT = ROOT / "game" / "Unreal" / "EpicGame.uproject"
-BLENDER_SCRIPT = ROOT / "scripts" / "blender" / "generate_city_assets.py"
-IMPORT_SCRIPT = ROOT / "game" / "Unreal" / "Scripts" / "import_blender_assets.py"
-EXPORT_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "BlenderExports"
-FBX_PATH = EXPORT_DIR / "Jarvis_Modular_City.fbx"
-MANIFEST_PATH = EXPORT_DIR / "asset_manifest.json"
-PREVIEW_PATH = EXPORT_DIR / "Jarvis_Modular_City_Preview.png"
-EDITOR_SCRIPTS = ROOT / "game" / "Unreal" / "Scripts"
-INSPECTION_SCRIPT = EDITOR_SCRIPTS / "inspect_editor.py"
-INSPECTION_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "UnrealEditor"
-INSPECTION_PATH = INSPECTION_DIR / "editor_inspection.json"
+PROJECT_DIR = ROOT / "game" / "Godot"
+PROJECT_FILE = PROJECT_DIR / "project.godot"
+BLENDER_SCRIPT = ROOT / "scripts" / "blender" / "generate_godot_assets.py"
+ARTIFACTS = PROJECT_DIR / "artifacts"
+ASSET_DIR = PROJECT_DIR / "assets" / "generated"
+GLB_PATH = ASSET_DIR / "jarvis_modular_city.glb"
+MANIFEST_PATH = ASSET_DIR / "asset_manifest.json"
+PREVIEW_PATH = ARTIFACTS / "Jarvis_City_Preview.png"
+INSPECTION_PATH = ARTIFACTS / "godot_inspection.json"
+PINNED_GODOT = "4.8"
 
+def _available(candidate):
+    if not candidate: return None
+    path = Path(candidate).expanduser()
+    return str(path.resolve()) if path.is_file() else shutil.which(candidate)
 
-def find_blender(explicit: str | None = None) -> str | None:
-    candidate = explicit or os.environ.get("BLENDER_EXECUTABLE") or shutil.which("blender")
-    return candidate if candidate and (Path(candidate).exists() or shutil.which(candidate)) else None
-
-
-PLATFORM_CONFIG = {
-    "Windows": {
-        "build_script": Path("Engine/Build/BatchFiles/Build.bat"),
-        "ue_platform": "Win64",
-        "editor_binary": Path("Engine/Binaries/Win64/UnrealEditor-Cmd.exe"),
-    },
-    "Linux": {
-        "build_script": Path("Engine/Build/BatchFiles/Linux/Build.sh"),
-        "ue_platform": "Linux",
-        "editor_binary": Path("Engine/Binaries/Linux/UnrealEditor-Cmd"),
-    },
-    "Darwin": {
-        "build_script": Path("Engine/Build/BatchFiles/Mac/Build.sh"),
-        "ue_platform": "Mac",
-        "editor_binary": Path("Engine/Binaries/Mac/UnrealEditor-Cmd"),
-    },
-}
-
-
-def platform_config(system: str | None = None) -> dict[str, str | Path] | None:
-    """Return the supported Unreal paths and target name for a host OS."""
-    return PLATFORM_CONFIG.get(system or platform.system())
-
-
-def find_editor(explicit: str | None = None) -> str | None:
-    candidate = explicit or os.environ.get("UNREAL_EDITOR_CMD")
-    if candidate and (Path(candidate).exists() or shutil.which(candidate)):
-        return candidate
-    root = os.environ.get("UE_ROOT")
+def find_godot(explicit=None):
+    override = explicit or os.environ.get("GODOT_EXECUTABLE")
+    for candidate in (override, "godot", "godot4", "Godot_v4.8-stable_linux.x86_64"):
+        found = _available(candidate)
+        if found: return found
+    root = os.environ.get("GODOT_ROOT")
     if root:
-        config = platform_config()
-        candidates = [Path(root) / config["editor_binary"]] if config else []
-        binary_dir = Path(root) / "Engine" / "Binaries"
-        candidates.extend((
-            binary_dir / "Win64" / "UnrealEditor-Cmd.exe",
-            binary_dir / "Linux" / "UnrealEditor-Cmd",
-            binary_dir / "Mac" / "UnrealEditor-Cmd",
-        ))
-        for path in dict.fromkeys(candidates):
-            if path.is_file():
-                return str(path)
-    return shutil.which("UnrealEditor-Cmd") or shutil.which("UnrealEditor-Cmd.exe")
+        for name in ("godot", "godot4", "Godot.exe", "Godot.app/Contents/MacOS/Godot"):
+            path = Path(root).expanduser() / name
+            if path.is_file(): return str(path.resolve())
+    return None
 
+def find_blender(explicit=None):
+    return _available(explicit or os.environ.get("BLENDER_EXECUTABLE") or "blender")
 
-def build_tool(system: str | None = None) -> str | None:
-    root = os.environ.get("UE_ROOT")
-    config = platform_config(system)
-    if not root or not config:
-        return None
-    path = Path(root) / config["build_script"]
-    return str(path) if path.is_file() else None
-
-
-def run(command: list[str], env: dict[str, str] | None = None) -> str:
-    """Run a tool, stream its captured output, and return the complete log text."""
+def run(command, timeout=600):
     print("+", subprocess.list2cmdline(command), flush=True)
-    completed = subprocess.run(
-        command,
-        cwd=ROOT,
-        env=env,
-        check=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
+    completed = subprocess.run(command, cwd=ROOT, env={**os.environ, "PYTHONUNBUFFERED":"1"},
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, encoding="utf-8", errors="replace", timeout=timeout, check=False)
     output = completed.stdout or ""
-    if output:
-        print(output, end="" if output.endswith("\n") else "\n", flush=True)
+    if output: print(output, end="" if output.endswith("\n") else "\n", flush=True)
+    if completed.returncode:
+        raise RuntimeError(f"Command failed with exit code {completed.returncode}: {output[-4000:]}")
     return output
 
+def godot_version(executable):
+    try:
+        completed = subprocess.run([executable, "--version"], cwd=ROOT,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", timeout=15, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RuntimeError(f"Could not query Godot version: {exc}") from exc
+    version = (completed.stdout or "").strip().splitlines()
+    if completed.returncode != 0 or not version:
+        raise RuntimeError("Godot executable did not return a version string.")
+    return version[0].strip()
 
-def doctor(args: argparse.Namespace) -> int:
-    blender = find_blender(args.blender)
-    editor = find_editor(args.unreal_editor)
-    builder = build_tool()
-    descriptor = json.loads(PROJECT.read_text(encoding="utf-8")) if PROJECT.is_file() else {}
-    enabled_plugins = {
-        plugin.get("Name") for plugin in descriptor.get("Plugins", [])
-        if plugin.get("Enabled")
-    }
-    python_plugins_enabled = {
-        "PythonScriptPlugin", "EditorScriptingUtilities"
-    }.issubset(enabled_plugins)
-    report = {
-        "project": str(PROJECT),
-        "project_exists": PROJECT.is_file(),
-        "engine_association": descriptor.get("EngineAssociation", "unknown"),
-        "blender": blender,
-        "unreal_editor_cmd": editor,
-        "unreal_build_tool": builder,
-        "fbx_export_exists": FBX_PATH.is_file(),
-        "asset_manifest_exists": MANIFEST_PATH.is_file(),
-        "import_script_exists": IMPORT_SCRIPT.is_file(),
-        "unreal_python_plugins_enabled": python_plugins_enabled,
-        "ready_for_asset_generation": bool(blender),
-        "ready_for_unreal_import": bool(
-            editor and python_plugins_enabled and FBX_PATH.is_file()
-            and MANIFEST_PATH.is_file() and IMPORT_SCRIPT.is_file()
-        ),
-        "ready_for_ue_build": bool(builder and PROJECT.is_file()),
-        "limitations": [
-            "A detected executable is not proof of a successful build.",
-            "Unreal import requires the Python Editor Script Plugin to be enabled.",
-            "Editor compilation and runtime playtesting must be verified on the target machine."
-        ],
-    }
+def _godot_or_error(explicit=None):
+    executable = find_godot(explicit)
+    if not executable:
+        raise RuntimeError("Godot 4.8 not found. Install the standard GDScript editor and set GODOT_EXECUTABLE or add godot to PATH.")
+    version = godot_version(executable)
+    if not version.startswith("4.8."):
+        raise RuntimeError(f"Jarvis requires Godot 4.8; detected {version!r}.")
+    return executable
+
+def doctor(args):
+    godot, blender = find_godot(args.godot), find_blender(args.blender)
+    required = [PROJECT_DIR/"scenes/main.tscn", PROJECT_DIR/"scripts/player_controller.gd",
+                PROJECT_DIR/"scripts/city_world.gd"]
+    descriptor = PROJECT_FILE.read_text(encoding="utf-8") if PROJECT_FILE.is_file() else ""
+    report = {"engine":"Godot", "required_version":PINNED_GODOT, "project":str(PROJECT_DIR),
+        "project_exists":PROJECT_FILE.is_file(), "godot_executable":godot, "godot_version":godot_version(godot) if godot else None, "blender_executable":blender,
+        "compatibility_renderer":'"gl_compatibility"' in descriptor,
+        "required_project_files":{str(p.relative_to(ROOT)):p.is_file() for p in required},
+        "generated_city_glb_exists":GLB_PATH.is_file(), "asset_manifest_exists":MANIFEST_PATH.is_file(),
+        "ready_for_godot_validation":bool(godot and PROJECT_FILE.is_file() and all(p.is_file() for p in required) and godot_version(godot).startswith("4.8.")),
+        "ready_for_blender_asset_generation":bool(blender),
+        "limitations":["Executable discovery is not proof of successful import or gameplay.",
+        "A headless smoke test is not a performance benchmark.",
+        "60 FPS must be measured on the target computer and representative scenes."]}
     print(json.dumps(report, indent=2))
-    return 0 if report["project_exists"] else 2
+    return 0 if PROJECT_FILE.is_file() and all(p.is_file() for p in required) else 2
 
-
-def generate_assets(args: argparse.Namespace) -> int:
+def generate_assets(args):
     blender = find_blender(args.blender)
-    if not blender:
-        raise RuntimeError("Blender not found. Install Blender and set BLENDER_EXECUTABLE or add blender to PATH.")
-    EXPORT_DIR.mkdir(parents=True, exist_ok=True)
-    output = run([blender, "--background", "--python", str(BLENDER_SCRIPT), "--",
-                  "--output-dir", str(EXPORT_DIR)])
-    if "JARVIS_BLENDER_EXPORT_OK " not in output:
-        raise RuntimeError("Blender exited without its JARVIS_BLENDER_EXPORT_OK completion marker.")
-    if not FBX_PATH.is_file() or not MANIFEST_PATH.is_file() or not PREVIEW_PATH.is_file():
-        raise RuntimeError("Blender did not produce the expected FBX, asset manifest, and preview PNG.")
-    print("PASS: Blender generated", FBX_PATH, "and preview", PREVIEW_PATH)
+    if not blender: raise RuntimeError("Blender not found. Set BLENDER_EXECUTABLE or add blender to PATH.")
+    ASSET_DIR.mkdir(parents=True, exist_ok=True); ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    output = run([blender,"--background","--python",str(BLENDER_SCRIPT),"--",
+        "--output-dir",str(ASSET_DIR),"--preview",str(PREVIEW_PATH)], timeout=1200)
+    if "JARVIS_GODOT_ASSET_EXPORT_OK " not in output:
+        raise RuntimeError("Blender exited without the Godot asset-export completion marker.")
+    for path in (GLB_PATH, MANIFEST_PATH, PREVIEW_PATH):
+        if not path.is_file() or path.stat().st_size == 0: raise RuntimeError(f"Missing generated artifact: {path}")
+    print("PASS: Blender generated", GLB_PATH)
     return 0
 
-
-def import_assets(args: argparse.Namespace) -> int:
-    editor = find_editor(args.unreal_editor)
-    if not editor:
-        raise RuntimeError("UnrealEditor-Cmd not found. Set UNREAL_EDITOR_CMD or UE_ROOT.")
-    if not FBX_PATH.is_file() or not MANIFEST_PATH.is_file():
-        raise RuntimeError("FBX or asset manifest missing. Run generate-assets first.")
-    env = os.environ.copy()
-    env["JARVIS_FBX_PATH"] = str(FBX_PATH)
-    env["JARVIS_MANIFEST_PATH"] = str(MANIFEST_PATH)
-    env["JARVIS_IMPORT_DEST"] = args.destination
-    output = run([editor, str(PROJECT), "-unattended", "-nop4", "-nosplash", "-NullRHI",
-                  "-ExecutePythonScript=" + str(IMPORT_SCRIPT), "-log"], env=env)
-    if "JARVIS_UNREAL_IMPORT_OK " not in output:
-        raise RuntimeError(
-            "Unreal exited without its JARVIS_UNREAL_IMPORT_OK completion marker. "
-            "Inspect the editor log; a zero exit code alone does not prove assets were imported."
-        )
+def import_assets(args):
+    godot = _godot_or_error(args.godot)
+    if not GLB_PATH.is_file(): raise RuntimeError("City GLB missing; run generate-assets first.")
+    output = run([godot,"--headless","--editor","--path",str(PROJECT_DIR),"--import","--quit"], timeout=900)
+    if "ERROR:" in output or "Parse Error" in output: raise RuntimeError("Godot reported an asset import error.")
+    print("PASS: Godot completed headless asset import.")
     return 0
 
-
-def inspect_editor(args: argparse.Namespace) -> int:
-    """Run a bounded headless Unreal inspection and persist its actor inventory."""
-    editor = find_editor(args.unreal_editor)
-    if not editor:
-        raise RuntimeError("UnrealEditor-Cmd not found. Set UNREAL_EDITOR_CMD or UE_ROOT.")
-    if not INSPECTION_SCRIPT.is_file():
-        raise RuntimeError("Unreal Editor inspection script is missing.")
-    INSPECTION_DIR.mkdir(parents=True, exist_ok=True)
-    env = os.environ.copy()
-    env["JARVIS_EDITOR_INSPECTION_PATH"] = str(INSPECTION_PATH)
-    output = run([editor, str(PROJECT), "-unattended", "-nop4", "-nosplash",
-                  "-NullRHI", "-ExecutePythonScript=" + str(INSPECTION_SCRIPT), "-log"], env=env)
-    if "JARVIS_EDITOR_INSPECTION_OK " not in output or not INSPECTION_PATH.is_file():
-        raise RuntimeError("Unreal did not produce a verified editor inspection report.")
-    report = json.loads(INSPECTION_PATH.read_text(encoding="utf-8"))
-    print("PASS: inspected", report.get("actor_count", 0), "actors in", report.get("level"))
+def validate(args):
+    godot = _godot_or_error(args.godot)
+    if not PROJECT_FILE.is_file(): raise RuntimeError("Godot project.godot is missing.")
+    output = run([godot,"--headless","--editor","--path",str(PROJECT_DIR),"--quit"], timeout=900)
+    if any(marker in output for marker in ("SCRIPT ERROR:","Parse Error","ERROR:")):
+        raise RuntimeError("Godot validation reported script, parse, or resource errors.")
+    print("PASS: Godot editor loaded and validated the project.")
     return 0
 
-
-def build(args: argparse.Namespace) -> int:
-    tool = build_tool()
-    if not tool:
-        raise RuntimeError("UE_ROOT must point to an installed UE 5.9 directory containing the platform Build script.")
-    target = "EpicGameEditor"
-    config = platform_config()
-    if not config:
-        raise RuntimeError(
-            f"Unsupported host platform {platform.system()!r}; supported: Windows, Linux, Darwin (macOS)."
-        )
-    run([tool, target, str(config["ue_platform"]), "Development",
-         "-Project=" + str(PROJECT), "-WaitMutex"])
-    print("PASS: Unreal build command exited successfully. Launch and gameplay tests are still separate gates.")
+def smoke_run(args):
+    godot = _godot_or_error(args.godot)
+    output = run([godot,"--headless","--path",str(PROJECT_DIR),"--quit-after",str(args.frames)], timeout=180)
+    if any(marker in output for marker in ("SCRIPT ERROR:","Parse Error","ERROR:")):
+        raise RuntimeError("Godot smoke run reported runtime errors.")
+    print("PASS: Godot headless scene smoke run completed.")
     return 0
 
+def inspect(args):
+    godot = _godot_or_error(args.godot)
+    output = run([godot,"--headless","--editor","--path",str(PROJECT_DIR),"--quit","--verbose"], timeout=900)
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    report = {"engine":"Godot","required_version":PINNED_GODOT,"project":str(PROJECT_DIR),
+        "scene":"res://scenes/main.tscn","project_exists":PROJECT_FILE.is_file(),
+        "city_asset_exists":GLB_PATH.is_file(),"log_tail":output[-12000:]}
+    INSPECTION_PATH.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps(report,indent=2))
+    return 0
 
-def parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--blender", help="Blender executable override")
-    p.add_argument("--unreal-editor", help="UnrealEditor-Cmd executable override")
-    sub = p.add_subparsers(dest="command", required=True)
-    sub.add_parser("doctor", help="Inspect installed tools and project readiness")
-    sub.add_parser("generate-assets", help="Run Blender headlessly and export the modular city FBX")
-    imp = sub.add_parser("import-assets", help="Import the generated FBX into the UE project")
-    imp.add_argument("--destination", default="/Game/Generated/City")
-    sub.add_parser("build", help="Compile the UE editor target using UE_ROOT")
-    sub.add_parser("inspect-editor", help="Inspect the loaded Unreal level and save an actor inventory")
+def build(args):
+    godot = _godot_or_error(args.godot)
+    presets = PROJECT_DIR/"export_presets.cfg"
+    if not presets.is_file() or f'name="{args.preset}"' not in presets.read_text(encoding="utf-8"):
+        raise RuntimeError(f"Export preset {args.preset!r} is not configured in {presets}.")
+    ARTIFACTS.mkdir(parents=True,exist_ok=True); output_path=ARTIFACTS/args.output
+    run([godot,"--headless","--path",str(PROJECT_DIR),"--export-release",args.preset,str(output_path)],timeout=1800)
+    if not output_path.is_file() or output_path.stat().st_size==0:
+        raise RuntimeError("Godot export did not create the expected artifact.")
+    print("PASS: exported",output_path)
+    return 0
+
+def parser():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--godot",help="Godot executable override"); p.add_argument("--blender",help="Blender executable override")
+    sub=p.add_subparsers(dest="command",required=True)
+    for name in ("doctor","generate-assets","import-assets","validate","inspect"): sub.add_parser(name)
+    smoke=sub.add_parser("run"); smoke.add_argument("--frames",type=int,default=180)
+    export=sub.add_parser("build"); export.add_argument("--preset",required=True); export.add_argument("--output",default="JarvisGame")
     return p
 
-
-def main() -> int:
-    args = parser().parse_args()
+def main(argv=None):
+    args=parser().parse_args(argv)
+    if args.command=="run" and not 1<=args.frames<=3600:
+        print("ERROR: --frames must be between 1 and 3600",file=sys.stderr); return 2
     try:
-        return {"doctor": doctor, "generate-assets": generate_assets,
-                "import-assets": import_assets, "build": build, "inspect-editor": inspect_editor}[args.command](args)
-    except (OSError, subprocess.CalledProcessError, RuntimeError) as exc:
-        print("ERROR:", exc, file=sys.stderr)
-        return 1
+        return {"doctor":doctor,"generate-assets":generate_assets,"import-assets":import_assets,
+            "validate":validate,"run":smoke_run,"inspect":inspect,"build":build}[args.command](args)
+    except (OSError,subprocess.SubprocessError,RuntimeError) as exc:
+        print("ERROR:",exc,file=sys.stderr); return 1
 
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__": raise SystemExit(main())

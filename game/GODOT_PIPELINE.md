@@ -1,0 +1,47 @@
+# Jarvis Godot Game Factory
+
+Godot 4.8 is the sole game engine supported by Jarvis. The Unreal game-factory
+pipeline and Unreal-specific MCP tools are removed from the supported workflow.
+
+## Hardware profile
+The project defaults to Godot's Compatibility renderer (OpenGL 3.3) to support
+modest hardware. Visual quality should come from well-authored meshes, materials,
+composition, static/baked lighting where appropriate, and scalable detail.
+Compatibility mode does not guarantee a particular frame rate.
+
+Godot 4.8 standard (GDScript) is the supported editor line. Blender is the
+optional asset-authoring tool. The Blender-to-engine interchange format is
+binary glTF (.glb), imported by Godot's native resource pipeline.
+
+## Setup and commands
+Install Godot 4.8 and Blender. Set GODOT_EXECUTABLE and BLENDER_EXECUTABLE
+if they are not on PATH.
+
+    python scripts/game_pipeline.py doctor
+    python scripts/game_pipeline.py generate-assets
+    python scripts/game_pipeline.py import-assets
+    python scripts/game_pipeline.py validate
+    python scripts/game_pipeline.py run
+    python scripts/game_pipeline.py inspect
+
+Build exports require an explicitly configured export preset:
+
+    python scripts/game_pipeline.py build --preset Linux
+
+The pipeline uses fixed commands and bounded timeouts. MCP callers cannot pass
+arbitrary shell commands, filesystem paths, or export destinations.
+
+## Performance acceptance
+A headless smoke test only checks that the scene starts and does not report
+script/resource errors. It is not a frame-rate test. 60 FPS must be measured on
+the target device using the real city, camera, graphics settings, and simulation
+load. No universal FPS guarantee is made.
+
+## Layout
+- project.godot: Godot project configuration.
+- scenes/main.tscn: playable 3D city starter scene.
+- scripts/player_controller.gd: first-person mouse-look and movement.
+- scripts/city_world.gd: deterministic low-cost procedural city blocks.
+- scripts/interactable_building.gd: interior scene interaction hook.
+- assets/generated: Blender GLB, blend source, and manifest.
+- artifacts: editor inspection report and preview image.

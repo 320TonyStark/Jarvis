@@ -83,8 +83,19 @@ class MCPHTTPTransportTests(unittest.TestCase):
         self.assertEqual(status, 406)
 
     def test_rejects_oversized_body(self):
-        status, _ = self.post(b"x" * 1_000_001)
-        self.assertEqual(status, 413)
+        # Advertise an over-limit body without transmitting it. The server must
+        # reject from Content-Length before attempting to read or allocate it.
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
+        connection.putrequest("POST", "/mcp")
+        connection.putheader("Content-Type", "application/json")
+        connection.putheader("Accept", "application/json, text/event-stream")
+        connection.putheader("Authorization", "Bearer " + TOKEN)
+        connection.putheader("Content-Length", "1000001")
+        connection.endheaders()
+        response = connection.getresponse()
+        self.assertEqual(response.status, 413)
+        response.read()
+        connection.close()
 
     def test_rejects_non_loopback_bind(self):
         queue = LocalTaskQueue(Path(self.temp_dir.name) / "other.sqlite3")

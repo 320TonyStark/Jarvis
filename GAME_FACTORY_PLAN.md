@@ -116,16 +116,25 @@ Every worker task must include:
 
 Every result must include status, summary, changed paths (if any), tests actually run, evidence, limitations, and proposed follow-up tasks. Text-only worker output must never be represented as a repository modification.
 
-## Engine decision: Unreal Engine 5
+## Engine decision: Godot 4.8
 
-**Production target selected: Unreal Engine 5 (UE5).** Jarvis should use UE5 for the eventual integrated production game, including its 3D world, player controller, vehicles, NPCs, interiors, lighting, animation, audio, and gameplay systems. This is an engine-direction decision, not evidence that a UE5 project or playable UE5 game already exists.
+**Production target: Godot 4.8 only.** Jarvis no longer supports Unreal Engine
+as a game-factory target. The authoritative project is `game/Godot/`, the
+default renderer is Compatibility for lower-spec hardware, and GDScript is
+the supported scripting language. Blender assets are exported as binary glTF
+and imported through Godot's resource pipeline.
 
-- Keep the current HTML/JavaScript contenders as independent idea prototypes and research artifacts. Do not present them as UE5 builds or assume they can be copied directly into UE5.
-- The next engine-specific milestone is a minimal UE5 vertical slice with a clean project, launch/build instructions, one controllable player, a stable camera, one small environment, and one complete interaction/gameplay loop.
-- Choose and record an exact UE5 release when the project is created. Do not silently upgrade the engine version during a production milestone.
-- Use Unreal's standard C++ and Blueprint workflows where appropriate; keep gameplay systems modular and testable.
-- Keep the existing free-first Jarvis orchestration. UE5 is free to begin developing with, but engine compilation, editor automation, asset storage, and hosted build capacity can exceed free GitHub runner limits. Do not add paid hosting, paid compute, or paid services. Prefer local UE5 development/build verification on a suitable machine, with cloud CI limited to lightweight checks unless a genuinely free compatible runner is verified.
-- Do not claim a UE5 build, editor test, packaged game, or 60 FPS result until it has actually been run and recorded on declared hardware.
+The game factory's production responsibilities remain the same—3D world,
+player controller, vehicles, NPCs, enterable buildings, interiors, lighting,
+animation, audio, and interconnected gameplay—but all engine-specific work
+must use Godot-native scenes, resources, scripts, editor operations, and export
+presets. The browser contenders remain research/prototype artifacts only.
+
+Godot 4.8 is a toolchain decision, not evidence of a finished game. The next
+milestones are real local editor import, runtime launch, a complete playable
+vertical slice, visual review, human playtesting, and hardware profiling.
+Compatibility rendering does not guarantee 60 FPS; frame-time acceptance must
+be measured on the actual target machine.
 
 ## Current blockers and next decisions
 

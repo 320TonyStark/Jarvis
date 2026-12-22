@@ -1,118 +1,59 @@
-# Jarvis MCP Queue Bridge
+# Jarvis Godot MCP Bridge
 
 ## Purpose
 
-`orchestration/mcp_server.py` exposes the existing SQLite task queue over the
-Model Context Protocol (MCP) stdio transport using only the Python standard
-library. It has no third-party runtime dependency and shares the same database
-as `orchestration/ai_worker.py`.
+`orchestration/mcp_server.py` exposes the shared SQLite task queue and the
+Godot 4.8 game factory over MCP stdio. It uses Python's standard library and
+invokes only fixed, bounded pipeline operations. It does not expose arbitrary
+shell commands or caller-selected file paths.
 
-## Start the MCP server
+## Start
 
-```bash
-python -m orchestration.mcp_server --db orchestration/local_tasks.sqlite3
-```
+From the Jarvis repository root:
 
-Configure an MCP-compatible local client to launch that command from the Jarvis
-repository root. The client must support stdio MCP servers. Do not expose this
-stdio process directly to the network.
+    python -m orchestration.mcp_server --db orchestration/local_tasks.sqlite3
+
+Configure an MCP-compatible local client to launch that command. Keep the
+worker and MCP server pointed at the same database. A queued task is not
+completed work; start the worker separately when queue processing is needed.
 
 ## Tools
 
-- `submit_task(title, payload?, dedupe_key?)`: enqueue work and return its ID.
-- `list_tasks()`: return up to the 100 newest tasks.
-- `get_task(task_id)`: return the current task record, including result/error.
-- `cancel_task(task_id, reason)`: cancel queued or leased work and revoke its active lease; completed, failed, or already-cancelled tasks cannot be cancelled.
+Queue:
+- `submit_task`, `list_tasks`, `get_task`, `cancel_task`
 
-Submitting a task does not run it. Start a worker separately, using the exact
-same database path, for example:
+Godot game factory:
+- `godot_doctor` — detect Godot 4.8, Blender, project files, and readiness.
+- `godot_generate_assets` — run Blender and export the modular city as GLB.
+- `godot_import_assets` — ask Godot to import generated GLB resources.
+- `godot_validate` — load the project in the headless editor.
+- `godot_smoke_test` — run a bounded headless scene startup test.
+- `godot_inspect` — write a machine-readable project inspection report.
+- `godot_read_inspection`, `godot_read_manifest`, `godot_get_preview` —
+  retrieve reports, manifests, and the Blender preview image.
 
-```bash
-python orchestration/ai_worker.py --watch --max-tasks 0 --worker-id jarvis-1 --db orchestration/local_tasks.sqlite3
-```
+## Godot setup
 
-The worker uses local Ollama and retains its existing restrictions: generated
-output is validated and saved as artifacts; generated code is not executed and
-the worker receives no shell or GitHub access.
+Install Godot 4.8 standard and Blender. Set `GODOT_EXECUTABLE` and
+`BLENDER_EXECUTABLE` if the programs are not on PATH. See
+[the Godot pipeline guide](../game/GODOT_PIPELINE.md).
 
 ## Security and deployment boundary
 
-This bridge is intended for a trusted local stdio client. It does not implement
-network authentication, TLS, user identity, or remote authorization. Do not
-wrap it in an unauthenticated network tunnel or expose the SQLite database.
-Payloads are limited to 40 KB and task listing is capped at 100 records.
+The stdio bridge is intended for a trusted local MCP client. It is not a public
+network service. For a remote-compatible stateless transport, use the
+loopback-only authenticated HTTP wrapper:
 
-This is a local integration only. It does not make Jarvis cloud-operable,
-provide shared cloud persistence, or create an always-on worker. GitHub-hosted
-runners and free compute quotas remain bounded.
+    python -m orchestration.mcp_http_server --db orchestration/local_tasks.sqlite3 --host 127.0.0.1 --port 8765
 
-## Tests
+Set a private random `JARVIS_MCP_TOKEN`. The HTTP listener rejects non-loopback
+binds, browser Origin requests, invalid Host values, oversized bodies, and
+unauthenticated requests. Put a private authenticated TLS tunnel in front if
+remote access is needed. Do not expose plain HTTP directly to the internet.
 
-```bash
-python -m unittest tests.test_mcp_server -v
-python -m unittest discover -s tests -v
-```
+## Verification limits
 
-
-## Authenticated Streamable HTTP transport
-
-A second transport is available for compatible remote MCP clients and private
-tunnel connectors. It is stateless Streamable HTTP and uses only the Python
-standard library; stdio remains the default and is unchanged.
-
-Create a long random bearer token and keep it private:
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(32))"
-```
-
-Set it as `JARVIS_MCP_TOKEN`, then start the HTTP listener:
-
-```bash
-# Linux/macOS
-export JARVIS_MCP_TOKEN='paste-a-random-token-here'
-python -m orchestration.mcp_http_server --db orchestration/local_tasks.sqlite3 --host 127.0.0.1 --port 8765
-
-# Windows PowerShell
-$env:JARVIS_MCP_TOKEN = 'paste-a-random-token-here'
-python -m orchestration.mcp_http_server --db orchestration/local_tasks.sqlite3 --host 127.0.0.1 --port 8765
-```
-
-The endpoint is `http://127.0.0.1:8765/mcp`. It always binds to loopback;
-attempts to bind a public interface are rejected. For remote use, place a
-private TLS tunnel/access gateway in front of this local endpoint. Configure
-that gateway to require user authentication, and pass its forwarded Host name
-with `--allowed-host your-private-host.example`. The MCP bearer token remains
-required behind the tunnel. Do not expose plain HTTP directly to the internet,
-publish the token, or disable the gateway's access checks.
-
-The HTTP transport requires the bearer token, rejects browser Origin requests,
-validates the Host header, limits request bodies to 1 MB, rejects transfer
-encoding, uses constant-time token comparison, and returns no-store responses.
-It does not implement browser CORS, sessions, server-initiated notifications,
-or resumable SSE; it supports stateless JSON request/response exchanges. Use
-stdio when a client needs server-pushed events or session features.
-
-## Unreal Editor inspection and visual artifacts
-
-MCP tools now include:
-
-- `inspect_unreal_editor` — opens the project with UnrealEditor-Cmd, inspects
-  the loaded level, and writes a JSON actor inventory.
-- `read_editor_inspection` — returns that inventory through MCP.
-- `get_unreal_preview` — returns a captured Unreal viewport PNG as MCP image
-  content.
-- `get_city_preview` — returns the Blender render as MCP image content.
-
-For a real interactive viewport image, open `game/Unreal/EpicGame.uproject`
-in the Unreal Editor and run
-`game/Unreal/Scripts/capture_editor_preview.py` using the Editor's Python
-script execution interface. The script requests a 1280×720 high-resolution
-viewport capture and saves it to
-`game/Unreal/Artifacts/UnrealEditor/Unreal_Editor_Preview.png`. Then call
-`get_unreal_preview` through the connected MCP client. This interactive
-capture must run inside the graphical Editor; the headless inspection command
-does not pretend to produce a viewport screenshot.
-
-The JSON inspection is useful for verifying level identity and actor inventory,
-but it is not a substitute for a visual review or gameplay test.
+A successful doctor command only detects installed tools and files. Headless
+validation and smoke tests detect some project/script/resource failures; they
+do not prove visual quality, gameplay completeness, or performance. A 60 FPS
+target must be measured on the actual development machine.

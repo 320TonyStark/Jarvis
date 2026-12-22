@@ -2,41 +2,37 @@
 
 ## Decision
 
-**Selected engine: Unreal Engine 5.9 (UE5.9).** Epic announced UE 5.9 on December 10, 2026.
+**Selected engine: Godot 4.8 (GDScript, Compatibility renderer).** Godot is the
+sole production game engine supported by Jarvis. Unreal Engine workflows,
+project scaffolds, build commands, inspection tools, and MCP actions have been
+removed from the game factory.
 
-UE5 is the production target for Jarvis's eventual integrated game. It is a suitable foundation for an ambitious 3D game with a large explorable world, vehicles, pedestrians and NPCs, enterable buildings, interiors, lighting, animation, audio, and interconnected gameplay systems.
+## Why Godot
 
-## What this decision does—and does not—mean
+The development target includes modest hardware. Godot's Compatibility renderer
+uses OpenGL 3.3 and is the default for this project, reducing the minimum
+graphics requirements compared with a Vulkan-only rendering path. It still
+allows authored 3D environments, materials, physics, animation, navigation,
+and gameplay systems.
 
-- It establishes the target engine for production.
-- A hand-authored UE 5.9 C++ starter project now exists at `game/Unreal/`.
-- It does not mean any existing HTML/JavaScript contender is already a UE5 game.
-- It does not prove that the game builds, runs, or meets the 60 FPS target.
-- The project descriptor pins `EngineAssociation` to `5.9`; editor compatibility and compilation still need to be verified on an installed UE 5.9 environment.
+Blender remains the asset-authoring tool. The supported interchange format is
+binary glTF (.glb), which Godot imports natively. The production project is
+located at `game/Godot/`.
 
-## Staged implementation
+## Constraints
 
-1. **Project bootstrap:** starter C++ project descriptor, targets, configuration, character, and GameMode are committed. Next verify project generation, compile, and clean launch in the UE 5.9 editor.
-2. **Playable foundation:** first-person C++ character, camera, WASD/mouse/jump bindings, and a runtime primitive test floor are scaffolded; editor/runtime verification is pending.
-3. **Core loop:** implement one complete activity with clear feedback and repeatable tests.
-4. **World systems:** add modular environment streaming, enterable interiors, vehicles, traffic, pedestrians, and NPC systems in measured increments.
-5. **Quality and performance:** profile representative worst-case scenes and optimize from evidence. The 60 FPS requirement is a release gate on declared reference hardware, not an assumed property of choosing UE5.
+- Use the standard Godot editor build with GDScript; no .NET runtime is needed.
+- Keep Compatibility rendering as the default profile.
+- Use modular assets, instancing, sensible visibility ranges, and scalable
+  simulation detail to protect performance.
+- Godot selection does not guarantee 60 FPS. Measure frame times on the actual
+  target hardware with the full scene and representative simulation load.
+- Headless editor validation and smoke tests are not substitutes for visual
+  inspection or human playtesting.
 
-## Free-first operating boundary
+## Implementation status
 
-Jarvis's existing orchestration remains free-first. UE5 is available to start developing without an upfront engine purchase, but that does not make every build environment or asset free. Do not introduce paid APIs, paid hosting, paid build machines, paid asset subscriptions, or auto-billing.
-
-The current GitHub-hosted workflow is designed around lightweight repository and browser-prototype checks. It must not be treated as a UE5 build runner. Unreal editor and packaged-build verification should initially run on a suitable development machine; only add cloud engine builds if a compatible no-cost runner is actually available and its limits are understood.
-
-## Acceptance evidence
-
-Before calling the UE5 foundation operational, record:
-- Exact UE5 version and project template.
-- Supported operating system and target platform.
-- Clean project build and launch result.
-- Player movement, camera, and input test results.
-- Reproducible test scene and core-loop result.
-- Hardware, resolution, quality settings, test duration, minimum FPS, and 1% low for performance claims.
-
-No result should be marked passed without evidence from an actual run. Offline structure checks are not a substitute for an Unreal Editor compile or play session.
-undefined
+The repository now contains a Godot project, a first-person controller, a
+procedural city-block scene, an interaction hook, a Blender-to-GLB generator,
+a bounded command-line pipeline, and Godot-specific MCP tools. Actual local
+Godot/Blender execution and target-device performance remain to be verified.

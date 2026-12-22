@@ -10,7 +10,9 @@ public class EpicGame : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
-            "InputCore"
+            "InputCore",
+            "Json",
+            "JsonUtilities"
         });
     }
 }

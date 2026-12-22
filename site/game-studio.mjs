@@ -1,4 +1,6 @@
 import { interpretGamePrompt, buildPromptObjective } from "./game-intent.mjs";
+import { createGameSpec } from "./game-spec.mjs";
+import { createDetailedGameSpec, createBuildPlan } from "./game-planner.mjs";
 const TAU = Math.PI * 2;
 const THEMES = {
   forest:{name:"Lumenwood",sky:"#071b1b",floor:"#12372f",wall:"#1c5848",glow:"#78f0b2",accent:"#d4ff9b",hazard:"#ff8d72"},
@@ -143,7 +145,10 @@ export function generateGameBlueprint(description,serial=1,requestedMode="auto")
   const themeKey=intent.themeKey,mode=intent.mode,theme=THEMES[themeKey];
   const world=mode==="explorer"?buildMaze(rng):mode==="arena"?buildArena(rng):buildPlatformer(rng);
   const objective=buildPromptObjective(intent,world.relics.length);
-  return {id:seed.toString(16).padStart(8,"0"),seed,prompt,mode,themeKey,theme,title:intent.title,objective,intent,world};
+  const spec=createGameSpec(prompt,{seed});
+  const planningSpec=createDetailedGameSpec(prompt,{seed});
+  const buildPlan=createBuildPlan(planningSpec);
+  return {id:seed.toString(16).padStart(8,"0"),seed,prompt,mode,themeKey,theme,title:intent.title,objective,intent,spec,planningSpec,buildPlan,world};
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function isTextInputTarget(target){
@@ -165,8 +170,19 @@ export function mountGameStudio(){
   function status(text){$("game-status").textContent=text;}
   function refreshPromptUnderstanding(){
     const preview=$("prompt-understanding");if(!preview)return;
-    const intent=interpretGamePrompt($("game-prompt").value,mode);
-    preview.textContent=intent.preview;preview.classList.toggle("warning",intent.unsupported.length>0);
+    const spec=createDetailedGameSpec($("game-prompt").value);
+    const plan=createBuildPlan(spec);
+    const systems=spec.design.systems.map(system=>system.id+" ("+system.verbs.join(", ")+")");
+    const environments=spec.design.world.environment.map(item=>item.id);
+    const summary=[
+      systems.length?"Requested systems: "+systems.join("; "):"No explicit gameplay verbs detected yet.",
+      "Camera: "+spec.design.camera.perspective,
+      "World signals: "+(environments.join(", ")||"not specified"),
+      "Requirements: "+spec.requirements.length+" · Build tasks: "+plan.tasks.length,
+      spec.capabilityReport.unsupported.length?"Not implemented: "+spec.capabilityReport.unsupported.join(", "):"No unsupported capabilities detected."
+    ];
+    preview.textContent=summary.join(" · ");
+    preview.classList.toggle("warning",spec.capabilityReport.unsupported.length>0);
   }
   function readSavedWorlds(){
     try{
@@ -228,6 +244,32 @@ export function mountGameStudio(){
     $("hud-lives").textContent="♥".repeat(Math.max(0,game.player.lives))+"♡".repeat(Math.max(0,3-game.player.lives));
     $("hud-objective").textContent=game.blueprint.objective;
   }
+  function exportBuildPlan(){
+    if(!game?.blueprint?.planningSpec||!game?.blueprint?.buildPlan)return;
+    const payload={gameSpec:game.blueprint.planningSpec,buildPlan:game.blueprint.buildPlan};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="Jarvis-BuildPlan-"+game.blueprint.id+".json";
+    document.body.append(link);link.click();link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status("DETAILED GAME PLAN EXPORTED");
+  }
+  function exportGameSpec(){
+    if(!game?.blueprint?.spec)return;
+    const json=JSON.stringify(game.blueprint.spec,null,2);
+    const blob=new Blob([json],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="Jarvis-GameSpec-"+game.blueprint.id+".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status("UNREAL GAME SPEC EXPORTED");
+  }
   function forge(restartCurrent=false,savedWorld=null){
     const prompt=restartCurrent&&game?game.blueprint.prompt:(savedWorld?.prompt||$("game-prompt").value.trim()||"A mysterious adventure through an ancient world");
     const requestedMode=restartCurrent&&game?game.requestedMode:(savedWorld?.requestedMode||mode);
@@ -235,6 +277,9 @@ export function mountGameStudio(){
     const worldSerial=restartCurrent&&game?game.serial:(savedSerial??(serial+1));
     serial=Math.max(serial,worldSerial);
     const b=generateGameBlueprint(prompt,worldSerial,requestedMode),w=b.world;
+    const specOutput=$("game-spec-output");if(specOutput)specOutput.textContent=JSON.stringify(b.planningSpec||b.spec,null,2);
+    const exportButton=$("export-game-spec-button");if(exportButton)exportButton.disabled=false;
+    const planButton=$("export-build-plan-button");if(planButton)planButton.disabled=false;
     const player=b.mode==="platformer"
       ?{x:70,y:w.platforms[0].y-34,w:23,h:34,vx:0,vy:0,grounded:false,lives:3,invuln:0}
       :{x:b.mode==="explorer"?w.start.x*32+16:w.center.x,y:b.mode==="explorer"?w.start.y*32+16:w.center.y,r:12,lives:3,invuln:0,dash:0};
@@ -611,6 +656,8 @@ export function mountGameStudio(){
   document.querySelectorAll("[data-game-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.gameMode)));
   $("forge-button").addEventListener("click",()=>forge(false));$("new-seed-button").addEventListener("click",()=>forge(false));$("restart-button").addEventListener("click",()=>forge(true));$("pause-button").addEventListener("click",pause);
   $("save-world-button").addEventListener("click",saveCurrentWorld);
+  $("export-game-spec-button").addEventListener("click",exportGameSpec);
+  $("export-build-plan-button").addEventListener("click",exportBuildPlan);
   $("share-world-button").addEventListener("click",shareCurrentWorld);
   $("load-world-button").addEventListener("click",loadSavedWorld);
   $("assistant-link").addEventListener("click",()=>{location.href="./assistant.html";});

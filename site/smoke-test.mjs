@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { interpretGamePrompt, buildPromptObjective } from "./game-intent.mjs";
+import { createGameSpec, validateGameSpec } from "./game-spec.mjs";
 import {
   buildArena, buildMaze, buildPlatformer, createRandom, findMazePathWaypoint,
   generateGameBlueprint, hashSeed, toWorldPoint, isTextInputTarget
@@ -18,9 +19,10 @@ assert.ok(html.includes('id="game-prompt"'),"game prompt input exists");
 assert.ok(html.includes('id="prompt-understanding"'),"the studio shows its prompt interpretation before generation");
 assert.ok(html.includes('id="forge-button"'),"Forge action exists");
 assert.ok(html.includes('id="game-canvas"'),"playable canvas exists");
-assert.ok(html.includes('data-game-mode="platformer"'),"platformer selector exists");
-assert.ok(html.includes('data-game-mode="arena"'),"arena selector exists");
-assert.ok(html.includes('data-game-mode="explorer"'),"explorer selector exists");
+assert.ok(!html.includes("data-game-mode="),"the user-facing fixed gameplay template selector is removed");
+assert.ok(html.includes('id="game-spec-output"'),"the generated structured specification can be inspected");
+assert.ok(html.includes('id="export-game-spec-button"'),"the generated specification can be exported for Unreal Engine");
+assert.ok(html.includes("game/Unreal/Saved/Jarvis/GameSpec.json"),"the export handoff path is documented in the UI");
 assert.ok(html.includes('import { mountGameStudio } from "./game-studio.mjs"'),"runtime is loaded as a local module");
 assert.ok(html.includes('href="./assistant.html"'),"the local chat remains available separately");
 assert.ok(html.includes('id="assistant-link"'),"the assistant navigation target expected by the runtime exists");
@@ -37,9 +39,12 @@ assert.ok(assistant.includes('id="send"'),"the assistant message composer remain
 assert.equal(manifest.display,"standalone","PWA remains installable");
 assert.ok(sw.includes("game-studio.mjs"),"service worker pre-caches the game runtime");
 assert.ok(sw.includes("game-intent.mjs"),"service worker pre-caches the prompt interpreter");
+assert.ok(sw.includes("game-spec.mjs"),"service worker pre-caches the structured game specification module");
 assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary assistant");
-assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v6"),"PWA cache was invalidated for the new prompt-aware game runtime");
+assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v8"),"PWA cache was invalidated for the Unreal GameSpec export workflow");
 assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");
+assert.ok(forge.includes("function exportGameSpec()"),"Game Studio can export its generated spec for UE5");
+assert.ok(forge.includes("Jarvis-GameSpec-"),"exported specs have stable descriptive filenames");
 assert.ok(forge.includes("function hasLineOfSight"),"stealth gameplay uses obstacle-aware line of sight");
 assert.ok(forge.includes("function findMazePathWaypoint"),"maze enemy movement has corridor-aware pathfinding");
 assert.ok(forge.includes("function drawPlatformBackdrop"),"platformer environments render their own scenery");
@@ -66,6 +71,8 @@ const a=generateGameBlueprint(prompt,7,"auto");
 const same=generateGameBlueprint(prompt,7,"auto");
 const different=generateGameBlueprint(prompt,8,"auto");
 assert.equal(a.seed,same.seed,"same prompt and serial produce a deterministic seed");
+assert.ok(a.spec&&a.spec.schemaVersion===1,"every generated blueprint carries the structured game specification");
+assert.equal(a.spec.seed,a.seed,"blueprint and specification share the same deterministic seed");
 assert.equal(a.title,same.title,"same seed produces the same title");
 assert.deepEqual(a.world,same.world,"same seed produces the same playable layout");
 assert.notEqual(a.id,different.id,"new forge serial produces a fresh world seed");
@@ -267,4 +274,26 @@ async function simulateServiceWorker(){
   assert.equal(post,false,"POST requests are not intercepted");
 }
 for(let i=0;i<20;i++)await simulateServiceWorker();
+
+const composedCity=createGameSpec("A first-person city driving game. Drive through neighborhoods, steer cars, inspect buildings, and deliver packages. Goal: deliver every package before sunset.",{seed:42});
+assert.equal(composedCity.design.camera.perspective,"first-person","spec preserves requested camera perspective");
+assert.ok(composedCity.design.world.environment.some(item=>item.id==="urban"),"spec infers the requested urban environment");
+assert.ok(composedCity.design.systems.some(item=>item.id==="move"),"spec extracts movement mechanics");
+assert.ok(composedCity.design.systems.some(item=>item.id==="interact"),"spec extracts interactions");
+assert.equal(composedCity.design.objectives[0].description,"deliver every package before sunset","spec preserves explicit objective");
+assert.equal("mode" in composedCity,false,"new spec is not routed through a fixed game mode");
+assert.equal(validateGameSpec(composedCity).valid,true,"composed specification passes structural validation");
+const composedFarm=createGameSpec("Plant crops, water fields, harvest wheat, trade goods, and manage a farm.");
+const composedMystery=createGameSpec("Investigate a strange disappearance, search rooms, examine clues, and solve the case.");
+assert.ok(composedFarm.design.systems.some(item=>item.id==="build"),"farming prompt produces construction and cultivation capability");
+assert.ok(composedFarm.design.systems.some(item=>item.id==="manage"),"farming prompt produces management capability");
+assert.ok(composedMystery.design.systems.some(item=>item.id==="investigate"),"mystery prompt produces investigation capability");
+assert.notDeepEqual(composedCity.design.systems,composedFarm.design.systems,"city and farming prompts request distinct system sets");
+assert.notDeepEqual(composedFarm.design.systems,composedMystery.design.systems,"farming and mystery prompts request distinct system sets");
+const limitedSpec=createGameSpec("Sneak through a guarded building, investigate the archive, and escape.",{capabilityRegistry:{move:true}});
+assert.ok(limitedSpec.validation.unsupportedCapabilities.includes("survive"),"unsupported mechanics are reported explicitly");
+assert.ok(limitedSpec.validation.unsupportedCapabilities.includes("investigate"),"unimplemented systems are not silently claimed");
+assert.deepEqual(createGameSpec("Explore a forest, climb the ridge, and discover the hidden observatory.",{seed:99}),createGameSpec("Explore a forest, climb the ridge, and discover the hidden observatory.",{seed:99}),"same prompt and seed produce deterministic specs");
+assert.equal(createGameSpec("   ").validation.status,"invalid","empty prompts are rejected");
+
 console.log("Jarvis Game Forge checks passed: semantic prompt interpretation, supported-feature warnings, themed objectives, stealth detection, corridor-aware enemy paths, connected mazes, spaced arena props across 40 seeds, physically simulated platformer jumps, mobile controls, and 20 PWA cache/offline cycles.");

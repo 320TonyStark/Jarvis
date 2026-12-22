@@ -1,42 +1,38 @@
-# Jarvis Browser Game Forge
+# Jarvis Game Studio
 
-## Purpose
+## Product direction
 
-The browser Game Forge is a phone-friendly playable prototyping surface. It turns a short game description into a deterministic world using the mechanics already implemented in the local runtime. It is an early playable prototype, not yet a general-purpose game generator.
+The browser forge is a lightweight prompt and preview surface. The production 3D path is Unreal Engine 5.9, with Blender 4.5 LTS as the 3D asset-authoring and export tool. A game prompt is the creative brief; users should not choose from a fixed genre/template menu.
 
-## Current playable systems
+## Current browser prototype limitations
 
-- **Explorer:** connected procedural maze, collectible objectives, locked exit, roaming enemies, collision, and three lives.
-- **Platformer:** side-view course, jump physics, reachable platforms, collectibles, patrolling sentinels, lives, and a final beacon.
-- **Arena:** open generated map, spaced obstacles, collectibles, roaming seekers, exit portal, dash movement, collision, and three lives.
-- **Prompt interpretation:** a deterministic local interpreter identifies supported settings, a closest gameplay style, and an objective. The current environment library has nine directions: forest, cyber city, ocean, desert, ice, volcanic, space, haunted, and fantasy kingdom.
-- **Evasion and stealth:** evasion prompts select the arena runtime and a dodge-focused objective; top-down stealth prompts use patrol behavior and line-of-sight detection. Stealth remains a small mechanic, not a complete simulation with sound, hiding, alert phases, or complex guard routines.
-- **Themed presentation:** environments use different palettes, tile treatments, collectible symbols, and character/enemy silhouettes.
-- **Device-local continuity:** worlds can be saved in browser storage and recreated from deterministic share links.
+The browser runtime is still a limited 2D prototype with legacy Explorer, Platformer, and Arena world builders. Removing the visible mode selector and adding a design specification did not remove those internal templates. It does not yet generate arbitrary 3D games, custom 3D assets, or complete gameplay systems. Unsupported mechanics must remain visible as unsupported rather than being disguised as a close-enough template.
 
-## Prompt fidelity and honest limitations
+## Production pipeline
 
-Prompt interpretation is rule-based and runs locally. It does not call an LLM, create arbitrary game code, generate custom 3D assets, or invent a new physics/gameplay system for each prompt. It selects the closest available runtime and adapts the setting names, art direction, collectibles, enemies, title, and objective.
+1. **Prompt → design:** Jarvis converts the prompt into a versioned GameSpec describing world, camera, requested systems, entities, interactions, rules, objectives, progression, art/audio direction, and level structure.
+2. **Design → runtime:** Unreal Engine 5.9 is the game runtime. The C++ `UJarvisGameSpecSubsystem` loads the bounded JSON artifact from `Saved/Jarvis/GameSpec.json`, validates its schema, and exposes requested systems to C++ and Blueprint. This is the data handoff foundation; it is not yet a universal scene/gameplay generator.
+3. **Design → assets:** Blender 4.5 LTS is the 3D authoring pipeline. Named Blender collections export to FBX with a JSON asset manifest. Reviewed assets are imported into Unreal and used by generated scenes.
+4. **Build → validate:** Generated projects must pass schema checks, deterministic tests, collision/reachability checks where applicable, Unreal compile/runtime checks, packaged-build checks, and human playtests.
 
-The preview under the prompt box shows the chosen prototype format before generation. Requests for systems the runtime does not implement—such as vehicle racing, sports, crafting/building, branching RPG dialogue, boss combat, multiplayer, flight/mounts, large streamed open worlds, wave-based progression, NPC escort/rescue, or complex switch-and-riddle puzzles—are flagged as approximations instead of being silently presented as complete features. A manual mode selection can also override the automatic mode; combinations without matching mechanics are flagged.
+## Blender export
 
-All three playable templates still share a simple collection-and-exit structure. The current version does not yet provide the full freedom implied by arbitrary prompts. Its purpose is to be a reliable foundation that can gain new mechanics and game types one tested system at a time.
+```bash
+blender --background scene.blend --python game/Blender/scripts/export_assets.py -- --output-dir game/Unreal/Content/JarvisGenerated/Incoming
+```
 
-## Runtime and privacy
+The exporter uses Blender's bundled Python API and does not require network access or third-party Python packages. See [Blender pipeline](../game/Blender/README.md).
 
-- Vanilla browser JavaScript and Canvas 2D.
-- No npm runtime dependency, paid service, hosted inference, or remote game server.
-- Game generation and gameplay run on the device.
-- Saved worlds stay in browser storage on that device. A share link reproduces the prompt and seed; it does not host a save file, enable multiplayer, or synchronize progress.
+## Unreal project
 
-## Verification
+Open [EpicGame.uproject](../game/Unreal/EpicGame.uproject) with Unreal Engine 5.9. See [UE5 runtime setup](../game/Unreal/README.md).
 
-Run:
+## Cost and execution boundaries
 
-~~~bash
-node site/smoke-test.mjs
-~~~
+- Local/free-first; no paid APIs, hosted inference, Cloudflare, or billable cloud dependency.
+- Blender and Unreal run on the user's own supported machine.
+- Jarvis imports design data and reviewed assets; it does not execute generated native code or arbitrary scripts from imported assets.
 
-The deterministic suite checks prompt classification and unsupported-feature warnings, setting-specific titles/objectives, maze reachability, safe arena placements and non-overlapping props, platformer jump gaps and final landing, keyboard focus, save/share wiring, PWA cache invalidation, and repeated offline-cache cycles across many seeds.
+## Acceptance gates
 
-These checks do not replace browser rendering on a real phone, a human playtest of the core gameplay loop, accessibility testing, long-session tests, or target-device performance measurement. Those remain open validation gates.
+No general-purpose generation, polished gameplay, editor compile, packaged build, or 60 FPS claim is complete until the corresponding engine/device tests and human playtests have been performed and recorded.

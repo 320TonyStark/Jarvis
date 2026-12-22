@@ -44,7 +44,7 @@ textarea::placeholder{color:#6f849f}
 .primary{width:100%;border:0;border-radius:13px;padding:13px 16px;background:linear-gradient(100deg,#66d8ff,#8ef0c0);color:#071421;font-weight:900;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 24px #54d7ff28}
 .primary:active{transform:translateY(1px)}
 .primary:disabled{opacity:.55;cursor:wait}
-.fineprint{font-size:11px;color:var(--muted);margin:11px 0 0}.prompt-understanding{margin:10px 0 14px;padding:10px 12px;border:1px solid #2c5365;border-radius:10px;background:#0b1d2a;color:#b8d9e8;font-size:11px;line-height:1.45}.prompt-understanding.warning{border-color:#86623d;background:#241a11;color:#f3d1a2}
+.fineprint{font-size:11px;color:var(--muted);margin:11px 0 0}.spec-inspector{margin:0 0 15px;border:1px solid var(--line);border-radius:11px;background:#091321;overflow:hidden}.spec-inspector summary{padding:10px 12px;color:#b9d9e8;font-size:11px;font-weight:750;cursor:pointer}.spec-inspector pre{max-height:340px;overflow:auto;margin:0;padding:12px;border-top:1px solid var(--line);color:#b9cde0;font:10px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.prompt-understanding{margin:10px 0 14px;padding:10px 12px;border:1px solid #2c5365;border-radius:10px;background:#0b1d2a;color:#b8d9e8;font-size:11px;line-height:1.45}.prompt-understanding.warning{border-color:#86623d;background:#241a11;color:#f3d1a2}
 .preview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:11px}
 .preview-head h2{font-size:18px;margin:0 0 3px;line-height:1.2}
 .preview-meta{font-size:10px;color:var(--cyan);font-weight:800;letter-spacing:.12em}
@@ -92,7 +92,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
 <section class="hero">
   <div class="eyebrow">Your imagination is the game design document</div>
   <h1>Dream it.<br>Forge it. Play it.</h1>
-  <p>Describe a game idea. Jarvis interprets the setting and gameplay it can support, builds a playable prototype on this device, and shows you where the current engine has limitations.</p>
+  <p>Describe a game idea. Jarvis builds a structured design, previews supported mechanics here, and exports the design for the Unreal Engine 5.9 production runtime and Blender asset pipeline.</p>
 </section>
 <main class="studio-grid">
   <section class="panel preview-panel">
@@ -122,21 +122,22 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
       <button class="example" data-example="A secret forest temple full of puzzles and hidden relics">Forest temple</button>
     </div>
     <div class="saved-world-row"><select id="saved-worlds" aria-label="Saved worlds"><option value="">No saved worlds yet</option></select><button class="secondary" id="load-world-button" type="button">Load</button></div>
-    <div class="panel-title">02 / Choose the gameplay</div>
-    <div class="mode-row">
-      <button class="mode-chip selected" data-game-mode="auto">Auto</button>
-      <button class="mode-chip" data-game-mode="explorer">Explorer</button>
-      <button class="mode-chip" data-game-mode="platformer">Platformer</button>
-      <button class="mode-chip" data-game-mode="arena">Arena</button>
-    </div>
-    <p class="prompt-understanding" id="prompt-understanding" aria-live="polite">Jarvis will interpret your game idea here.</p>
+    <div class="panel-title">02 / Game design</div>
+    <p class="prompt-understanding" id="prompt-understanding" aria-live="polite">Jarvis will interpret your brief and plan the game automatically.</p>
+    <details class="spec-inspector">
+      <summary>Inspect generated game specification</summary>
+      <pre id="game-spec-output" aria-live="polite">Your structured game design will appear here after generation.</pre>
+    </details>
+    <button class="secondary" id="export-game-spec-button" type="button" disabled>Export GameSpec for Unreal Engine 5</button>
+    <button class="secondary" id="export-build-plan-button" type="button" disabled>Export Detailed GameSpec + Build Plan</button>
+    <p class="fineprint">After export, copy the JSON file to game/Unreal/Saved/Jarvis/GameSpec.json in your Unreal project. Create and export 3D assets with the Blender pipeline.</p>
     <button class="primary" id="forge-button">✧ FORGE MY GAME</button>
     <p class="fineprint">Every forge creates a new seed, layout, collectible placement, and challenge. The preview shows what the current prototype can represent. Unsupported systems are flagged instead of silently presented as finished mechanics.</p>
   </section>
 </main>
 <section class="features" aria-label="Game studio capabilities">
   <div class="feature"><b>Fresh worlds</b><span>Procedural maps and layouts on every generation.</span></div>
-  <div class="feature"><b>Three game styles</b><span>Explore, platform, or survive an arena.</span></div>
+  <div class="feature"><b>Prompt-driven design</b><span>Jarvis derives the world, camera, systems, objectives, and progression from your brief.</span></div>
   <div class="feature"><b>Play immediately</b><span>Real movement, collision, objectives, enemies, and win states.</span></div>
 </section>
 <footer class="footer"><span>JARVIS GAME STUDIO · LOCAL-FIRST PLAYABLE PROTOTYPE</span><span>Built to expand into a full game-generation factory.</span></footer>

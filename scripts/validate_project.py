@@ -11,12 +11,17 @@ REQUIRED_FILES = [
     "testing/quality-gates.md", "benchmarks/performance-budget.md",
     "game/README.md", "game/Unreal/EpicGame.uproject",
     "game/Unreal/README.md", "scripts/validate_unreal_project.py",
+    "game/Unreal/Content/Python/import_jarvis_assets.py",
+    "game/Blender/README.md", "game/Blender/scripts/export_assets.py",
+    "scripts/validate_blender_pipeline.py",
 ]
+
 
 def main():
     missing = [p for p in REQUIRED_FILES if not (ROOT / p).is_file()]
     if missing:
         raise SystemExit("Missing required files: " + ", ".join(missing))
+
     registry = json.loads((ROOT / "agents/registry/agents.json").read_text(encoding="utf-8"))
     agents = registry["agents"]
     ids = [a["id"] for a in agents]
@@ -35,6 +40,7 @@ def main():
     assert config["worker_pool"]["initial_concurrency"] >= 1
     assert config["worker_pool"]["initial_concurrency"] <= config["worker_pool"]["maximum"]
     print("PASS: repository foundation, 500 identities, 10 studios, and orchestration config are valid.")
+
 
 if __name__ == "__main__":
     main()

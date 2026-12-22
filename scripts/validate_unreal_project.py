@@ -21,6 +21,9 @@ REQUIRED = (
     "Source/EpicGame/Private/EpicGameMode.cpp",
     "Source/EpicGame/Public/PrototypeInteractableActor.h",
     "Source/EpicGame/Private/PrototypeInteractableActor.cpp",
+    "Source/EpicGame/Public/JarvisGameSpecSubsystem.h",
+    "Source/EpicGame/Private/JarvisGameSpecSubsystem.cpp",
+    "Content/Python/import_jarvis_assets.py",
 )
 
 
@@ -74,10 +77,21 @@ def validate():
     assert "Objective complete" in interactable
     assert "SetActorHiddenInGame(true)" in interactable
     assert "SetActorEnableCollision(false)" in interactable
+
+    build_rules = (PROJECT / "Source/EpicGame/EpicGame.Build.cs").read_text(encoding="utf-8")
+    assert '"Json"' in build_rules and '"JsonUtilities"' in build_rules
+
+    spec_header = (PROJECT / "Source/EpicGame/Public/JarvisGameSpecSubsystem.h").read_text(encoding="utf-8")
+    spec_source = (PROJECT / "Source/EpicGame/Private/JarvisGameSpecSubsystem.cpp").read_text(encoding="utf-8")
+    for required_api in ("LoadGameSpec", "HasRequestedSystem", "GetRequestedSystems"):
+        assert required_api in spec_header and required_api in spec_source
+    for safety_check in ("MaxGameSpecBytes", "GetCleanFilename", "SupportedSchemaVersion", 'TryGetArrayField(TEXT("entities")', "EntityKind"):
+        assert safety_check in spec_source
+    assert "Saved" in spec_source and "Jarvis" in spec_source
     return True
 
 
 if __name__ == "__main__":
     validate()
-    print("PASS: UE 5.9 descriptor, startup configuration, input mappings, and starter interaction wiring are present.")
+    print("PASS: UE 5.9 project structure, controls, starter interaction, and Jarvis GameSpec bridge are present.")
     print("NOTE: This is structural validation only—not an Unreal C++ compile or runtime test.")

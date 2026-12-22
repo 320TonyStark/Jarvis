@@ -86,6 +86,9 @@ test("reports malformed specs and unsupported registry references", () => {
 
 test("registry reports the new Unreal construction slice as partial, not unsupported", () => {
   const registry = createCapabilityRegistry();
+  assert.equal(registry["player.controller"].status, "partial");
+  assert.equal(registry["camera.rig"].status, "partial");
+  assert.equal(registry["movement.traversal"].status, "partial");
   assert.equal(registry["world.environment"].status, "partial");
   assert.equal(registry["interaction.use"].status, "partial");
   assert.equal(registry["mission.graph"].status, "partial");

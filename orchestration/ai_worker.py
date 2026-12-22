@@ -71,7 +71,7 @@ STUDIO_IDS = {"direction", "engineering", "worldbuilding", "art", "gameplay",
               "ai", "audio", "economy", "qa", "performance"}
 # Default read-only context grounds model tasks without per-submission configuration.
 DEFAULT_PROJECT_CONTEXT_FILES = (
-    "README.md",
+    "VISION.md",
     "ENGINE_DECISION.md",
     "GAME_FACTORY_PLAN.md",
     "orchestration/agent_workforce.py",

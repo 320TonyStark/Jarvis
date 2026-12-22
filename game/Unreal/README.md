@@ -49,8 +49,9 @@ See [the Blender pipeline guide](../Blender/README.md). In short:
 1. Create reusable models, materials, rigs, and animations in Blender.
 2. Organize exportable assets into named collections.
 3. Export each collection as FBX and generate `jarvis-assets.json`.
-4. Import reviewed FBX files into Unreal's Content Browser.
-5. Assign imported assets to generated scenes and actors.
+4. Copy the Blender export folder to `Saved/Jarvis/BlenderExport`.
+5. Enable the Unreal **Python Editor Script Plugin** and run `Content/Python/import_jarvis_assets.py`.
+6. Review imported assets and the generated `Saved/Jarvis/ImportedAssets.json` manifest before referencing them in generated scenes and actors.
 
 No cloud asset service, paid plugin, or external Python package is required.
 
@@ -73,7 +74,8 @@ These checks require Unreal Editor on a supported machine:
 - [ ] The E-key test interaction activates only when the console is targeted.
 - [ ] A valid GameSpec loads and exposes its requested systems.
 - [ ] Invalid JSON, unsupported schema versions, path traversal, and oversized files are rejected.
-- [ ] Blender exports a real test scene and the FBX files import correctly into Unreal.
+- [ ] Blender exports a real test scene and the FBX files import correctly through the Unreal Editor importer.
+- [ ] The Unreal importer rejects malformed manifests, unsafe paths, and missing FBX files.
 - [ ] No repeating errors appear in the Output Log.
 - [ ] A packaged build launches independently of the editor.
 

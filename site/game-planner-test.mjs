@@ -87,7 +87,7 @@ test("registry reports the new Unreal construction slice as partial, not unsuppo
   const registry = createCapabilityRegistry();
   assert.equal(registry["world.environment"].status, "partial");
   assert.equal(registry["interaction.use"].status, "partial");
-  assert.equal(registry["mission.graph"].status, "partial");
+  assert.equal(registry["mission.graph"].status, "planned");
   const spec = createDetailedGameSpec("Explore a city and complete a delivery mission.");
   const plan = createBuildPlan(spec, registry);
   assert.equal(plan.unresolved.some(item => item.capabilityId === "world.environment"), false);

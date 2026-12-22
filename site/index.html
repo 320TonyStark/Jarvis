@@ -61,7 +61,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
 .hud-mode{font-size:9px;color:var(--cyan);font-weight:900;letter-spacing:.16em}
 .hud-stats{display:flex;gap:14px;align-items:center;color:#c8d8e9;font-size:12px;font-weight:750}
 .hud-objective{color:var(--muted);font-size:11px;margin-top:6px}
-.game-actions{display:flex;gap:8px;margin-top:12px}
+.game-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.saved-world-row{display:flex;gap:8px;margin:10px 0 14px}
+.saved-world-row select{flex:1;min-width:0;background:#091321;color:var(--text);border:1px solid #334761;border-radius:10px;padding:9px;font-size:11px}
 .secondary{flex:1;background:#14253a;border:1px solid #334b68;color:#e1efff;border-radius:10px;padding:9px 12px;font-size:11px;font-weight:750;cursor:pointer}
 .secondary:hover{border-color:var(--cyan)}
 .touch-controls{display:none;justify-content:space-between;align-items:end;gap:10px;margin-top:12px;user-select:none}
@@ -103,7 +105,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
       <div class="hud-top"><div><div class="hud-title" id="hud-title"></div><div class="hud-mode" id="hud-mode"></div></div><div class="hud-stats"><span id="hud-relics">0/0</span><span id="hud-lives">♥♥♥</span></div></div>
       <div class="hud-objective" id="hud-objective"></div>
     </div>
-    <div class="game-actions" id="game-actions" hidden><button class="secondary" id="pause-button">Pause / Resume</button><button class="secondary" id="new-seed-button">New world seed</button><button class="secondary" id="restart-button">Restart world</button></div>
+    <div class="game-actions" id="game-actions" hidden><button class="secondary" id="pause-button">Pause / Resume</button><button class="secondary" id="restart-button">Restart world</button><button class="secondary" id="new-seed-button">New world seed</button><button class="secondary" id="save-world-button">Save world</button><button class="secondary" id="share-world-button">Share seed</button></div>
     <div class="touch-controls" id="touch-controls" hidden>
       <div class="dpad"><button class="touch-btn up" data-touch="up" aria-label="Move up">↑</button><button class="touch-btn left" data-touch="left" aria-label="Move left">←</button><button class="touch-btn down" data-touch="down" aria-label="Move down">↓</button><button class="touch-btn right" data-touch="right" aria-label="Move right">→</button></div>
       <div class="action-pad"><button class="touch-btn" data-touch="dash">DASH</button><button class="touch-btn" data-touch="jump">JUMP</button></div>
@@ -119,6 +121,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
       <button class="example" data-example="A neon arena where I dodge waves of security drones">Neon survival arena</button>
       <button class="example" data-example="A secret forest temple full of puzzles and hidden relics">Forest temple</button>
     </div>
+    <div class="saved-world-row"><select id="saved-worlds" aria-label="Saved worlds"><option value="">No saved worlds yet</option></select><button class="secondary" id="load-world-button" type="button">Load</button></div>
     <div class="panel-title">02 / Choose the gameplay</div>
     <div class="mode-row">
       <button class="mode-chip selected" data-game-mode="auto">Auto</button>

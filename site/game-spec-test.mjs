@@ -10,6 +10,8 @@ test("builds a rich spec without assigning a fixed genre or mode", () => {
   assert.ok(spec.design.systems.some(item => item.id === "move"));
   assert.ok(spec.design.systems.some(item => item.id === "interact"));
   assert.ok(spec.design.systems.some(item => item.id === "navigate"));
+  assert.ok(spec.design.entities.some(item => item.id === "vehicle" && item.kind === "vehicle"));
+  assert.ok(spec.design.entities.some(item => item.id === "building" && item.kind === "structure"));
   assert.match(spec.design.objectives[0].description, /deliver every package/i);
   assert.equal("mode" in spec, false);
   assert.equal(validateGameSpec(spec).valid, true);
@@ -23,6 +25,8 @@ test("keeps different requested mechanics distinct", () => {
   assert.ok(farming.design.systems.some(item => item.id === "build"));
   assert.ok(farming.design.systems.some(item => item.id === "manage"));
   assert.ok(mystery.design.systems.some(item => item.id === "investigate"));
+  assert.ok(farming.design.entities.some(item => item.id === "crop"));
+  assert.ok(mystery.design.entities.some(item => item.id === "clue"));
   assert.notDeepEqual(racing.design.systems, farming.design.systems);
   assert.notDeepEqual(farming.design.systems, mystery.design.systems);
 });

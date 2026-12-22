@@ -1,29 +1,33 @@
-# Jarvis Browser Game Studio
+# Jarvis Browser Game Forge
 
 ## Purpose
 
-The browser Game Studio is the first end-to-end, phone-friendly playable creation surface for Jarvis. It is intentionally a game-first product: describe a game, create a world, and play it immediately.
+The browser Game Forge is a phone-friendly playable prototyping surface. It turns a short game description into a deterministic world using the mechanics already implemented in the local runtime. It is an early playable prototype, not yet a general-purpose game generator.
 
 ## Current playable systems
 
-- **Explorer:** a depth-first generated maze with six collectible sigils, a locked exit gate, roaming seekers, player movement, collision, and three lives.
-- **Platformer:** a side-view world with a sequence of reachable platforms, sky shards, patrolling sentinels, jump physics, lives, and a final beacon.
-- **Arena:** an open generated map with obstacles, nine energy sparks, roaming seekers, a portal, dash movement, collision, and three lives.
-- **World variation:** six environment themes, deterministic generation from the prompt and seed, and a new seed for every Forge action.
-- **Controls:** keyboard on desktop and pointer-based directional/action controls on phones.
+- **Explorer:** connected procedural maze, collectible objectives, locked exit, roaming enemies, collision, and three lives.
+- **Platformer:** side-view course, jump physics, reachable platforms, collectibles, patrolling sentinels, lives, and a final beacon.
+- **Arena:** open generated map, spaced obstacles, collectibles, roaming seekers, exit portal, dash movement, collision, and three lives.
+- **Prompt interpretation:** a deterministic local interpreter identifies supported settings, a closest gameplay style, and an objective. The current environment library has nine directions: forest, cyber city, ocean, desert, ice, volcanic, space, haunted, and fantasy kingdom.
+- **Evasion and stealth:** evasion prompts select the arena runtime and a dodge-focused objective; top-down stealth prompts use patrol behavior and line-of-sight detection. Stealth remains a small mechanic, not a complete simulation with sound, hiding, alert phases, or complex guard routines.
+- **Themed presentation:** environments use different palettes, tile treatments, collectible symbols, and character/enemy silhouettes.
+- **Device-local continuity:** worlds can be saved in browser storage and recreated from deterministic share links.
 
-## Honest scope
+## Prompt fidelity and honest limitations
 
-The prompt interpreter currently chooses between the three reusable game modes and six environment themes using local rule-based matching. It does **not** yet ask a language model to write arbitrary new game code. This avoids presenting unreliable generated source code as a playable game. The game runtime is real and playable, but its mechanics are currently assembled from the systems above.
+Prompt interpretation is rule-based and runs locally. It does not call an LLM, create arbitrary game code, generate custom 3D assets, or invent a new physics/gameplay system for each prompt. It selects the closest available runtime and adapts the setting names, art direction, collectibles, enemies, title, and objective.
 
-This browser build is a 2D playable-generation milestone. It is not the final 3D open-world game, is not a UE5 project exporter, and does not yet implement saved projects, custom asset generation, online sharing, or user-defined scripting. The production 3D target remains Unreal Engine 5.9.
+The preview under the prompt box shows the chosen prototype format before generation. Requests for systems the runtime does not implement—such as vehicle racing, sports, crafting/building, branching RPG dialogue, boss combat, multiplayer, flight/mounts, large streamed open worlds, wave-based progression, NPC escort/rescue, or complex switch-and-riddle puzzles—are flagged as approximations instead of being silently presented as complete features. A manual mode selection can also override the automatic mode; combinations without matching mechanics are flagged.
+
+All three playable templates still share a simple collection-and-exit structure. The current version does not yet provide the full freedom implied by arbitrary prompts. Its purpose is to be a reliable foundation that can gain new mechanics and game types one tested system at a time.
 
 ## Runtime and privacy
 
 - Vanilla browser JavaScript and Canvas 2D.
 - No npm runtime dependency, paid service, hosted inference, or remote game server.
-- The PWA service worker caches the local studio runtime and separate assistant page.
 - Game generation and gameplay run on the device.
+- Saved worlds stay in browser storage on that device. A share link reproduces the prompt and seed; it does not host a save file, enable multiplayer, or synchronize progress.
 
 ## Verification
 
@@ -33,6 +37,6 @@ Run:
 node site/smoke-test.mjs
 ~~~
 
-The smoke suite checks deterministic world generation, maze connectivity and reachable exits, safe arena placements, platformer jump-gap bounds and final landing placement, browser home-screen wiring, and repeated service-worker offline/cache behavior.
+The deterministic suite checks prompt classification and unsupported-feature warnings, setting-specific titles/objectives, maze reachability, safe arena placements and non-overlapping props, platformer jump gaps and final landing, keyboard focus, save/share wiring, PWA cache invalidation, and repeated offline-cache cycles across many seeds.
 
-These checks do not replace browser rendering on a real phone, human playtesting, accessibility checks, long-session tests, or the Unreal Editor acceptance suite. Those remain open validation gates.
+These checks do not replace browser rendering on a real phone, a human playtest of the core gameplay loop, accessibility testing, long-session tests, or target-device performance measurement. Those remain open validation gates.

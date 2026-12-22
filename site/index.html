@@ -44,7 +44,7 @@ textarea::placeholder{color:#6f849f}
 .primary{width:100%;border:0;border-radius:13px;padding:13px 16px;background:linear-gradient(100deg,#66d8ff,#8ef0c0);color:#071421;font-weight:900;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 24px #54d7ff28}
 .primary:active{transform:translateY(1px)}
 .primary:disabled{opacity:.55;cursor:wait}
-.fineprint{font-size:11px;color:var(--muted);margin:11px 0 0}
+.fineprint{font-size:11px;color:var(--muted);margin:11px 0 0}.prompt-understanding{margin:10px 0 14px;padding:10px 12px;border:1px solid #2c5365;border-radius:10px;background:#0b1d2a;color:#b8d9e8;font-size:11px;line-height:1.45}.prompt-understanding.warning{border-color:#86623d;background:#241a11;color:#f3d1a2}
 .preview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:11px}
 .preview-head h2{font-size:18px;margin:0 0 3px;line-height:1.2}
 .preview-meta{font-size:10px;color:var(--cyan);font-weight:800;letter-spacing:.12em}
@@ -86,13 +86,13 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
 <body>
 <div class="shell">
 <header class="topbar">
-  <div class="brand"><div class="brand-mark">✧</div><div><div class="brand-name">JARVIS</div><div class="brand-sub">INFINITE GAME STUDIO</div></div></div>
+  <div class="brand"><div class="brand-mark">✧</div><div><div class="brand-name">JARVIS</div><div class="brand-sub">GAME FORGE · EARLY PROTOTYPE</div></div></div>
   <div class="top-actions"><a class="text-link" id="assistant-link" href="./assistant.html">Assistant</a><div class="status"><span class="status-dot"></span>ENGINE READY</div></div>
 </header>
 <section class="hero">
   <div class="eyebrow">Your imagination is the game design document</div>
   <h1>Dream it.<br>Forge it. Play it.</h1>
-  <p>Describe a world, a feeling, or a game mechanic. Jarvis builds a fresh playable world on this device—then you jump straight in. No download, no waiting for a build.</p>
+  <p>Describe a game idea. Jarvis interprets the setting and gameplay it can support, builds a playable prototype on this device, and shows you where the current engine has limitations.</p>
 </section>
 <main class="studio-grid">
   <section class="panel preview-panel">
@@ -118,7 +118,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
     <textarea id="game-prompt" maxlength="500" placeholder="A mysterious explorer in a glowing underwater city, collecting lost memories while avoiding ancient guardians...">A mysterious explorer in a glowing underwater city, collecting lost memories while avoiding ancient guardians</textarea>
     <div class="examples" aria-label="Prompt examples">
       <button class="example" data-example="A parkour platformer across floating sky islands">Sky-island parkour</button>
-      <button class="example" data-example="A neon arena where I dodge waves of security drones">Neon survival arena</button>
+      <button class="example" data-example="A neon arena where I dodge roaming security drones">Neon drone evasion</button>
       <button class="example" data-example="A secret forest temple full of puzzles and hidden relics">Forest temple</button>
     </div>
     <div class="saved-world-row"><select id="saved-worlds" aria-label="Saved worlds"><option value="">No saved worlds yet</option></select><button class="secondary" id="load-world-button" type="button">Load</button></div>
@@ -129,8 +129,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
       <button class="mode-chip" data-game-mode="platformer">Platformer</button>
       <button class="mode-chip" data-game-mode="arena">Arena</button>
     </div>
+    <p class="prompt-understanding" id="prompt-understanding" aria-live="polite">Jarvis will interpret your game idea here.</p>
     <button class="primary" id="forge-button">✧ FORGE MY GAME</button>
-    <p class="fineprint">Every forge creates a new seed, layout, collectible placement, and challenge. Your prompt shapes the theme and gameplay mode. More game systems can be added to this factory over time.</p>
+    <p class="fineprint">Every forge creates a new seed, layout, collectible placement, and challenge. The preview shows what the current prototype can represent. Unsupported systems are flagged instead of silently presented as finished mechanics.</p>
   </section>
 </main>
 <section class="features" aria-label="Game studio capabilities">
@@ -144,6 +145,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
 import { mountGameStudio } from "./game-studio.mjs";
 document.querySelectorAll("[data-example]").forEach(button=>button.addEventListener("click",()=>{
   document.getElementById("game-prompt").value=button.dataset.example;
+  document.getElementById("game-prompt").dispatchEvent(new Event("input",{bubbles:true}));
 }));
 try{mountGameStudio();}catch(error){document.getElementById("game-status").textContent="ENGINE ERROR";console.error(error);}
 </script>

@@ -13,13 +13,16 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
+import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
 from orchestration.local_queue import LocalTaskQueue, QueueError
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "jarvis-task-queue", "version": "1.0.0"}
+SERVER_INFO = {"name": "jarvis-engine-bridge", "version": "1.1.0"}
 MAX_LINE_BYTES = 1_000_000
 MAX_PAYLOAD_BYTES = 40_000
 MAX_LIST_ITEMS = 100
@@ -52,6 +55,8 @@ class JarvisMCPServer:
     def __init__(self, queue: LocalTaskQueue):
         self.queue = queue
         self.initialized = False
+        self.project_root = Path(__file__).resolve().parents[1]
+        self.pipeline = self.project_root / 'scripts' / 'game_pipeline.py'
 
     @staticmethod
     def _response(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
@@ -92,9 +97,9 @@ class JarvisMCPServer:
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": SERVER_INFO,
                 "instructions": (
-                    "Jarvis queue bridge only. Tasks are queued for a separately "
-                    "running worker; submitting does not execute them. You can inspect "
-                    "and cancel queued or leased tasks."
+                    "Jarvis task queue plus bounded local Unreal/Blender pipeline. "
+                    "Engine tools call only fixed game_pipeline.py subcommands; "
+                    "they do not expose arbitrary shell execution or arbitrary file paths."
                 ),
             })
         if method == "tools/list":
@@ -166,6 +171,37 @@ class JarvisMCPServer:
                     "additionalProperties": False,
                 },
             },
+
+            {
+                "name": "engine_doctor",
+                "description": "Check local Unreal Engine, Blender, project plugins, and generated asset readiness.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+            {
+                "name": "generate_city_assets",
+                "description": "Run the fixed Blender city asset generator and return its bounded log.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+            {
+                "name": "import_city_assets",
+                "description": "Import generated city FBX into the configured Unreal project.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+            {
+                "name": "build_unreal_editor",
+                "description": "Build the configured Unreal editor target using the repository pipeline.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+            {
+                "name": "inspect_engine_project",
+                "description": "Inspect Unreal project configuration and generated city artifact inventory.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+            {
+                "name": "read_city_manifest",
+                "description": "Read generated city asset_manifest.json, limited to 1 MB.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
             {
                 "name": "cancel_task",
                 "description": "Cancel a queued or leased task and revoke its active worker lease. Completed, failed, or already-cancelled tasks cannot be cancelled.",
@@ -184,6 +220,82 @@ class JarvisMCPServer:
     def _call_tool(self, name: Any, arguments: Any) -> dict[str, Any]:
         if not isinstance(arguments, dict):
             raise ValueError("Tool arguments must be a JSON object")
+
+        engine_commands = {
+            "engine_doctor": ("doctor", 45),
+            "generate_city_assets": ("generate-assets", 1200),
+            "import_city_assets": ("import-assets", 1800),
+            "build_unreal_editor": ("build", 2400),
+        }
+        if name in engine_commands:
+            if arguments:
+                raise ValueError(f"{name} takes no arguments")
+            command, timeout = engine_commands[name]
+            if not self.pipeline.is_file():
+                raise ValueError("scripts/game_pipeline.py is missing from the Jarvis project")
+            try:
+                completed = subprocess.run(
+                    [sys.executable, str(self.pipeline), command],
+                    cwd=self.project_root,
+                    env={**os.environ, "PYTHONUNBUFFERED": "1"},
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=timeout,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise ValueError(f"{command} timed out after {timeout} seconds") from exc
+            except OSError as exc:
+                raise ValueError(f"Could not start {command}: {exc}") from exc
+            payload = {
+                "operation": command,
+                "success": completed.returncode == 0,
+                "return_code": completed.returncode,
+                "log": (completed.stdout or "")[-24000:],
+            }
+            return {"content": [{"type": "text", "text": _json_text(payload)}],
+                    "isError": completed.returncode != 0}
+
+        if name == "inspect_engine_project":
+            if arguments:
+                raise ValueError("inspect_engine_project takes no arguments")
+            project = self.project_root / "game" / "Unreal" / "EpicGame.uproject"
+            export_dir = self.project_root / "game" / "Unreal" / "Artifacts" / "BlenderExports"
+            report = {"project_exists": project.is_file(), "artifacts": []}
+            if project.is_file():
+                try:
+                    descriptor = json.loads(project.read_text(encoding="utf-8"))
+                    report["engine_association"] = descriptor.get("EngineAssociation", "unknown")
+                    report["enabled_plugins"] = [
+                        item.get("Name") for item in descriptor.get("Plugins", [])
+                        if item.get("Enabled")
+                    ]
+                except (OSError, ValueError):
+                    report["descriptor_error"] = "Could not parse project descriptor"
+            if export_dir.is_dir():
+                report["artifacts"] = [
+                    {"name": item.name, "bytes": item.stat().st_size}
+                    for item in sorted(export_dir.iterdir()) if item.is_file()
+                ]
+            return {"content": [{"type": "text", "text": _json_text(report)}]}
+
+        if name == "read_city_manifest":
+            if arguments:
+                raise ValueError("read_city_manifest takes no arguments")
+            base = (self.project_root / "game" / "Unreal" / "Artifacts" /
+                    "BlenderExports").resolve()
+            manifest = (base / "asset_manifest.json").resolve()
+            if base not in manifest.parents or not manifest.is_file():
+                raise ValueError("Generated city manifest not found; run generate_city_assets first")
+            if manifest.stat().st_size > 1_000_000:
+                raise ValueError("City manifest exceeds 1 MB limit")
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            return {"content": [{"type": "text", "text": _json_text(data)}]}
+
         if name == "submit_task":
             allowed = {"title", "payload", "dedupe_key"}
             if set(arguments) - allowed:

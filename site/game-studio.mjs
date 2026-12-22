@@ -289,8 +289,9 @@ export function mountGameStudio(){
         if(b.intent.style==="stealth"){
           enemy.alert=distance<174&&hasLineOfSight(enemy.x,enemy.y,p.x,p.y);spotted=spotted||enemy.alert;
           if(!enemy.alert){
-            const targetX=enemy.homeX+Math.cos(game.elapsed*.9+enemy.phase)*22;
-            const targetY=enemy.homeY+Math.sin(game.elapsed*.9+enemy.phase)*18;
+            const patrolRadius=m==="explorer"?4:22;
+            const targetX=enemy.homeX+Math.cos(game.elapsed*.9+enemy.phase)*patrolRadius;
+            const targetY=enemy.homeY+Math.sin(game.elapsed*.9+enemy.phase)*patrolRadius*.8;
             vx=targetX-enemy.x;vy=targetY-enemy.y;speed*=.62;
           }else speed*=1.25;
         }

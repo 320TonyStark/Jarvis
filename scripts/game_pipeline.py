@@ -109,7 +109,7 @@ def run(command: list[str], env: dict[str, str] | None = None) -> str:
     )
     output = completed.stdout or ""
     if output:
-        print(output, end="" if output.endswith("\\n") else "\\n", flush=True)
+        print(output, end="" if output.endswith("\n") else "\n", flush=True)
     return output
 
 

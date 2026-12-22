@@ -92,13 +92,21 @@ export function buildArena(rng){
     obstacles.push({x,y,w,h});
   }
   function freePoint(avoid){
-    for(let i=0;i<100;i++){
+    const isFree=p=>
+      !obstacles.some(o=>p.x>o.x-28&&p.x<o.x+o.w+28&&p.y>o.y-28&&p.y<o.y+o.h+28)&&
+      avoid.every(a=>dist(a,p)>=100);
+    for(let i=0;i<250;i++){
       const p={x:80+rng()*(width-160),y:80+rng()*(height-160)};
-      if(obstacles.some(o=>p.x>o.x-28&&p.x<o.x+o.w+28&&p.y>o.y-28&&p.y<o.y+o.h+28))continue;
-      if(avoid.some(a=>dist(a,p)<100))continue;
-      return p;
+      if(isFree(p))return p;
     }
-    return {x:center.x+(rng()-.5)*300,y:center.y+(rng()-.5)*300};
+    // Deterministic fallback: scan the map rather than returning a possibly blocked point.
+    for(let y=80;y<=height-80;y+=40){
+      for(let x=80;x<=width-80;x+=40){
+        const p={x,y};
+        if(isFree(p))return p;
+      }
+    }
+    throw new Error("Could not place a safe arena spawn or objective.");
   }
   const relics=[];for(let i=0;i<9;i++)relics.push(freePoint([center].concat(relics)));
   const enemies=[];for(let i=0;i<4;i++)enemies.push(freePoint([center].concat(relics,enemies)));

@@ -94,3 +94,33 @@ Engine calls accept no command or path arguments. They invoke only the repositor
 ## Current evidence boundary
 
 The pipeline code and automated tests can be reviewed in GitHub. This ChatGPT environment does not expose the user's installed Blender or UE Editor, so it cannot claim that a local Blender export, Unreal import, UE compile, packaged build, gameplay test, or 60 FPS benchmark has run. Run the commands above on the development machine to create those results.
+
+
+## Unreal Editor inspection and viewport capture
+
+The engine gateway can inspect the loaded project level with:
+
+```bash
+python scripts/game_pipeline.py inspect-editor
+```
+
+This launches `UnrealEditor-Cmd` with the fixed
+`game/Unreal/Scripts/inspect_editor.py` script and writes
+`Artifacts/UnrealEditor/editor_inspection.json`. The report includes the
+engine version, loaded level, actor totals, actor class counts, labels,
+transforms, and bounds. The MCP tools `inspect_unreal_editor` and
+`read_editor_inspection` expose the operation and report.
+
+For a rendered image of the actual interactive editor viewport, open
+`EpicGame.uproject` in the graphical Unreal Editor and execute
+`Scripts/capture_editor_preview.py` using the Editor's Python script runner.
+It requests a 1280×720 high-resolution screenshot through
+`unreal.AutomationLibrary.take_high_res_screenshot` and waits through
+`unreal.AutomationScheduler` until the capture task completes. The image is
+written to `Artifacts/UnrealEditor/Unreal_Editor_Preview.png` and can then be
+retrieved as MCP image content with `get_unreal_preview`.
+
+The screenshot step intentionally requires the graphical Editor; the
+`-NullRHI` headless inspection command does not claim to capture a viewport.
+A generated image is only evidence of that particular editor state, not proof
+that gameplay works or that the scene meets visual-quality goals.

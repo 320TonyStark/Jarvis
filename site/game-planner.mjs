@@ -23,7 +23,7 @@ const CAPABILITIES = [
   ["combat.rules", "Combat state and resolution", ["player.controller"], "unsupported", null],
   ["stealth.perception", "Visibility, sound and detection rules", ["npc.behavior"], "unsupported", null],
   ["puzzle.logic", "Stateful puzzle rules and conditions", ["interaction.use"], "unsupported", null],
-  ["mission.graph", "Objectives, branches, fail states and completion", ["interaction.use"], "planned", "UJarvisMissionGraph (not yet implemented)"],
+  ["mission.graph", "Sequential objective progression and local persistence", ["interaction.use"], "partial", "UJarvisMissionSubsystem (linear objectives; branching/failure graphs not implemented)"],
   ["progression.save", "Progression and save-state persistence", ["mission.graph"], "unsupported", null],
   ["ui.hud", "HUD and feedback presentation", ["player.controller"], "planned", "UUserWidget"],
   ["audio.feedback", "World and interaction audio feedback", [], "planned", "UAudioComponent"],

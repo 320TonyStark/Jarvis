@@ -237,6 +237,43 @@ class MultiAgentCoordinator:
             raise CoordinationError("File path escaped the assigned worktree")
         return target
 
+    def list_files(self, task_id: str, path_prefix: str | None = None,
+                   limit: int = 100) -> dict:
+        row = self._assignment(task_id)
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 200:
+            raise CoordinationError("limit must be an integer from 1 to 200")
+        scopes = json.loads(row["scopes_json"])
+        if path_prefix is not None:
+            prefix_target = self._owned_file(row, path_prefix.rstrip("/"))
+            if prefix_target.is_symlink():
+                raise CoordinationError("Refusing to traverse a symbolic link")
+            if not prefix_target.exists():
+                raise CoordinationError("Directory or file does not exist in the assigned worktree")
+            roots = [prefix_target]
+        else:
+            roots = [self._owned_file(row, scope) for scope in scopes]
+        ignored = {".git", ".jarvis", "node_modules", ".venv", "__pycache__",
+                   "Binaries", "DerivedDataCache", "Intermediate", "Saved"}
+        found: set[str] = set()
+        worktree = Path(row["worktree"]).resolve()
+        for root in roots:
+            candidates = [root] if root.is_file() else root.rglob("*") if root.is_dir() else []
+            for candidate in candidates:
+                if candidate.is_symlink() or not candidate.is_file():
+                    continue
+                relative = candidate.relative_to(worktree).as_posix()
+                parts = Path(relative).parts
+                if any(part in ignored for part in parts):
+                    continue
+                found.add(relative)
+                if len(found) >= limit:
+                    break
+            if len(found) >= limit:
+                break
+        files = sorted(found)
+        return {"task_id": task_id, "files": files, "count": len(files),
+                "truncated": len(found) >= limit}
+
     def read_file(self, task_id: str, relative_path: str) -> dict:
         row = self._assignment(task_id)
         target = self._owned_file(row, relative_path)

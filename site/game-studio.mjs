@@ -37,6 +37,34 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function toWorldPoint(mode,point,cellSize=32){
   return mode==="explorer"?{...point,x:point.x*cellSize+cellSize/2,y:point.y*cellSize+cellSize/2}:{...point};
 }
+
+export function findMazePathWaypoint(map,from,to,cellSize=32){
+  if(!Array.isArray(map)||!map.length||!Array.isArray(map[0]))return null;
+  const height=map.length,width=map[0].length;
+  const startX=Math.floor(from.x/cellSize),startY=Math.floor(from.y/cellSize);
+  const goalX=Math.floor(to.x/cellSize),goalY=Math.floor(to.y/cellSize);
+  if(startX<0||startY<0||goalX<0||goalY<0||startX>=width||goalX>=width||startY>=height||goalY>=height)return null;
+  if(map[startY][startX]!==1||map[goalY][goalX]!==1)return null;
+  const start=startY*width+startX,goal=goalY*width+goalX;
+  if(start===goal)return {x:to.x,y:to.y};
+  const previous=new Int32Array(width*height);previous.fill(-1);
+  const queue=new Int32Array(width*height);let head=0,tail=0;queue[tail++]=start;previous[start]=start;
+  const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+  while(head<tail&&previous[goal]===-1){
+    const current=queue[head++],x=current%width,y=Math.floor(current/width);
+    for(const [dx,dy] of directions){
+      const nx=x+dx,ny=y+dy;
+      if(nx<0||ny<0||nx>=width||ny>=height||map[ny][nx]!==1)continue;
+      const next=ny*width+nx;if(previous[next]!==-1)continue;
+      previous[next]=current;queue[tail++]=next;
+      if(next===goal)break;
+    }
+  }
+  if(previous[goal]===-1)return null;
+  let step=goal;
+  while(previous[step]!==start)step=previous[step];
+  return {x:(step%width)*cellSize+cellSize/2,y:Math.floor(step/width)*cellSize+cellSize/2};
+}
 function reachable(map,start){
   const h=map.length,w=map[0].length,seen=Array.from({length:h},()=>Array(w).fill(false)),queue=[start],out=[];
   seen[start.y][start.x]=true;
@@ -286,6 +314,10 @@ export function mountGameStudio(){
       for(const enemy of game.enemies){
         const toPlayerX=p.x-enemy.x,toPlayerY=p.y-enemy.y,distance=Math.hypot(toPlayerX,toPlayerY)||1;
         let vx=toPlayerX,vy=toPlayerY,speed=enemy.speed;
+        if(m==="explorer"&&(b.intent.style!=="stealth"||enemy.alert)){
+          const waypoint=findMazePathWaypoint(w.map,enemy,p);
+          if(waypoint){vx=waypoint.x-enemy.x;vy=waypoint.y-enemy.y;}
+        }
         if(b.intent.style==="stealth"){
           enemy.alert=distance<174&&hasLineOfSight(enemy.x,enemy.y,p.x,p.y);spotted=spotted||enemy.alert;
           if(!enemy.alert){

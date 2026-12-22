@@ -58,12 +58,10 @@ function extractRequirements(text) {
   return [...new Set(clauses)].slice(0, LIMITS.maxRequirements);
 }
 function inferSystems(text) {
-  return ACTIONS.filter(([, expression]) => expression.test(text))
-    .map(([id, expression]) => ({ id, verbs: uniqueMatches(text, expression) }));
+  return ACTIONS.map(([id, expression]) => ({ id, verbs: uniqueMatches(text, expression) })).filter(system => system.verbs.length);
 }
 function inferEnvironment(text) {
-  return ENVIRONMENT_HINTS.filter(([, expression]) => expression.test(text))
-    .map(([id, expression]) => ({ id, evidence: uniqueMatches(text, expression) }));
+  return ENVIRONMENT_HINTS.map(([id, expression]) => ({ id, evidence: uniqueMatches(text, expression) })).filter(item => item.evidence.length);
 }
 function inferCamera(text) {
   const perspective = PERSPECTIVES.find(([, expression]) => expression.test(text))?.[0] ?? "unspecified";

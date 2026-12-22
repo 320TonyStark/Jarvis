@@ -144,7 +144,8 @@ export function generateGameBlueprint(description,serial=1,requestedMode="auto")
   const themeKey=intent.themeKey,mode=intent.mode,theme=THEMES[themeKey];
   const world=mode==="explorer"?buildMaze(rng):mode==="arena"?buildArena(rng):buildPlatformer(rng);
   const objective=buildPromptObjective(intent,world.relics.length);
-  return {id:seed.toString(16).padStart(8,"0"),seed,prompt,mode,themeKey,theme,title:intent.title,objective,intent,world};
+  const spec=createGameSpec(prompt,{seed});
+  return {id:seed.toString(16).padStart(8,"0"),seed,prompt,mode,themeKey,theme,title:intent.title,objective,intent,spec,world};
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function isTextInputTarget(target){

@@ -274,7 +274,7 @@ class DesktopAppTests(unittest.TestCase):
         script = (
             "global.window = {}; require(" + json.dumps(str(renderer)) + "); "
             "process.stdout.write(window.renderJarvisMarkdown("
-            + json.dumps("# Heading\n\n- First\n- Second\n\n**bold** and <script>alert(1)</script>\n\n| Name | Status |\n| --- | --- |\n| Chat | Ready |")
+            + json.dumps("# Heading" + chr(10) + chr(10) + "- First" + chr(10) + "- Second" + chr(10) + chr(10) + "**bold** and <script>alert(1)</script>" + chr(10) + chr(10) + "| Name | Status |" + chr(10) + "| --- | --- |" + chr(10) + "| Chat | Ready |")
             + "));"
         )
         result = subprocess.run([node, "-e", script], check=True, capture_output=True, text=True)

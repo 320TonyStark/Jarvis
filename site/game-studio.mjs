@@ -179,6 +179,7 @@ export function mountGameStudio(){
       "Camera: "+spec.design.camera.perspective,
       "World signals: "+(environments.join(", ")||"not specified"),
       "Requirements: "+spec.requirements.length+" · Build tasks: "+plan.tasks.length,
+      spec.capabilityReport.partial.length?"Partial support: "+spec.capabilityReport.partial.join(", "):"No partial capabilities detected.",
       spec.capabilityReport.unsupported.length?"Not implemented: "+spec.capabilityReport.unsupported.join(", "):"No unsupported capabilities detected."
     ];
     preview.textContent=summary.join(" · ");

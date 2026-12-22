@@ -32,6 +32,7 @@ func generate_city() -> void:
 	_spawn_traffic(4, half)
 	_spawn_pedestrians(10)
 	_spawn_player_car()
+	_spawn_street_furniture(half)
 
 func _make_ground() -> void:
 	_solid_box("Ground", Vector3(0,-0.4,0), Vector3(210,0.8,210), Color("#65756d"))
@@ -88,6 +89,9 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 				continue
 			_solid_visual_child(building,"Window",Vector3(wx,y,-depth*0.5-0.24),Vector3(1.55,1.3,0.09),Color("#263f50"))
 			_solid_visual_child(building,"Window",Vector3(wx,y,depth*0.5+0.24),Vector3(1.55,1.3,0.09),Color("#263f50"))
+			var side_z := -depth*0.28 + float(column)*depth*0.28
+			_solid_visual_child(building,"SideWindow",Vector3(-width*0.5-0.24,y,side_z),Vector3(0.09,1.3,1.35),Color("#263f50"))
+			_solid_visual_child(building,"SideWindow",Vector3(width*0.5+0.24,y,side_z),Vector3(0.09,1.3,1.35),Color("#263f50"))
 	# Door target is an Area3D so the player can look at it without a solid door blocking the ray.
 	var door := Area3D.new()
 	door.name = "Entrance"
@@ -187,3 +191,57 @@ func _spawn_player_car() -> void:
 	car.position = Vector3(22.5,0,4.4)
 	car.rotation.y = PI
 	add_child(car)
+
+func _spawn_street_furniture(half: float) -> void:
+	for road_index in range(blocks_per_side):
+		var road_offset := float(road_index)*block_spacing-half
+		for block_index in range(blocks_per_side-1):
+			var along := float(block_index)*block_spacing-half+block_spacing*0.5
+			for side in [-1.0,1.0]:
+				_make_tree(Vector3(road_offset+side*(road_width*0.5+1.3),0,along))
+				_make_tree(Vector3(along,0,road_offset+side*(road_width*0.5+1.3)))
+	for sx in [-1.0,1.0]:
+		for sz in [-1.0,1.0]:
+			_make_street_lamp(Vector3(sx*7.8,0,sz*7.8))
+
+func _make_tree(position: Vector3) -> void:
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.16
+	trunk_mesh.bottom_radius = 0.24
+	trunk_mesh.height = 1.8
+	trunk.mesh = trunk_mesh
+	trunk.position = position+Vector3(0,0.9,0)
+	trunk.material_override = _material("tree_bark",Color("#594334"))
+	add_child(trunk)
+	var crown := MeshInstance3D.new()
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 1.15
+	crown_mesh.height = 2.25
+	crown.mesh = crown_mesh
+	crown.position = position+Vector3(0,2.55,0)
+	crown.material_override = _material("tree_leaves",Color("#526e55"))
+	add_child(crown)
+
+func _make_street_lamp(position: Vector3) -> void:
+	var post := MeshInstance3D.new()
+	var post_mesh := CylinderMesh.new()
+	post_mesh.top_radius = 0.07
+	post_mesh.bottom_radius = 0.1
+	post_mesh.height = 4.8
+	post.mesh = post_mesh
+	post.position = position+Vector3(0,2.4,0)
+	post.material_override = _material("lamp_post",Color("#303941"))
+	add_child(post)
+	var head := MeshInstance3D.new()
+	var head_mesh := BoxMesh.new()
+	head_mesh.size = Vector3(0.75,0.18,0.32)
+	head.mesh = head_mesh
+	head.position = position+Vector3(0.25,4.75,0)
+	var lamp_material := StandardMaterial3D.new()
+	lamp_material.albedo_color = Color("#f2d9a2")
+	lamp_material.emission_enabled = true
+	lamp_material.emission = Color("#e9c47d")
+	lamp_material.emission_energy_multiplier = 0.8
+	head.material_override = lamp_material
+	add_child(head)

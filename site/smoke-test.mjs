@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import {
   buildArena, buildMaze, buildPlatformer, createRandom,
-  generateGameBlueprint, hashSeed
+  generateGameBlueprint, hashSeed, toWorldPoint
 } from "./game-studio.mjs";
 
 const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");
@@ -84,6 +84,13 @@ for(let i=1;i<platformer.platforms.length;i++){
   const gap=current.x-(previous.x+previous.w);
   assert.ok(gap>=0&&gap<=101,"platform gaps remain within the designed jump range");
 }
+const mazeItem=toWorldPoint("explorer",{x:3,y:7,id:"sigil"});
+assert.deepEqual(mazeItem,{x:112,y:240,id:"sigil"},"maze relics and enemies are converted from cells to world pixels");
+const arenaItem=toWorldPoint("arena",{x:123,y:456});
+assert.deepEqual(arenaItem,{x:123,y:456},"arena entities stay in world coordinates");
+assert.ok(forge.includes('function forge(restartCurrent=false)'),"restart can reuse the existing world seed");
+assert.ok(forge.includes('const worldSerial=restartCurrent&&game?game.serial:++serial'),"restart does not silently create another world");
+assert.ok(forge.includes('addEventListener("click",()=>forge(true))'),"restart action replays the same world");
 assert.equal(hashSeed("jarvis"),hashSeed("jarvis"),"seed hashing is stable");
 
 async function simulateServiceWorker(){

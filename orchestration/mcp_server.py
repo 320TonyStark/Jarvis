@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Dependency-free MCP stdio server for the Jarvis SQLite task queue.
+"""Dependency-free MCP stdio server for Jarvis task orchestration and engine tools.
 
 Run with:
     python -m orchestration.mcp_server --db orchestration/local_tasks.sqlite3
 
-The server implements the newline-delimited JSON-RPC transport used by MCP stdio.
-It exposes queue operations only; it cannot execute commands, edit files, or access
-GitHub. Keep this process and its database on a trusted local machine.
+The server implements newline-delimited JSON-RPC for MCP stdio. Queue operations
+remain backed by SQLite. Engine tools invoke only fixed, bounded repository
+pipeline commands; no arbitrary shell or caller-selected filesystem paths exist.
+Keep this process and its database on a trusted local machine.
 """
 from __future__ import annotations
 

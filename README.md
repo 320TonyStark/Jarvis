@@ -2,7 +2,7 @@
 
 A shared home for a high-quality game-development factory: 500 registered specialist agent roles, ten studios, explicit coordination, testable deliverables, and continuous quality improvement.
 
-> **Honest status:** The repository foundation and agent registry are being established. The 500 entries are registered role identities, not 500 active AI processes. A UE 5.9 C++ starter project now exists under `game/Unreal/`; no Unreal Editor compile, playable build, gameplay test, simulation, or performance result is claimed until evidence is recorded.
+> **Honest status:** The repository foundation and agent registry are being established. The 500 entries are registered role identities, not 500 active AI processes. A Godot 4.8 starter project now exists under `game/Godot/`; local editor execution, gameplay testing, simulation, and performance still require evidence.
 
 ## First release milestone
 
@@ -14,26 +14,26 @@ Build an ambitious, polished, playable game through disciplined collaboration. E
 
 ## Game factory execution plan
 
-**Production engine selected: Unreal Engine 5 (UE5).** The current browser-based contender packages remain idea prototypes; they are not UE5 projects. See [ENGINE_DECISION.md](ENGINE_DECISION.md) for the decision and implementation boundaries, and [GAME_FACTORY_PLAN.md](GAME_FACTORY_PLAN.md) for the independent proposal competition, cross-specialist teams, prototype testing, evidence-based scoring, integration process, performance gates, and immediate execution sequence.
+**Production engine selected: Godot 4.8.** Godot is the only supported production game engine. See [ENGINE_DECISION.md](ENGINE_DECISION.md) for the decision and implementation boundaries, and [GAME_FACTORY_PLAN.md](GAME_FACTORY_PLAN.md) for the proposal competition, cross-specialist teams, prototype testing, evidence-based scoring, integration process, performance gates, and execution sequence.
 
 See [STATUS.txt](STATUS.txt) for Jarvis's current activity in simple English, and [LIVE_STATUS.md](LIVE_STATUS.md) for how status updates work and what they do (and do not) prove.
 
-## Production toolchain: Unreal Engine 5.9 + Blender
+## Production toolchain: Godot 4.8 + Blender
 
-Unreal Engine 5.9 is the production runtime; Blender is the 3D asset authoring tool. The browser Game Studio remains a separate fast 2D prototyping surface.
+Godot 4.8 is the sole production runtime; Blender is the 3D asset-authoring tool. The project defaults to the Compatibility renderer for modest hardware and uses binary glTF (.glb) for asset interchange.
 
-The connected local pipeline is documented in [game/Unreal/PIPELINE.md](game/Unreal/PIPELINE.md). From the repository root:
+The local pipeline is documented in [game/GODOT_PIPELINE.md](game/GODOT_PIPELINE.md). From the repository root:
 
 ```bash
 python scripts/game_pipeline.py doctor
 python scripts/game_pipeline.py generate-assets
 python scripts/game_pipeline.py import-assets
-python scripts/game_pipeline.py build
+python scripts/game_pipeline.py validate
+python scripts/game_pipeline.py run
+python scripts/game_pipeline.py inspect
 ```
 
-It generates an editable Blender modular-city asset pack, exports FBX, imports static meshes into UE, and compiles the editor target. Blender and UE 5.9 must be installed locally; set `BLENDER_EXECUTABLE` and `UE_ROOT` (or `UNREAL_EDITOR_CMD`) when needed. Enable Unreal's Python Editor Script Plugin for the import step. No paid service or cloud build is introduced.
-
-Code and structural tests do not prove a local export, import, compile, packaged build, gameplay test, or 60 FPS result. Those must be run and recorded on the target development machine.
+Install Godot 4.8 standard and Blender; set `GODOT_EXECUTABLE` and `BLENDER_EXECUTABLE` if needed. The pipeline uses fixed, bounded commands and never exposes arbitrary shell execution. Code and headless tests do not prove visual quality, a full playtest, or 60 FPS; those must be measured on the target development machine.
 
 ## Studios
 
@@ -63,7 +63,7 @@ Each studio contains 50 registered identities in `agents/registry/agents.json`.
 - `intelligence/` — free-only local Ollama provider, local intelligence router, and Master Brain planning foundation (`HYBRID_INTELLIGENCE.md`).
 - `orchestration/` — coordination protocol, persistent local queue, and model-backed worker (`orchestration/AI_WORKER.md`). The V1 readiness check is `python -m orchestration.doctor`.
 - `shared-memory/` — durable decisions, facts, and lessons.
-- `game/Unreal/` — UE 5.9 C++ production project starter.
+- `game/Godot/` — authoritative Godot 4.8 production project.
 - `game/contenders/` — separate browser-based studio prototypes and review artifacts.
 - `testing/` — quality gates and verification policy.
 - `benchmarks/` — performance targets and measurement policy.
@@ -196,8 +196,9 @@ The workflow remains bounded by GitHub Actions runner time and free-plan usage. 
 - [x] Evidence-labelled provisional AI scorecards and weighted comparisons are generated without treating missing human or hardware evidence as verified.
 - [x] Per-agent activity snapshots are recorded during worker execution.
 - [x] Evidence-driven game factory competition plan documented.
-- [x] Unreal Engine 5.9 selected and C++ project scaffold added.
-- [ ] UE 5.9 Editor project generation, C++ compilation, and launch verified.
+- [x] Godot 4.8 selected as the sole supported game engine.
+- [x] Godot project, first-person controller, procedural city starter, Blender GLB pipeline, and Godot MCP tools added.
+- [ ] Local Godot editor import, launch, and gameplay verified.
 - [ ] Playable vertical slice built and tested.
 - [ ] Human playtests, deeper game-specific simulation, and final human comparative judging completed.
 - [ ] Performance baseline measured on declared hardware.

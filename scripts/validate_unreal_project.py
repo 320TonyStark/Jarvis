@@ -97,7 +97,7 @@ def validate():
     assert "Saved" in spec_source and "Jarvis" in spec_source
 
     world_builder = (PROJECT / "Source/EpicGame/Private/JarvisGeneratedWorldActor.cpp").read_text(encoding="utf-8")
-    for generated_feature in ("BuildFromGameSpecJson", "MaxGeneratedRegions", "MaxGeneratedEntities", "MaxGeneratedObjectives", "AddInstance", "SpawnActor<APrototypeInteractableActor>", "schemaVersion"):
+    for generated_feature in ("BuildFromGameSpecJson", "MaxGeneratedRegions", "MaxGeneratedEntities", "MaxGeneratedObjectives", "AddInstance", "SpawnActor<APrototypeInteractableActor>", "CompletedCount", "schemaVersion"):
         assert generated_feature in world_builder, f"Missing generated-world feature: {generated_feature}"
     assert 'TryGetObjectField(TEXT("gameSpec")' in world_builder
 

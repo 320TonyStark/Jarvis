@@ -1,0 +1,31 @@
+name: Godot project validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.8 standard editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.8-stable_linux.x86_64
+          echo "$PWD/godot-bin" >> "$GITHUB_PATH"
+          echo "GODOT_EXECUTABLE=$PWD/godot-bin/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Validate project in Godot editor
+        run: python scripts/game_pipeline.py validate
+      - name: Run headless scene smoke test
+        run: python scripts/game_pipeline.py run --frames 180

@@ -76,7 +76,9 @@ function addChatMessage(role,content){
   const name=document.createElement("b");
   name.textContent=role==="assistant"?"Jarvis":"You";
   const text=document.createElement("p");
-  text.textContent=content;
+  text.className="chat-content";
+  if(role==="assistant"&&typeof window.renderJarvisMarkdown==="function")text.innerHTML=window.renderJarvisMarkdown(content);
+  else text.textContent=content;
   bubble.append(name,text);
   article.append(avatar,bubble);
   chatMessages.append(article);

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import {
 import { interpretGamePrompt, buildPromptObjective } from "./game-intent.mjs";
 import {
   buildArena, buildMaze, buildPlatformer, createRandom,
@@ -41,6 +40,8 @@ assert.ok(sw.includes("game-intent.mjs"),"service worker pre-caches the prompt i
 assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary assistant");
 assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v6"),"PWA cache was invalidated for the new prompt-aware game runtime");
 assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");
+assert.ok(forge.includes("function hasLineOfSight"),"stealth gameplay uses obstacle-aware line of sight");
+assert.ok(forge.includes("SPOTTED · BREAK LINE OF SIGHT"),"stealth detection feedback is visible to the player");
 assert.ok(forge.includes("pointerdown"),"mobile controls use pointer input");
 assert.equal(isTextInputTarget({tagName:"TEXTAREA"}),true,"keyboard controls do not consume prompt text entry");
 assert.equal(isTextInputTarget({tagName:"INPUT"}),true,"keyboard controls do not consume input text entry");
@@ -146,6 +147,10 @@ for(let seed=1;seed<=40;seed++){
   }
 
   const generatedArena=buildArena(createRandom(seed*15401));
+  for(let i=0;i<generatedArena.obstacles.length;i++)for(let j=i+1;j<generatedArena.obstacles.length;j++){
+    const a=generatedArena.obstacles[i],b=generatedArena.obstacles[j];
+    assert.ok(!(a.x<b.x+b.w+26&&a.x+a.w+26>b.x&&a.y<b.y+b.h+26&&a.y+a.h+26>b.y),`arena props remain spaced for seed ${seed}`);
+  }
   for(const point of [generatedArena.center,generatedArena.exit,...generatedArena.relics,...generatedArena.enemies]){
     assert.ok(!generatedArena.obstacles.some(o=>circleHitsRect(point.x,point.y,18,o)),`arena placement remains unobstructed for seed ${seed}`);
   }
@@ -210,4 +215,4 @@ async function simulateServiceWorker(){
   assert.equal(post,false,"POST requests are not intercepted");
 }
 for(let i=0;i<20;i++)await simulateServiceWorker();
-console.log("Jarvis Game Studio checks passed: deterministic generation, connected mazes, safe arena placements, reachable platformer layout, mobile controls, and 20 PWA cache/offline cycles.");
+console.log("Jarvis Game Forge checks passed: semantic prompt interpretation, supported-feature warnings, themed objectives, stealth detection wiring, connected mazes, spaced arena props across 40 seeds, reachable platformers, mobile controls, and 20 PWA cache/offline cycles.");

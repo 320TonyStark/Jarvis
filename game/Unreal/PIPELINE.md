@@ -27,9 +27,9 @@ The report distinguishes detected tools from completed verification. A missing l
 python scripts/game_pipeline.py generate-assets
 ```
 
-This launches Blender in background mode, creates a deterministic modular city asset pack (low-rise, mid-rise, and corner building exemplars), saves the editable `.blend`, exports FBX, and writes a JSON manifest under:
+This launches Blender in background mode, creates a deterministic modular city asset pack (low-rise, mid-rise, and corner building exemplars), saves the editable `.blend`, exports FBX, renders a 1280×720 PNG preview, and writes a JSON manifest under:
 
-`game/Unreal/Artifacts/BlenderExports/`
+`game/Unreal/Artifacts/BlenderExports/` (including `Jarvis_Modular_City_Preview.png`).
 
 The generated geometry is starter art for pipeline validation. It is not represented as a finished environment or a substitute for a human art pass.
 
@@ -71,7 +71,7 @@ In addition to the existing queue tools, MCP clients can call:
 - `inspect_engine_project` — inspect the project descriptor and artifact inventory.
 - `read_city_manifest` — retrieve the generated JSON manifest (maximum 1 MB).
 
-Engine calls accept no command or path arguments. They invoke only the repository's fixed pipeline subcommands, use operation-specific timeouts, capture bounded logs, and never provide arbitrary shell execution. The server derives the project root from its own installed location. Keep the stdio process on a trusted local machine; do not expose it directly to an untrusted network. A secure remote tunnel and image/viewport artifact streaming are separate integration steps and are not claimed by this stdio milestone.
+Engine calls accept no command or path arguments. They invoke only the repository's fixed pipeline subcommands, use operation-specific timeouts, capture bounded logs, and never provide arbitrary shell execution. The server derives the project root from its own installed location. Keep the stdio process on a trusted local machine; do not expose it directly to an untrusted network. A secure remote tunnel and Unreal editor viewport capture remain separate integration steps. Blender preview PNGs are returned as MCP image content by `get_city_preview`.
 
 ## Verification ladder
 

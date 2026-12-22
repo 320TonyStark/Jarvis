@@ -45,7 +45,8 @@ def normalize_scopes(scopes: Iterable[str]) -> list[str]:
         if not isinstance(raw, str) or not raw.strip() or "\\" in raw:
             raise CoordinationError("Every owned path must be a non-empty POSIX relative path")
         path = PurePosixPath(raw)
-        if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+        raw_parts = raw.split("/")
+        if path.is_absolute() or any(part in ("", ".", "..") for part in raw_parts):
             raise CoordinationError(f"Unsafe owned path: {raw[:120]}")
         if any(char in raw for char in "*?[]"):
             raise CoordinationError("Ownership scopes must be explicit paths, not glob patterns")

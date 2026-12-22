@@ -103,7 +103,7 @@ def validate():
 
     mission_header = (PROJECT / "Source/EpicGame/Public/JarvisMissionSubsystem.h").read_text(encoding="utf-8")
     mission_source = (PROJECT / "Source/EpicGame/Private/JarvisMissionSubsystem.cpp").read_text(encoding="utf-8")
-    for mission_feature in ("InitializeFromGameSpecJson", "CompleteObjective", "SaveProgress", "LoadProgress", "MaxProgressBytes", "Progress.json", "completedObjectives", "SavedPrompt"):
+    for mission_feature in ("InitializeFromGameSpecJson", "CompleteObjective", "SaveProgress", "LoadProgress", "MaxProgressBytes", "MaxMissionObjectives", "MaxObjectiveDescriptionChars", "Progress.json", "completedObjectives", "SavedPrompt"):
         assert mission_feature in mission_header + mission_source, f"Missing mission feature: {mission_feature}"
     assert "CompleteObjective(ObjectiveIndex)" in interactable
     return True

@@ -218,6 +218,20 @@ class JarvisMCPServer:
                 }
             },
             {
+                "name": "list_agent_workspace_files",
+                "description": "List file paths inside the agent's reserved worktree scopes without exposing file contents.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "task_id": {"type": "string", "minLength": 1, "maxLength": 40},
+                        "path_prefix": {"type": "string", "maxLength": 240},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 100}
+                    },
+                    "required": ["task_id"],
+                    "additionalProperties": False
+                }
+            },
+            {
                 "name": "read_agent_workspace_file",
                 "description": "Read one UTF-8 text file inside the agent's reserved paths and isolated worktree.",
                 "inputSchema": {
@@ -355,6 +369,14 @@ class JarvisMCPServer:
             if set(arguments) != {"task_id"} or not isinstance(arguments.get("task_id"), str):
                 raise ValueError("validate_agent_workspace requires only task_id")
             result = self._get_coordinator().validate(arguments["task_id"])
+            return {"content": [{"type": "text", "text": _json_text(result)}]}
+
+        if name == "list_agent_workspace_files":
+            if set(arguments) - {"task_id", "path_prefix", "limit"} or "task_id" not in arguments:
+                raise ValueError("list_agent_workspace_files requires task_id and optional path_prefix/limit")
+            result = self._get_coordinator().list_files(
+                arguments["task_id"], arguments.get("path_prefix"), arguments.get("limit", 100)
+            )
             return {"content": [{"type": "text", "text": _json_text(result)}]}
 
         if name == "read_agent_workspace_file":

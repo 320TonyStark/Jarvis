@@ -169,6 +169,8 @@ def main():
                              bake_space_transform=False, path_mode="COPY",
                              embed_textures=False, axis_forward="-Z", axis_up="Y")
     preview_path = create_preview(out, assets)
+    # Persist the camera, lighting, ground staging, and render settings in the blend.
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
 
     manifest = {
         "generator": "Jarvis Blender City Asset Generator",

@@ -87,6 +87,12 @@ assert.ok(buildPromptObjective(stealthIntent,6).includes("hollow spirits"),"miss
 const cosmicIntent=interpretGamePrompt("Explore a derelict space station", "auto");
 assert.equal(cosmicIntent.themeKey,"cosmic","space settings are distinct from generic cyberpunk");
 assert.equal(cosmicIntent.setting,"Derelict Space Station","specific space setting is retained");
+const allThemes=[
+  ["a magical forest grove","forest"],["a neon city","cyber"],["a coral reef","ocean"],
+  ["a desert canyon","desert"],["a winter glacier","ice"],["a volcano fortress","ember"],
+  ["a derelict space station","cosmic"],["a haunted crypt","haunt"],["floating sky islands","royal"]
+];
+for(const [prompt,expected] of allThemes)assert.equal(interpretGamePrompt(prompt,"auto").themeKey,expected,"setting parser recognizes "+expected+" prompts");
 const medievalIntent=interpretGamePrompt("A dragon adventure in a medieval castle", "auto");
 assert.equal(medievalIntent.themeKey,"royal","castle and medieval prompts use the fantasy setting");
 const racingIntent=interpretGamePrompt("Make a car racing game in a neon city", "auto");
@@ -130,6 +136,19 @@ function circleHitsRect(x,y,r,o){
   const px=Math.max(o.x,Math.min(x,o.x+o.w)),py=Math.max(o.y,Math.min(y,o.y+o.h));
   return Math.hypot(x-px,y-py)<r;
 }
+
+function simulatePlatformerJump(previous,next){
+  const playerWidth=23,playerHeight=34,dt=1/120;
+  let x=previous.x+previous.w-playerWidth-1,y=previous.y-playerHeight,vy=-650;
+  for(let frame=0;frame<240;frame++){
+    const previousBottom=y+playerHeight;
+    x+=250*dt;vy=Math.min(900,vy+1650*dt);y+=vy*dt;
+    if(vy>=0&&previousBottom<=next.y+8&&y+playerHeight>=next.y&&
+      x+playerWidth>next.x+3&&x<next.x+next.w-3)return true;
+    if(y>700)return false;
+  }
+  return false;
+}
 assert.equal(arena.relics.length,9,"arena has nine objectives");
 for(let i=0;i<arena.obstacles.length;i++)for(let j=i+1;j<arena.obstacles.length;j++){
   const a=arena.obstacles[i],b=arena.obstacles[j];
@@ -146,6 +165,7 @@ for(let i=1;i<platformer.platforms.length;i++){
   const previous=platformer.platforms[i-1],current=platformer.platforms[i];
   const gap=current.x-(previous.x+previous.w);
   assert.ok(gap>=0&&gap<=101,"platform gaps remain within the designed jump range");
+  assert.ok(simulatePlatformerJump(previous,current),"the player can physically clear every generated platform gap");
 }
 const mazeItem=toWorldPoint("explorer",{x:3,y:7,id:"sigil"});
 assert.deepEqual(mazeItem,{x:112,y:240,id:"sigil"},"maze relics and enemies are converted from cells to world pixels");
@@ -186,6 +206,7 @@ for(let seed=1;seed<=40;seed++){
     const gap=current.x-(previous.x+previous.w);
     assert.ok(gap>=0&&gap<=101,`platform jump gap remains in range for seed ${seed}`);
     assert.ok(Math.abs(current.y-previous.y)<=48,`platform height change remains manageable for seed ${seed}`);
+    assert.ok(simulatePlatformerJump(previous,current),"platform jump physics remain completable for seed "+seed);
   }
 }
 assert.equal(hashSeed("jarvis"),hashSeed("jarvis"),"seed hashing is stable");
@@ -237,4 +258,4 @@ async function simulateServiceWorker(){
   assert.equal(post,false,"POST requests are not intercepted");
 }
 for(let i=0;i<20;i++)await simulateServiceWorker();
-console.log("Jarvis Game Forge checks passed: semantic prompt interpretation, supported-feature warnings, themed objectives, stealth detection, corridor-aware enemy paths, connected mazes, spaced arena props across 40 seeds, reachable platformers, mobile controls, and 20 PWA cache/offline cycles.");
+console.log("Jarvis Game Forge checks passed: semantic prompt interpretation, supported-feature warnings, themed objectives, stealth detection, corridor-aware enemy paths, connected mazes, spaced arena props across 40 seeds, physically simulated platformer jumps, mobile controls, and 20 PWA cache/offline cycles.");

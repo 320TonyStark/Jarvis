@@ -8,7 +8,7 @@ func _ready() -> void:
 	_bind_key("jump", KEY_SPACE)
 	_bind_key("interact", KEY_E)
 
-func _bind_key(action: StringName, key: Key) -> void:
+func _bind_key(action: StringName, key: int) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
 	var event := InputEventKey.new()

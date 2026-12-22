@@ -28,7 +28,11 @@ IMPORT_SCRIPT = ROOT / "game" / "Unreal" / "Scripts" / "import_blender_assets.py
 EXPORT_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "BlenderExports"
 FBX_PATH = EXPORT_DIR / "Jarvis_Modular_City.fbx"
 MANIFEST_PATH = EXPORT_DIR / "asset_manifest.json"
-PREVIEW_PATH = EXPORT_DIR / "Jarvis_Modular_City_Preview.png"\nEDITOR_SCRIPTS = ROOT / "game" / "Unreal" / "Scripts"\nINSPECTION_SCRIPT = EDITOR_SCRIPTS / "inspect_editor.py"\nINSPECTION_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "UnrealEditor"\nINSPECTION_PATH = INSPECTION_DIR / "editor_inspection.json"
+PREVIEW_PATH = EXPORT_DIR / "Jarvis_Modular_City_Preview.png"
+EDITOR_SCRIPTS = ROOT / "game" / "Unreal" / "Scripts"
+INSPECTION_SCRIPT = EDITOR_SCRIPTS / "inspect_editor.py"
+INSPECTION_DIR = ROOT / "game" / "Unreal" / "Artifacts" / "UnrealEditor"
+INSPECTION_PATH = INSPECTION_DIR / "editor_inspection.json"
 
 
 def find_blender(explicit: str | None = None) -> str | None:
@@ -105,7 +109,9 @@ def run(command: list[str], env: dict[str, str] | None = None) -> str:
     )
     output = completed.stdout or ""
     if output:
-        print(output, end="" if output.endswith("\n") else "\n", flush=True)
+        print(output, end="" if output.endswith("
+") else "
+", flush=True)
     return output
 
 
@@ -227,7 +233,8 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("generate-assets", help="Run Blender headlessly and export the modular city FBX")
     imp = sub.add_parser("import-assets", help="Import the generated FBX into the UE project")
     imp.add_argument("--destination", default="/Game/Generated/City")
-    sub.add_parser("build", help="Compile the UE editor target using UE_ROOT")\n    sub.add_parser("inspect-editor", help="Inspect the loaded Unreal level and save an actor inventory")
+    sub.add_parser("build", help="Compile the UE editor target using UE_ROOT")
+    sub.add_parser("inspect-editor", help="Inspect the loaded Unreal level and save an actor inventory")
     return p
 
 

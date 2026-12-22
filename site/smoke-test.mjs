@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { interpretGamePrompt, buildPromptObjective } from "./game-intent.mjs";
 import {
-  buildArena, buildMaze, buildPlatformer, createRandom,
+  buildArena, buildMaze, buildPlatformer, createRandom, findMazePathWaypoint,
   generateGameBlueprint, hashSeed, toWorldPoint, isTextInputTarget
 } from "./game-studio.mjs";
 
@@ -115,6 +115,10 @@ function mazeReachable(map,start){
 }
 const reachable=mazeReachable(maze.map,maze.start);
 assert.ok(reachable.has(maze.exit.x+","+maze.exit.y),"maze exit is reachable");
+const firstWaypoint=findMazePathWaypoint(maze.map,{x:maze.start.x*32+16,y:maze.start.y*32+16},{x:maze.exit.x*32+16,y:maze.exit.y*32+16});
+assert.ok(firstWaypoint,"maze enemies receive a next waypoint toward their target");
+assert.equal(maze.map[Math.floor(firstWaypoint.y/32)][Math.floor(firstWaypoint.x/32)],1,"maze pathfinding never routes through a wall");
+assert.equal(findMazePathWaypoint([[1,0,1]],{x:16,y:16},{x:80,y:16}),null,"maze pathfinding handles disconnected targets safely");
 assert.equal(maze.relics.length,6,"explorer game always has six objectives");
 for(const point of [...maze.relics,...maze.enemies])assert.equal(maze.map[point.y][point.x],1,"maze entity is placed on a walkable tile");
 
@@ -153,6 +157,9 @@ for(let seed=1;seed<=40;seed++){
   const generatedMaze=buildMaze(createRandom(seed*7919),31,21);
   const seen=mazeReachable(generatedMaze.map,generatedMaze.start);
   assert.ok(seen.has(generatedMaze.exit.x+","+generatedMaze.exit.y),`maze exit remains reachable for seed ${seed}`);
+  const waypoint=findMazePathWaypoint(generatedMaze.map,{x:48,y:48},{x:generatedMaze.exit.x*32+16,y:generatedMaze.exit.y*32+16});
+  assert.ok(waypoint,"maze pathfinding finds an enemy route for seed "+seed);
+  assert.equal(generatedMaze.map[Math.floor(waypoint.y/32)][Math.floor(waypoint.x/32)],1,"maze pathfinding stays in corridors for seed "+seed);
   assert.equal(generatedMaze.relics.length,6,`maze objectives remain complete for seed ${seed}`);
   for(const point of [...generatedMaze.relics,...generatedMaze.enemies]){
     assert.equal(generatedMaze.map[point.y][point.x],1,`maze actors remain on walkable tiles for seed ${seed}`);
@@ -227,4 +234,4 @@ async function simulateServiceWorker(){
   assert.equal(post,false,"POST requests are not intercepted");
 }
 for(let i=0;i<20;i++)await simulateServiceWorker();
-console.log("Jarvis Game Forge checks passed: semantic prompt interpretation, supported-feature warnings, themed objectives, stealth detection wiring, connected mazes, spaced arena props across 40 seeds, reachable platformers, mobile controls, and 20 PWA cache/offline cycles.");
+console.log("Jarvis Game Forge checks passed: semantic prompt interpretation, supported-feature warnings, themed objectives, stealth detection, corridor-aware enemy paths, connected mazes, spaced arena props across 40 seeds, reachable platformers, mobile controls, and 20 PWA cache/offline cycles.");

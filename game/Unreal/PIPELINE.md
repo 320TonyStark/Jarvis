@@ -41,7 +41,7 @@ The project descriptor enables Unreal's **Python Script Plugin** and **Editor Sc
 python scripts/game_pipeline.py import-assets
 ```
 
-The driver starts `UnrealEditor-Cmd` in unattended mode and executes `Scripts/import_blender_assets.py`. The script imports the FBX as static meshes, preserves separate mesh objects, saves assets under `/Game/Generated/City`, and emits a machine-readable success line. The command is only considered successful when the Unreal process exits with code 0 and the import script reports imported assets in the log.
+The driver starts `UnrealEditor-Cmd` in unattended mode and executes `Scripts/import_blender_assets.py`. The script imports the FBX as static meshes, preserves separate mesh objects, uses the Blender transform manifest to assemble them into a new editable `/Game/Generated/Maps/BlenderCity_Demo` level, adds a ground plane and PlayerStart, saves assets under `/Game/Generated/City`, and emits a machine-readable success line. The command is only considered successful when the Unreal process exits with code 0 and the import script reports imported assets in the log.
 
 ## Compile the UE editor target
 

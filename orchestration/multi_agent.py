@@ -158,9 +158,9 @@ class MultiAgentCoordinator:
         worktree = Path(row["worktree"])
         if not worktree.is_dir():
             raise CoordinationError("Assigned worktree is missing")
-        changed_text = _run_git(worktree, "diff", "--name-only", row["base_ref"])
-        untracked_text = _run_git(worktree, "ls-files", "--others", "--exclude-standard")
-        changed = sorted({line for line in (changed_text + "\n" + untracked_text).splitlines() if line})
+        changed_text = _run_git(worktree, "diff", "--name-only", "-z", row["base_ref"])
+        untracked_text = _run_git(worktree, "ls-files", "--others", "--exclude-standard", "-z")
+        changed = sorted({path for path in (changed_text + "\0" + untracked_text).split("\0") if path})
         scopes = json.loads(row["scopes_json"])
         unauthorized = [
             path for path in changed
@@ -287,7 +287,7 @@ class MultiAgentCoordinator:
             raise CoordinationError(result.stderr.strip()[:1000] or "Git diff failed")
         patch = result.stdout
         untracked = _run_git(Path(row["worktree"]), "ls-files", "--others", "--exclude-standard", "-z")
-        for relative in (path for path in untracked.split("\\0") if path):
+        for relative in (path for path in untracked.split("\0") if path):
             if any(relative == scope or relative.startswith(scope.rstrip("/") + "/")
                    for scope in json.loads(row["scopes_json"])):
                 extra = subprocess.run(
@@ -300,7 +300,7 @@ class MultiAgentCoordinator:
                     raise CoordinationError(extra.stderr.strip()[:1000] or "Untracked file diff failed")
                 patch += extra.stdout
         if len(patch.encode("utf-8")) > 100_000:
-            patch = patch[:100_000] + "\\n[diff truncated at 100 KB]"
+            patch = patch[:100_000] + "\n[diff truncated at 100 KB]"
         return {"task_id": task_id, "patch": patch, "validation": validation}
 
     def release(self, task_id: str) -> None:

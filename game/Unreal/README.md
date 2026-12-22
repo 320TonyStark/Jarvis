@@ -55,11 +55,12 @@ When the project starts, `AEpicGameMode` asks `UJarvisGameSpecSubsystem` to load
 If a valid spec is present, `AJarvisGeneratedWorldActor` constructs a collision-enabled greybox directly from the spec:
 - Creates one 120 m × 120 m spatial region per prompt-derived region (bounded to 16), with deterministic placement, floor, perimeter walls, and landmarks.
 - Creates visual entity markers from requested entity records (bounded to 128).
-- Spawns E-key interactable objective actors from objective descriptions (bounded to 64).
+- Spawns E-key interactable objective actors from objective descriptions (bounded to 64); objectives must be completed in order.
+- Persists objective progress to `Saved/Jarvis/Progress.json`, matched against the exact source prompt, seed, and objective count; malformed or mismatched saves are ignored.
 - Uses engine-provided cube geometry and instanced meshes, so no downloaded or paid assets are required.
 - Logs generated region/entity/objective counts. If loading or construction fails, the game falls back to the safe starter environment.
 
-This is a real data-to-level construction path, but it is deliberately a **greybox vertical slice**. Entity markers are not yet fully modeled/animated characters, buildings are not enterable interiors, objective actors do not yet execute arbitrary mission graph branching, and the builder does not claim to implement unsupported mechanics such as traffic, farming, stealth AI, or a full NPC simulation. Blender-generated assets are not automatically produced in this step.
+This is a real data-to-level construction path, but it is deliberately a **greybox vertical slice**. Entity markers are not yet fully modeled/animated characters, buildings are not enterable interiors, objective actors currently execute a simple sequential objective chain, not arbitrary mission graph branching, and the builder does not claim to implement unsupported mechanics such as traffic, farming, stealth AI, or a full NPC simulation. Blender-generated assets are not automatically produced in this step.
 
 ## Blender asset workflow
 

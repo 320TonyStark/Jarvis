@@ -12,6 +12,8 @@ namespace
 {
     constexpr int64 MaxProgressBytes = 64 * 1024;
     constexpr int32 ProgressSchemaVersion = 1;
+    constexpr int32 MaxMissionObjectives = 64;
+    constexpr int32 MaxObjectiveDescriptionChars = 2048;
 }
 
 bool UJarvisMissionSubsystem::InitializeFromGameSpecJson(const FString& JsonText)
@@ -47,13 +49,19 @@ bool UJarvisMissionSubsystem::InitializeFromGameSpecJson(const FString& JsonText
     }
 
     (*Design)->TryGetArrayField(TEXT("objectives"), Objectives);
+    if (Objectives && Objectives->Num() > MaxMissionObjectives)
+    {
+        UE_LOG(LogTemp, Error, TEXT("Jarvis mission objective count exceeds the limit of %d."), MaxMissionObjectives);
+        return false;
+    }
     if (Objectives)
     {
         for (const TSharedPtr<FJsonValue>& Value : *Objectives)
         {
             const TSharedPtr<FJsonObject> Objective = Value.IsValid() ? Value->AsObject() : nullptr;
             FString Description;
-            if (!Objective.IsValid() || !Objective->TryGetStringField(TEXT("description"), Description) || Description.TrimStartAndEnd().IsEmpty())
+            if (!Objective.IsValid() || !Objective->TryGetStringField(TEXT("description"), Description) ||
+                Description.TrimStartAndEnd().IsEmpty() || Description.Len() > MaxObjectiveDescriptionChars)
             {
                 UE_LOG(LogTemp, Error, TEXT("Jarvis mission subsystem found a malformed objective."));
                 return false;

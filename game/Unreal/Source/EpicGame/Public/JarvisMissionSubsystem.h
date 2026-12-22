@@ -30,4 +30,5 @@ private:
     TArray<FString> ObjectiveDescriptions;
     int32 CompletedObjectiveCount = 0;
     int64 GameSeed = 0;
+    FString GamePrompt;
 };

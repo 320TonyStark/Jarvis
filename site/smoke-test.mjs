@@ -54,7 +54,7 @@ assert.ok(sw.includes("game-intent.mjs"),"service worker pre-caches the prompt i
 assert.ok(sw.includes("assistant.html"),"service worker pre-caches the secondary assistant");
 assert.ok(sw.includes("city-life.html")&&sw.includes("city-life.mjs"),"service worker pre-caches Northstar city");
 assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v7"),"PWA cache is invalidated for Northstar city");
-assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v6"),"PWA cache was invalidated for the new prompt-aware game runtime");
+assert.ok(sw.includes("jarvis-v1.2-pwa-shell-v7"),"PWA cache was invalidated for the Northstar city runtime");
 assert.ok(forge.includes("requestAnimationFrame(frame)"),"game runtime has a live frame loop");
 assert.ok(forge.includes("function hasLineOfSight"),"stealth gameplay uses obstacle-aware line of sight");
 assert.ok(forge.includes("function findMazePathWaypoint"),"maze enemy movement has corridor-aware pathfinding");

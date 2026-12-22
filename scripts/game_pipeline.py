@@ -153,8 +153,13 @@ def import_assets(args: argparse.Namespace) -> int:
     env["JARVIS_FBX_PATH"] = str(FBX_PATH)
     env["JARVIS_MANIFEST_PATH"] = str(MANIFEST_PATH)
     env["JARVIS_IMPORT_DEST"] = args.destination
-    run([editor, str(PROJECT), "-unattended", "-nop4", "-nosplash", "-NullRHI",
-         "-ExecutePythonScript=" + str(IMPORT_SCRIPT), "-log"], env=env)
+    output = run([editor, str(PROJECT), "-unattended", "-nop4", "-nosplash", "-NullRHI",
+                  "-ExecutePythonScript=" + str(IMPORT_SCRIPT), "-log"], env=env)
+    if "JARVIS_UNREAL_IMPORT_OK " not in output:
+        raise RuntimeError(
+            "Unreal exited without its JARVIS_UNREAL_IMPORT_OK completion marker. "
+            "Inspect the editor log; a zero exit code alone does not prove assets were imported."
+        )
     return 0
 
 

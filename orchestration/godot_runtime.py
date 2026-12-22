@@ -104,7 +104,10 @@ class GodotRuntime:
         if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
             raise GodotRuntimeError("No Linux desktop display is available.")
         self.state_dir.mkdir(parents=True,exist_ok=True)
+        if not self.status()["running"]:
+            raise GodotRuntimeError("Jarvis Godot is not running; launch it before capturing the game window.")
         output=self.state_dir/"godot_active_window.png"
+        output.unlink(missing_ok=True)
         candidates=[("gnome-screenshot",["-w","-f",str(output)]),
                     ("xfce4-screenshooter",["-w","-s",str(output)]),("scrot",["-u",str(output)])]
         errors=[]

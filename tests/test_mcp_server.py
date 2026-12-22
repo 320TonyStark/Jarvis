@@ -1,5 +1,6 @@
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,8 +14,14 @@ class MCPServerTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
+        subprocess.run(["git", "-C", str(self.root), "init", "-q"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "config", "user.email", "tests@example.invalid"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "config", "user.name", "Jarvis Tests"], check=True)
+        (self.root / "README.md").write_text("test repository\\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.root), "add", "README.md"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "commit", "-qm", "initial"], check=True)
         self.queue = LocalTaskQueue(self.root / "tasks.sqlite3")
-        self.server = JarvisMCPServer(self.queue)
+        self.server = JarvisMCPServer(self.queue, repo_root=self.root)
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -57,6 +64,42 @@ class MCPServerTests(unittest.TestCase):
             [tool["name"] for tool in tools],
             ["submit_task", "list_tasks", "get_task", "create_agent_workspace", "validate_agent_workspace", "release_agent_workspace", "cancel_task"],
         )
+
+
+    def test_mcp_agent_workspace_tools_enforce_scope_and_release(self):
+        created = self.text_result(self.tool("create_agent_workspace", {
+            "agent_id": "claude",
+            "task_id": "vehicle-001",
+            "owned_paths": ["game/vehicles"],
+        }))
+        self.assertEqual(created["branch"], "agents/claude/vehicle-001")
+        worktree = Path(created["worktree"])
+        (worktree / "game/vehicles").mkdir(parents=True)
+        (worktree / "game/vehicles/vehicle.py").write_text("vehicle = True\\n")
+        (worktree / "tests").mkdir()
+        (worktree / "tests/test_escape.py").write_text("assert True\\n")
+        report = self.text_result(self.tool("validate_agent_workspace", {
+            "task_id": "vehicle-001",
+        }))
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["unauthorized_files"], ["tests/test_escape.py"])
+        released = self.text_result(self.tool("release_agent_workspace", {
+            "task_id": "vehicle-001",
+        }))
+        self.assertEqual(released["status"], "released")
+        self.assertTrue(worktree.is_dir())
+
+    def test_mcp_agent_workspace_tool_rejects_overlapping_scope(self):
+        self.tool("create_agent_workspace", {
+            "agent_id": "claude", "task_id": "vehicle-001",
+            "owned_paths": ["game/vehicles"],
+        })
+        result = self.tool("create_agent_workspace", {
+            "agent_id": "chatgpt", "task_id": "review-001",
+            "owned_paths": ["game"],
+        })
+        self.assertTrue(result["isError"])
+        self.assertIn("File ownership conflict", result["content"][0]["text"])
 
     def test_tools_call_rejects_falsey_non_object_arguments(self):
         for invalid in ([], "", 0, False, None):

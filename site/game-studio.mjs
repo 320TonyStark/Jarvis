@@ -106,7 +106,7 @@ export function buildPlatformer(rng){
   const platforms=[];let x=0,y=470;
   for(let i=0;i<18;i++){
     const w=i===0?300:190+rng()*90;
-    if(i>0){x+=w+55+rng()*45;y=Math.max(320,Math.min(510,y+(rng()-.5)*95));}
+    if(i>0){x=platforms[i-1].x+platforms[i-1].w+55+rng()*45;y=Math.max(320,Math.min(510,y+(rng()-.5)*95));}
     platforms.push({x,y,w,h:26});
   }
   const relics=platforms.slice(1,-1).filter((p,i)=>i%2===0).map((p,i)=>({x:p.x+p.w*(.35+(i%2)*.3),y:p.y-45-(i%3)*12}));

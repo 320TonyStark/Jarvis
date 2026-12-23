@@ -75,6 +75,11 @@ and Godot script/parse errors; sandbox infrastructure failures are surfaced
 without wasting another generation. `OLLAMA_NUM_PREDICT` can raise the output budget from its default;
 the accepted range is 256–32768 tokens.
 
+The GitHub Godot workflow also runs a small project-resource check through
+the same Bubblewrap sandbox and behavior-test execution path before its normal
+editor-import and headless-scene checks. This guards the isolation runner itself
+without depending on the not-yet-implemented F8 overlay.
+
 ## What a pass means
 
 A pass means the explicit static contract matched and the named independent

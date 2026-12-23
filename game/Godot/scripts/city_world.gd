@@ -76,6 +76,8 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 	var wall_colors := [Color("#c7b99f"),Color("#a96e56"),Color("#71868c"),Color("#c8c6b9"),Color("#8a8176")]
 	var wall_color: Color = wall_colors[_rng.randi_range(0, wall_colors.size()-1)]
 	var trim := Color("#343c43")
+	if _try_make_blender_building(center, x, z, floors):
+		return
 	var building := Node3D.new()
 	building.name = "Building_%02d_%02d" % [x,z]
 	building.position = center
@@ -113,6 +115,59 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 	door.set("building_label", building.name)
 	door.set("room_title", ["Corner Cafe","Neighborhood Office","Design Studio","Community Center"][int((x+z)%4)])
 	building.add_child(door)
+
+
+func _try_make_blender_building(center: Vector3, x: int, z: int, floors: int) -> bool:
+	var variant := "SM_Lowrise" if floors <= 3 else ("SM_Midrise" if floors <= 5 else "SM_Corner")
+	var asset_path := "res://assets/generated/" + variant + ".glb"
+	if not ResourceLoader.exists(asset_path):
+		return false
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		push_warning("Blender building asset could not be loaded: " + asset_path)
+		return false
+	var dimensions := Vector3(15.5, 9.6, 15.5)
+	if variant == "SM_Midrise":
+		dimensions = Vector3(16.0, 15.8, 15.0)
+	elif variant == "SM_Corner":
+		dimensions = Vector3(15.0, 18.6, 15.5)
+	var building := Node3D.new()
+	building.name = "Building_%02d_%02d" % [x,z]
+	building.position = center
+	add_child(building)
+	var model := packed.instantiate()
+	model.name = "BlenderAuthoredArchitecture"
+	building.add_child(model)
+	# Collision follows the same open-front layout as the original buildings.
+	_add_building_collision(building, "BackWall", Vector3(0,dimensions.y*0.5,dimensions.z*0.5), Vector3(dimensions.x,dimensions.y,0.45))
+	_add_building_collision(building, "LeftWall", Vector3(-dimensions.x*0.5,dimensions.y*0.5,0), Vector3(0.45,dimensions.y,dimensions.z))
+	_add_building_collision(building, "RightWall", Vector3(dimensions.x*0.5,dimensions.y*0.5,0), Vector3(0.45,dimensions.y,dimensions.z))
+	_add_building_collision(building, "FrontLeft", Vector3(-dimensions.x*0.34,dimensions.y*0.5,-dimensions.z*0.5), Vector3(dimensions.x*0.32,dimensions.y,0.45))
+	_add_building_collision(building, "FrontRight", Vector3(dimensions.x*0.34,dimensions.y*0.5,-dimensions.z*0.5), Vector3(dimensions.x*0.32,dimensions.y,0.45))
+	var door := Area3D.new()
+	door.name = "Entrance"
+	door.position = Vector3(0,1.2,-dimensions.z*0.5-0.38)
+	var shape_node := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.2,2.4,1.0)
+	shape_node.shape = shape
+	door.add_child(shape_node)
+	door.set_script(load("res://scripts/interactable_building.gd"))
+	door.set("building_label", building.name)
+	door.set("room_title", ["Corner Cafe","Neighborhood Office","Design Studio","Community Center"][int((x+z)%4)])
+	building.add_child(door)
+	return true
+
+func _add_building_collision(parent: Node3D, label: String, position: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.position = position
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	parent.add_child(body)
 
 func _solid_box(label: String, position: Vector3, size: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()

@@ -40,6 +40,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_container_window.visible = false
 		else:
 			_refresh_inventory()
+		_set_player_ui_state(_inventory_window.visible)
 		get_viewport().set_input_as_handled()
 
 func show_message(message: String) -> void:
@@ -53,12 +54,19 @@ func open_container(container_id: String, title: String) -> void:
 	_container_window.visible = true
 	_refresh_inventory()
 	_refresh_container()
+	_set_player_ui_state(true)
 	show_message("Searching %s" % title)
 
 func close_loot() -> void:
 	_inventory_window.visible = false
 	_container_window.visible = false
 	_active_container = ""
+	_set_player_ui_state(false)
+
+func _set_player_ui_state(open: bool) -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.has_method("set_ui_open"):
+		player.set_ui_open(open)
 
 func _build_survival_readout() -> void:
 	_survival_label = Label.new()

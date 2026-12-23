@@ -13,6 +13,7 @@ var hunger: float = 100.0
 var thirst: float = 100.0
 var health: float = 100.0
 var infected: bool = false
+var pan_equipped: bool = false
 var inventory: Array[Dictionary] = []
 var containers: Dictionary = {}
 var _needs_clock := 0.0
@@ -21,7 +22,6 @@ func _ready() -> void:
 	load_game()
 	if inventory.is_empty():
 		add_item("Bandage", 2)
-		add_item("Can Opener", 1)
 		add_item("Noodles", 1)
 
 func _process(delta: float) -> void:
@@ -51,9 +51,11 @@ func add_item(item_name: String, amount: int = 1) -> void:
 		if String(stack.get("name", "")) == item_name:
 			stack["count"] = int(stack.get("count", 0)) + amount
 			inventory_changed.emit()
+			save_game()
 			return
 	inventory.append({"name": item_name, "count": amount})
 	inventory_changed.emit()
+	save_game()
 
 func remove_item(item_name: String, amount: int = 1) -> bool:
 	for index in range(inventory.size()):
@@ -62,6 +64,7 @@ func remove_item(item_name: String, amount: int = 1) -> bool:
 			if int(inventory[index]["count"]) <= 0:
 				inventory.remove_at(index)
 			inventory_changed.emit()
+			save_game()
 			return true
 	return false
 
@@ -79,6 +82,11 @@ func use_inventory_item(item_name: String) -> String:
 				thirst = minf(100.0, thirst + 2.0)
 				survival_changed.emit(hunger, thirst, health, infected)
 				return "You ate a pack of noodles."
+		"Canned Beans", "Canned Corn", "Canned Soup":
+			if remove_item(item_name):
+				hunger = minf(100.0, hunger + 19.0)
+				survival_changed.emit(hunger, thirst, health, infected)
+				return "You ate %s." % item_name.to_lower()
 		"Sealed Canned Beans", "Sealed Canned Corn", "Sealed Canned Soup":
 			return "Open this can with a Can Opener first."
 		"Water Bottle":
@@ -92,6 +100,7 @@ func use_inventory_item(item_name: String) -> String:
 				survival_changed.emit(hunger, thirst, health, infected)
 				return "You used a bandage."
 		"Frying Pan":
+			pan_equipped = true
 			return "Frying pan equipped. Left-click to swing it."
 	return "Nothing to use that item on."
 
@@ -124,6 +133,7 @@ func take_from_container(container_id: String, item_name: String) -> bool:
 				contents.remove_at(index)
 			add_item(item_name)
 			container_changed.emit(container_id)
+			save_game()
 			return true
 	return false
 
@@ -138,6 +148,7 @@ func store_in_container(container_id: String, item_name: String) -> bool:
 			return true
 	contents.append({"name": item_name, "count": 1})
 	container_changed.emit(container_id)
+	save_game()
 	return true
 
 func receive_zombie_bite() -> void:
@@ -154,6 +165,9 @@ func save_game() -> void:
 	save.set_value("player", "thirst", thirst)
 	save.set_value("player", "health", health)
 	save.set_value("player", "infected", infected)
+	save.set_value("player", "inventory", inventory)
+	save.set_value("player", "containers", containers)
+	save.set_value("player", "pan_equipped", pan_equipped)
 	var error := save.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Could not save Jarvis City progress: %s" % error_string(error))
@@ -168,3 +182,9 @@ func load_game() -> void:
 	thirst = clampf(float(save.get_value("player", "thirst", 100.0)), 0.0, 100.0)
 	health = clampf(float(save.get_value("player", "health", 100.0)), 1.0, 100.0)
 	infected = bool(save.get_value("player", "infected", false))
+	pan_equipped = bool(save.get_value("player", "pan_equipped", false))
+	inventory.clear()
+	for entry in save.get_value("player", "inventory", []):
+		if entry is Dictionary:
+			inventory.append(entry)
+	containers = save.get_value("player", "containers", {})

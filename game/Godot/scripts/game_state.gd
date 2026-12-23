@@ -17,6 +17,7 @@ var pan_equipped: bool = false
 var inventory: Array[Dictionary] = []
 var containers: Dictionary = {}
 var _needs_clock := 0.0
+var _save_clock := 0.0
 
 func _ready() -> void:
 	load_game()
@@ -30,11 +31,15 @@ func _process(delta: float) -> void:
 		return
 	var elapsed := _needs_clock
 	_needs_clock = 0.0
+	_save_clock += elapsed
 	hunger = maxf(0.0, hunger - 0.18 * elapsed)
 	thirst = maxf(0.0, thirst - 0.28 * elapsed)
 	if hunger <= 0.0 or thirst <= 0.0:
 		health = maxf(1.0, health - 0.35 * elapsed)
 	survival_changed.emit(hunger, thirst, health, infected)
+	if _save_clock >= 30.0:
+		_save_clock = 0.0
+		save_game()
 
 func complete_job(title: String, reward: int) -> void:
 	var safe_reward := maxi(0, reward)
@@ -81,11 +86,13 @@ func use_inventory_item(item_name: String) -> String:
 				hunger = minf(100.0, hunger + 24.0)
 				thirst = minf(100.0, thirst + 2.0)
 				survival_changed.emit(hunger, thirst, health, infected)
+				save_game()
 				return "You ate a pack of noodles."
 		"Canned Beans", "Canned Corn", "Canned Soup":
 			if remove_item(item_name):
 				hunger = minf(100.0, hunger + 19.0)
 				survival_changed.emit(hunger, thirst, health, infected)
+				save_game()
 				return "You ate %s." % item_name.to_lower()
 		"Sealed Canned Beans", "Sealed Canned Corn", "Sealed Canned Soup":
 			return "Open this can with a Can Opener first."
@@ -93,11 +100,13 @@ func use_inventory_item(item_name: String) -> String:
 			if remove_item("Water Bottle"):
 				thirst = minf(100.0, thirst + 38.0)
 				survival_changed.emit(hunger, thirst, health, infected)
+				save_game()
 				return "You drank some water."
 		"Bandage":
 			if health < 100.0 and remove_item("Bandage"):
 				health = minf(100.0, health + 18.0)
 				survival_changed.emit(hunger, thirst, health, infected)
+				save_game()
 				return "You used a bandage."
 		"Frying Pan":
 			pan_equipped = true
@@ -158,6 +167,7 @@ func receive_zombie_bite() -> void:
 	# Infection is transmitted only by a zombie bite (saliva), never by blood.
 	infected = true
 	survival_changed.emit(hunger, thirst, health, infected)
+	save_game()
 
 func save_game() -> void:
 	var save := ConfigFile.new()

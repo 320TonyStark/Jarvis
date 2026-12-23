@@ -47,7 +47,7 @@ func _build_room() -> void:
 		{"name":"Water Bottle","count":2},{"name":"Noodles","count":1}
 	])
 	_solid_box("CardboardBox", Vector3(-4.0,0.5,2.2), Vector3(1.4,1.0,1.2), Color("#9a7955"))
-	_make_container("Cardboard box","hall_box",Vector3(-4.0,1.2,2.2),Vector3(1.4,1.5,1.2),[
+	_make_container("Cardboard box","hall_box",Vector3(-4.0,1.2,2.9),Vector3(1.4,1.5,1.2),[
 		{"name":"Bandage","count":1},{"name":"Noodles","count":1}
 	])
 	var workstation := Area3D.new()

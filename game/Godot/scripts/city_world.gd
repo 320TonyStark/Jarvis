@@ -37,6 +37,7 @@ func generate_city() -> void:
 			_make_building(center, x, z)
 	_spawn_traffic(4, half)
 	_spawn_pedestrians(10)
+	_spawn_zombies(8, half)
 	_spawn_player_car()
 	_spawn_street_furniture(half)
 	_flush_visual_batches()
@@ -113,7 +114,7 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 	door.add_child(door_shape_node)
 	door.set_script(load("res://scripts/interactable_building.gd"))
 	door.set("building_label", building.name)
-	door.set("room_title", ["Corner Cafe","Neighborhood Office","Design Studio","Community Center"][int((x+z)%4)])
+	door.set("room_title", ["Suburban Family Home","Small Neighborhood Home","Abandoned House","Corner House"][int((x+z)%4)])
 	building.add_child(door)
 
 
@@ -154,7 +155,7 @@ func _try_make_blender_building(center: Vector3, x: int, z: int, floors: int) ->
 	door.add_child(shape_node)
 	door.set_script(load("res://scripts/interactable_building.gd"))
 	door.set("building_label", building.name)
-	door.set("room_title", ["Corner Cafe","Neighborhood Office","Design Studio","Community Center"][int((x+z)%4)])
+	door.set("room_title", ["Suburban Family Home","Small Neighborhood Home","Abandoned House","Corner House"][int((x+z)%4)])
 	building.add_child(door)
 	return true
 
@@ -414,3 +415,17 @@ func _flush_mesh_visual_batches() -> void:
 		instance.material_override = batch["material"]
 		add_child(instance)
 	_mesh_visual_batches.clear()
+
+
+func _spawn_zombies(count: int, half: float) -> void:
+	for index in range(count):
+		var zombie := CharacterBody3D.new()
+		zombie.name = "WanderingZombie_%02d" % index
+		zombie.set_script(load("res://scripts/zombie.gd"))
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var along := _rng.randf_range(-half, half)
+		if index % 4 < 2:
+			zombie.position = Vector3(side * (half + 8.0), 0.0, along)
+		else:
+			zombie.position = Vector3(along, 0.0, side * (half + 8.0))
+		add_child(zombie)

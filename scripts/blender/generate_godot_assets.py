@@ -256,11 +256,13 @@ def main():
     for index,(name,width,depth,height,wall) in enumerate(buildings):
         objs=make_building(name,width,depth,height,wall,brick,trim,glass,metal,rng)
         # Keep source scene arranged as a small Blender blockout/showcase.
+        # Export each modular building at a clean local origin for Godot placement.
+        export_selected(out/(name+".glb"),objs)
+        # Offset only the saved Blender showcase copy after the modular export.
         for obj in objs:
             obj.location.x += (index-1)*21.0
         building_objects[name]=objs
         all_objects.extend(objs)
-        export_selected(out/(name+".glb"),objs)
         manifest.append({"name":name,"dimensions_m":[width,depth,height],
                          "glb":name+".glb","mesh_objects":len(objs)})
     props=add_street_props(rng,concrete,metal,wood,material("M_Olive_Foliage",(0.12,0.17,0.105),0.92))

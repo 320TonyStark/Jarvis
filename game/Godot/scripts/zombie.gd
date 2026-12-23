@@ -12,6 +12,8 @@ var _wander_clock := 0.0
 var _bite_cooldown := 0.0
 var _groan_clock := 2.0
 var _player: Node3D
+var _visual_body: MeshInstance3D
+var _stumble_phase := 0.0
 
 func _ready() -> void:
 	add_to_group("zombies")
@@ -21,6 +23,7 @@ func _ready() -> void:
 	mesh.radius = 0.38
 	mesh.height = 1.75
 	body.mesh = mesh
+	_visual_body = body
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("#65705d")
 	mat.roughness = 0.98
@@ -36,6 +39,11 @@ func _ready() -> void:
 	_groan_clock = randf_range(1.0, 4.0)
 
 func _process(delta: float) -> void:
+	_stumble_phase += delta * (3.0 if velocity.length() > 0.15 else 1.2)
+	if is_instance_valid(_visual_body):
+		_visual_body.rotation.z = sin(_stumble_phase) * 0.11
+		_visual_body.rotation.x = cos(_stumble_phase * 0.57) * 0.045
+		_visual_body.position.x = sin(_stumble_phase * 0.5) * 0.035
 	_groan_clock -= delta
 	if _groan_clock <= 0.0:
 		_groan_clock = randf_range(3.0, 7.0)

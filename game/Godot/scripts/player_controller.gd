@@ -14,6 +14,7 @@ var _mouse_captured := true
 @onready var ray: RayCast3D = $Head/Camera3D/InteractionRay
 
 func _ready() -> void:
+	add_to_group("player")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	ray.target_position = Vector3(0.0, 0.0, -interaction_distance)
 
@@ -26,8 +27,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_mouse_captured = false
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_mouse_captured = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if _mouse_captured:
+			_attack_with_pan()
+		else:
+			_mouse_captured = true
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("interact") and _mouse_captured:
 		_interact()
 
@@ -53,3 +57,27 @@ func _interact() -> void:
 		target.interact(self)
 	elif target and target.get_parent() and target.get_parent().has_method("interact"):
 		target.get_parent().interact(self)
+
+func _attack_with_pan() -> void:
+	if not GameState.has_item("Frying Pan"):
+		return
+	var best: Node = null
+	var best_distance := 2.35
+	var forward := -global_transform.basis.z
+	for zombie in get_tree().get_nodes_in_group("zombies"):
+		var offset: Vector3 = zombie.global_position - global_position
+		var distance := offset.length()
+		if distance < best_distance and forward.dot(offset.normalized()) > 0.1:
+			best = zombie
+			best_distance = distance
+	if best and best.has_method("take_hit"):
+		best.take_hit(55.0)
+		var hud := get_tree().get_first_node_in_group("city_hud")
+		if hud:
+			hud.show_message("You swung the frying pan.")
+
+func receive_zombie_bite() -> void:
+	GameState.receive_zombie_bite()
+	var hud := get_tree().get_first_node_in_group("city_hud")
+	if hud:
+		hud.show_message("A zombie bit you. Saliva exposure: infection risk!")

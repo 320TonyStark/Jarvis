@@ -28,6 +28,8 @@ func _build_room() -> void:
 	_solid_box("UpperCabinetRight", Vector3(1.45,2.55,-5.45), Vector3(1.8,1.25,0.55), Color("#8b765e"))
 	_solid_box("KitchenSink", Vector3(-0.85,1.98,-4.55), Vector3(1.0,0.08,0.68), Color("#9da7a4"))
 	_solid_box("Stove", Vector3(1.35,1.98,-4.55), Vector3(1.2,0.12,0.82), Color("#292d2e"))
+	_solid_box("Refrigerator", Vector3(4.55,1.25,-4.65), Vector3(1.5,2.5,1.35), Color("#89918e"))
+	_solid_box("FryingPanProp", Vector3(1.35,2.12,-4.55), Vector3(0.62,0.045,0.42), Color("#30383a"))
 	_solid_box("Fridge", Vector3(4.6,1.25,-4.7), Vector3(1.65,2.5,1.45), Color("#9aa09b"))
 	_solid_box("DiningTable", Vector3(-2.0,0.85,-0.9), Vector3(2.8,0.14,1.6), Color("#674b35"))
 	_solid_box("Sofa", Vector3(2.5,0.65,2.2), Vector3(3.5,1.1,1.3), Color("#5d5c52"))
@@ -40,6 +42,9 @@ func _build_room() -> void:
 	])
 	_make_container("Pantry cupboard","pantry_cupboard",Vector3(3.5,1.6,-3.4),Vector3(1.3,2.0,0.8),[
 		{"name":"Sealed Canned Corn","count":2},{"name":"Water Bottle","count":1},{"name":"Sealed Canned Soup","count":1}
+	])
+	_make_container("Refrigerator","refrigerator",Vector3(4.55,1.25,-3.9),Vector3(1.5,2.5,1.1),[
+		{"name":"Water Bottle","count":2},{"name":"Noodles","count":1}
 	])
 	_solid_box("CardboardBox", Vector3(-4.0,0.5,2.2), Vector3(1.4,1.0,1.2), Color("#9a7955"))
 	_make_container("Cardboard box","hall_box",Vector3(-4.0,1.2,2.2),Vector3(1.4,1.5,1.2),[

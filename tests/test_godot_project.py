@@ -51,6 +51,23 @@ class GodotProjectStructureTests(unittest.TestCase):
         self.assertIn("set_instance_transform",source)
         self.assertIn("parent.transform * Transform3D",source)
 
+    def test_static_street_furniture_is_batched_with_shared_meshes(self):
+        source=(ROOT/"game/Godot/scripts/city_world.gd").read_text(encoding="utf-8")
+        for token in (
+            "_static_meshes",
+            "_mesh_visual_batches",
+            "_queue_mesh_visual",
+            "_flush_mesh_visual_batches()",
+            '"tree_trunks"',
+            '"tree_crowns"',
+            '"lamp_posts"',
+            '"lamp_heads"',
+            "MultiMesh.new()",
+            "set_instance_transform",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token,source)
+
     def test_drivable_car_has_enter_drive_and_exit(self):
         source=(ROOT/"game/Godot/scripts/driveable_car.gd").read_text(encoding="utf-8")
         for token in ("func interact(","func _physics_process(","func _exit_vehicle(","move_and_slide()"):

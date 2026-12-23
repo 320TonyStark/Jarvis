@@ -45,7 +45,7 @@ func _physics_process(delta: float) -> void:
 	_bite_cooldown = maxf(0.0, _bite_cooldown - delta)
 	if not is_on_floor():
 		velocity.y -= float(ProjectSettings.get_setting("physics/3d/default_gravity")) * delta
-	_player = get_tree().get_first_node_in_group("player")
+	_player = get_tree().get_first_node_in_group("player") as Node3D
 	var destination := _target
 	var speed := walk_speed
 	if _player and global_position.distance_to(_player.global_position) <= detection_range:

@@ -1,0 +1,51 @@
+name: Build Blender neighborhood assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/blender/generate_godot_assets.py"
+      - "scripts/game_pipeline.py"
+      - ".github/workflows/blender-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Generate Blender source and Godot exports
+        run: python scripts/game_pipeline.py --blender blender generate-assets
+      - name: Verify all deliverables
+        run: |
+          set -euo pipefail
+          test -s game/Godot/assets/generated/jarvis_abandoned_neighborhood.blend
+          test -s game/Godot/assets/generated/SM_Lowrise.glb
+          test -s game/Godot/assets/generated/SM_Midrise.glb
+          test -s game/Godot/assets/generated/SM_Corner.glb
+          test -s game/Godot/assets/generated/jarvis_abandoned_neighborhood.glb
+          test -s game/Godot/assets/generated/jarvis_modular_city.glb
+          test -s game/Godot/assets/generated/asset_manifest.json
+          test -s game/Godot/artifacts/Jarvis_City_Preview.png
+          echo "All Blender deliverables exist and are non-empty."
+      - name: Upload Blender deliverables
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Blender-Abandoned-Neighborhood
+          path: |
+            game/Godot/assets/generated/*.blend
+            game/Godot/assets/generated/*.glb
+            game/Godot/assets/generated/asset_manifest.json
+            game/Godot/artifacts/Jarvis_City_Preview.png
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 30

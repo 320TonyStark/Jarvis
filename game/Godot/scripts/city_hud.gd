@@ -79,9 +79,9 @@ func _build_survival_readout() -> void:
 func _build_loot_windows() -> void:
 	var screen := get_viewport().get_visible_rect().size
 	_inventory_window = _make_window("INVENTORY", Vector2(maxf(20.0,screen.x*0.5-430.0),maxf(100.0,screen.y*0.5-230.0)), Vector2(400,430))
-	_inventory_list = _inventory_window.get_node("Margin/VBox/Scroll/Items")
+	_inventory_list = _inventory_window.get_node("Margin/VBox/Scroll/Items") as VBoxContainer
 	_container_window = _make_window("CONTAINER", Vector2(maxf(440.0,screen.x*0.5+30.0),maxf(100.0,screen.y*0.5-230.0)), Vector2(400,430))
-	_container_list = _container_window.get_node("Margin/VBox/Scroll/Items")
+	_container_list = _container_window.get_node("Margin/VBox/Scroll/Items") as VBoxContainer
 	_inventory_window.visible = false
 	_container_window.visible = false
 

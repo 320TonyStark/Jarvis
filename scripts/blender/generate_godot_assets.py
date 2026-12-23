@@ -250,6 +250,13 @@ def main():
         ("SM_Midrise",16.0,15.0,15.8,brick),
         ("SM_Corner",15.0,15.5,18.6,concrete),
     ]
+    building_exports = {
+        "SM_Lowrise": "SM_Lowrise.glb",
+        "SM_Midrise": "SM_Midrise.glb",
+        "SM_Corner": "SM_Corner.glb",
+    }
+    # Keep the former showcase filename as a compatibility alias for older tools.
+    legacy_showcase_filename = "jarvis_modular_city.glb"
     building_objects={}
     all_objects=[]
     manifest=[]
@@ -257,7 +264,7 @@ def main():
         objs=make_building(name,width,depth,height,wall,brick,trim,glass,metal,rng)
         # Keep source scene arranged as a small Blender blockout/showcase.
         # Export each modular building at a clean local origin for Godot placement.
-        export_selected(out/(name+".glb"),objs)
+        export_selected(out/building_exports[name],objs)
         # Offset only the saved Blender showcase copy after the modular export.
         for obj in objs:
             obj.location.x += (index-1)*21.0
@@ -277,10 +284,12 @@ def main():
     blend=out/"jarvis_abandoned_neighborhood.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend))
     export_selected(out/"jarvis_abandoned_neighborhood.glb",all_objects)
+    export_selected(out/legacy_showcase_filename,all_objects)
     render_preview(preview)
     manifest_data={"engine_target":"Godot 4.8","format":"glTF 2.0 binary",
         "generator":"Jarvis Blender Abandoned Neighborhood Kit","blender_version":bpy.app.version_string,
         "blend":blend.name,"showcase_glb":"jarvis_abandoned_neighborhood.glb",
+        "legacy_showcase_glb":legacy_showcase_filename,
         "preview":preview.name,"buildings":manifest,
         "street_props":len(props),"features":["procedural weathered PBR materials",
         "beveled masonry facade modules","recessed framed windows and sills",

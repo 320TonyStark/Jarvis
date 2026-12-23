@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090d16">
+  <meta name="description" content="Live Jarvis City game diagnostics.">
+  <title>Jarvis — Game Diagnostics</title>
+  <link rel="stylesheet" href="/diagnostics.css">
+</head>
+<body>
+  <main class="dashboard">
+    <header class="topbar">
+      <div><div class="eyebrow">JARVIS CITY / ENGINE TELEMETRY</div><h1>Game Diagnostics</h1><p>Live measurements from the running Godot game.</p></div>
+      <div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-label">CONNECTING</span><small id="last-seen">Waiting for first sample</small></div>
+    </header>
+    <section class="metrics" aria-label="Live performance metrics">
+      <article class="metric primary-metric"><span>FRAMES PER SECOND</span><strong id="fps">—</strong><small id="fps-status">Target: 60 FPS</small></article>
+      <article class="metric"><span>FRAME INTERVAL</span><strong id="frame-time">—</strong><small>Milliseconds per frame</small></article>
+      <article class="metric"><span>GODOT MEMORY</span><strong id="memory">—</strong><small>Static engine memory</small></article>
+      <article class="metric"><span>DRAW CALLS</span><strong id="draw-calls">—</strong><small>Current rendered frame</small></article>
+      <article class="metric"><span>OBJECTS</span><strong id="objects">—</strong><small id="nodes">— nodes</small></article>
+      <article class="metric"><span>RENDERED GEOMETRY</span><strong id="render-objects">—</strong><small id="primitives">— primitives</small></article>
+      <article class="metric"><span>NPCs</span><strong id="npcs">—</strong><small>Tracked in game_npcs group</small></article>
+      <article class="metric"><span>VEHICLES</span><strong id="vehicles">—</strong><small>Tracked in game_vehicles group</small></article>
+    </section>
+    <section class="charts">
+      <article class="panel"><div class="panel-heading"><div><span class="eyebrow">PERFORMANCE HISTORY</span><h2>FPS over time</h2></div><span class="legend"><i></i> FPS <b>—</b> 60 target</span></div><canvas id="fps-chart" height="180" aria-label="FPS history chart"></canvas></article>
+      <article class="panel"><div class="panel-heading"><div><span class="eyebrow">FRAME PACING</span><h2>Frame interval</h2></div><span class="legend"><i></i> ms <b>—</b> 16.67 ms target</span></div><canvas id="frame-chart" height="180" aria-label="Frame interval history chart"></canvas></article>
+    </section>
+    <section class="bottom-grid">
+      <article class="panel"><div class="eyebrow">HARDWARE METRICS</div><h2>System utilization</h2><div class="unavailable"><b>CPU utilization</b><span>Not available from the current portable telemetry feed</span></div><div class="unavailable"><b>GPU utilization</b><span>Not available from the current portable telemetry feed</span></div><p class="note" id="metrics-note">Waiting for telemetry details.</p></article>
+      <article class="panel"><div class="eyebrow">MONITOR STATUS</div><h2>Telemetry health</h2><div class="status-row"><span>Samples received</span><b id="samples">0</b></div><div class="status-row"><span>Update interval</span><b>~0.5 seconds</b></div><div class="status-row"><span>History retained</span><b>Last 300 samples</b></div><div class="status-row"><span>Game session</span><b id="session">—</b></div><p class="note">This dashboard is read-only. Closing it does not affect the game.</p></article>
+    </section>
+    <footer>JARVIS LOCAL DIAGNOSTICS <span>Godot 4.8 · Loopback telemetry</span></footer>
+  </main>
+  <script src="/diagnostics.js" defer></script>
+</body>
+</html>

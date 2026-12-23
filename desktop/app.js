@@ -2,6 +2,7 @@ const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s
 const state={base:sessionStorage.getItem("jarvisBase")||"http://127.0.0.1:8765",token:sessionStorage.getItem("jarvisToken")||"",tasks:[],health:null};
 let installPrompt=null;
 const installButton=$("#install-app");
+$("#open-game-diagnostics").addEventListener("click",()=>{window.open("/diagnostics.html","jarvis-game-diagnostics","popup,width=1280,height=900,resizable=yes,scrollbars=yes")});
 window.addEventListener("beforeinstallprompt",event=>{
   event.preventDefault();
   installPrompt=event;

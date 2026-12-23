@@ -155,7 +155,7 @@ func _try_make_blender_building(center: Vector3, x: int, z: int, floors: int) ->
 	door.add_child(shape_node)
 	door.set_script(load("res://scripts/interactable_building.gd"))
 	door.set("building_label", building.name)
-	door.set("room_title", ["Corner Cafe","Neighborhood Office","Design Studio","Community Center"][int((x+z)%4)])
+	door.set("room_title", ["Suburban Family Home","Small Neighborhood Home","Abandoned House","Corner House"][int((x+z)%4)])
 	building.add_child(door)
 	return true
 

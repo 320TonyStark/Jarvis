@@ -189,13 +189,65 @@ func _mesh_box(label: String, size: Vector3, color: Color) -> MeshInstance3D:
 	node.material_override = _material("color_"+str(color),color)
 	return node
 
-func _material(key: String, color: Color, roughness: float = 0.82) -> StandardMaterial3D:
+func _material(key: String, color: Color, roughness: float = 0.82) -> Material:
 	if not _materials.has(key):
-		var material := StandardMaterial3D.new()
-		material.albedo_color = color
-		material.roughness = roughness
+		var material := ShaderMaterial.new()
+		material.shader = _weathered_surface_shader()
+		material.set_shader_parameter("base_color", color)
+		material.set_shader_parameter("base_roughness", roughness)
 		_materials[key] = material
 	return _materials[key]
+
+func _weathered_surface_shader() -> Shader:
+	if _materials.has("__weathered_shader"):
+		return _materials["__weathered_shader"]
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform vec4 base_color : source_color = vec4(0.45, 0.45, 0.45, 1.0);
+uniform float base_roughness : hint_range(0.0, 1.0) = 0.82;
+varying vec3 world_position;
+
+float hash_noise(vec3 p) {
+	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float value_noise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash_noise(i);
+	float b = hash_noise(i + vec3(1.0, 0.0, 0.0));
+	float c = hash_noise(i + vec3(0.0, 1.0, 0.0));
+	float d = hash_noise(i + vec3(1.0, 1.0, 0.0));
+	float e = hash_noise(i + vec3(0.0, 0.0, 1.0));
+	float f1 = hash_noise(i + vec3(1.0, 0.0, 1.0));
+	float g = hash_noise(i + vec3(0.0, 1.0, 1.0));
+	float h = hash_noise(i + vec3(1.0, 1.0, 1.0));
+	return mix(mix(mix(a,b,f.x),mix(c,d,f.x),f.y),
+		mix(mix(e,f1,f.x),mix(g,h,f.x),f.y),f.z);
+}
+
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	float broad_grime = value_noise(world_position * 0.24);
+	float fine_wear = value_noise(world_position * 2.8);
+	float mottling = mix(0.88, 1.08, broad_grime) * mix(0.96, 1.035, fine_wear);
+	float lower_wall_dirt = 1.0 - smoothstep(0.0, 2.8, world_position.y);
+	float grime = mix(1.0, 0.72 + broad_grime * 0.12, lower_wall_dirt * 0.32);
+	ALBEDO = base_color.rgb * mottling * grime;
+	ROUGHNESS = clamp(base_roughness + (1.0 - fine_wear) * 0.12, 0.58, 1.0);
+}
+"""
+	_materials["__weathered_shader"] = shader
+	return shader
 
 func _spawn_traffic(count: int, half: float) -> void:
 	var extent := half + 0.5

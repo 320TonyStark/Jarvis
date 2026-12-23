@@ -90,6 +90,18 @@ class GodotProjectStructureTests(unittest.TestCase):
         self.assertIn('city_hud', (ROOT/"game/Godot/scripts/city_hud.gd").read_text(encoding="utf-8"))
         self.assertIn('CASH',hud)
 
+    def test_survival_horror_visual_environment_and_weathered_materials(self):
+        scene=(ROOT/"game/Godot/scenes/main.tscn").read_text(encoding="utf-8")
+        world=(ROOT/"game/Godot/scripts/city_world.gd").read_text(encoding="utf-8")
+        for token in ("fog_enabled = true","fog_density =","tonemap_mode = 2",
+                      "adjustment_contrast =","adjustment_saturation ="):
+            with self.subTest(token=token):
+                self.assertIn(token,scene)
+        for token in ("_weathered_surface_shader","broad_grime","fine_wear",
+                      "ROUGHNESS =","lower_wall_dirt"):
+            with self.subTest(token=token):
+                self.assertIn(token,world)
+
     def test_blender_generator_exports_glb(self):
         source=(ROOT/"scripts/blender/generate_godot_assets.py").read_text(encoding="utf-8")
         self.assertIn('export_format="GLB"',source)

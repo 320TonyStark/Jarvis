@@ -9,6 +9,9 @@ var _materials: Dictionary = {}
 # Static decorative boxes share a small number of MultiMesh draw calls instead
 # of creating hundreds of individual MeshInstance3D nodes.
 var _visual_batches: Dictionary = {}
+# Shared meshes and MultiMesh batches for repeated static trees and streetlights.
+var _static_meshes: Dictionary = {}
+var _mesh_visual_batches: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -37,6 +40,7 @@ func generate_city() -> void:
 	_spawn_player_car()
 	_spawn_street_furniture(half)
 	_flush_visual_batches()
+	_flush_mesh_visual_batches()
 
 func _make_ground() -> void:
 	_solid_box("Ground", Vector3(0,-0.4,0), Vector3(210,0.8,210), Color("#65756d"))
@@ -241,43 +245,65 @@ func _spawn_street_furniture(half: float) -> void:
 			_make_street_lamp(Vector3(sx*7.8,0,sz*7.8))
 
 func _make_tree(position: Vector3) -> void:
-	var trunk := MeshInstance3D.new()
-	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.16
-	trunk_mesh.bottom_radius = 0.24
-	trunk_mesh.height = 1.8
-	trunk.mesh = trunk_mesh
-	trunk.position = position+Vector3(0,0.9,0)
-	trunk.material_override = _material("tree_bark",Color("#594334"))
-	add_child(trunk)
-	var crown := MeshInstance3D.new()
-	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = 1.15
-	crown_mesh.height = 2.25
-	crown.mesh = crown_mesh
-	crown.position = position+Vector3(0,2.55,0)
-	crown.material_override = _material("tree_leaves",Color("#526e55"))
-	add_child(crown)
+	if not _static_meshes.has("tree_trunk"):
+		var new_trunk_mesh := CylinderMesh.new()
+		new_trunk_mesh.top_radius = 0.16
+		new_trunk_mesh.bottom_radius = 0.24
+		new_trunk_mesh.height = 1.8
+		_static_meshes["tree_trunk"] = new_trunk_mesh
+	if not _static_meshes.has("tree_crown"):
+		var new_crown_mesh := SphereMesh.new()
+		new_crown_mesh.radius = 1.15
+		new_crown_mesh.height = 2.25
+		_static_meshes["tree_crown"] = new_crown_mesh
+	_queue_mesh_visual("tree_trunks", _static_meshes["tree_trunk"], position+Vector3(0,0.9,0), _material("tree_bark",Color("#594334")))
+	_queue_mesh_visual("tree_crowns", _static_meshes["tree_crown"], position+Vector3(0,2.55,0), _material("tree_leaves",Color("#526e55")))
 
 func _make_street_lamp(position: Vector3) -> void:
-	var post := MeshInstance3D.new()
-	var post_mesh := CylinderMesh.new()
-	post_mesh.top_radius = 0.07
-	post_mesh.bottom_radius = 0.1
-	post_mesh.height = 4.8
-	post.mesh = post_mesh
-	post.position = position+Vector3(0,2.4,0)
-	post.material_override = _material("lamp_post",Color("#303941"))
-	add_child(post)
-	var head := MeshInstance3D.new()
-	var head_mesh := BoxMesh.new()
-	head_mesh.size = Vector3(0.75,0.18,0.32)
-	head.mesh = head_mesh
-	head.position = position+Vector3(0.25,4.75,0)
-	var lamp_material := StandardMaterial3D.new()
-	lamp_material.albedo_color = Color("#f2d9a2")
-	lamp_material.emission_enabled = true
-	lamp_material.emission = Color("#e9c47d")
-	lamp_material.emission_energy_multiplier = 0.8
-	head.material_override = lamp_material
-	add_child(head)
+	if not _static_meshes.has("lamp_post"):
+		var new_post_mesh := CylinderMesh.new()
+		new_post_mesh.top_radius = 0.07
+		new_post_mesh.bottom_radius = 0.1
+		new_post_mesh.height = 4.8
+		_static_meshes["lamp_post"] = new_post_mesh
+	if not _static_meshes.has("lamp_head"):
+		var new_head_mesh := BoxMesh.new()
+		new_head_mesh.size = Vector3(0.75,0.18,0.32)
+		_static_meshes["lamp_head"] = new_head_mesh
+		var lamp_material := StandardMaterial3D.new()
+		lamp_material.albedo_color = Color("#f2d9a2")
+		lamp_material.emission_enabled = true
+		lamp_material.emission = Color("#e9c47d")
+		lamp_material.emission_energy_multiplier = 0.8
+		_materials["lamp_head"] = lamp_material
+	_queue_mesh_visual("lamp_posts", _static_meshes["lamp_post"], position+Vector3(0,2.4,0), _material("lamp_post",Color("#303941")))
+	_queue_mesh_visual("lamp_heads", _static_meshes["lamp_head"], position+Vector3(0.25,4.75,0), _materials["lamp_head"])
+
+func _queue_mesh_visual(batch_key: String, mesh: Mesh, position: Vector3, material: Material) -> void:
+	if not _mesh_visual_batches.has(batch_key):
+		_mesh_visual_batches[batch_key] = {
+			"mesh": mesh,
+			"material": material,
+			"transforms": [],
+		}
+	var batch: Dictionary = _mesh_visual_batches[batch_key]
+	batch["transforms"].append(Transform3D(Basis.IDENTITY, position))
+
+func _flush_mesh_visual_batches() -> void:
+	for key in _mesh_visual_batches:
+		var batch: Dictionary = _mesh_visual_batches[key]
+		var transforms: Array = batch["transforms"]
+		if transforms.is_empty():
+			continue
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = batch["mesh"]
+		multimesh.instance_count = transforms.size()
+		for index in range(transforms.size()):
+			multimesh.set_instance_transform(index, transforms[index])
+		var instance := MultiMeshInstance3D.new()
+		instance.name = "BatchedStreetFurniture_%s" % key
+		instance.multimesh = multimesh
+		instance.material_override = batch["material"]
+		add_child(instance)
+	_mesh_visual_batches.clear()

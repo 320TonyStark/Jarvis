@@ -11,6 +11,7 @@ signal interaction_message(message: String)
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var look_pitch: float = 0.0
 var _mouse_captured := true
+var _ui_open := false
 @onready var ray: RayCast3D = $Head/Camera3D/InteractionRay
 
 func _ready() -> void:
@@ -18,7 +19,14 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	ray.target_position = Vector3(0.0, 0.0, -interaction_distance)
 
+func set_ui_open(open: bool) -> void:
+	_ui_open = open
+	_mouse_captured = not open
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _ui_open:
+		return
 	if event is InputEventMouseMotion and _mouse_captured:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		look_pitch = clampf(look_pitch - event.relative.y * mouse_sensitivity, deg_to_rad(-85.0), deg_to_rad(85.0))
@@ -36,6 +44,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact()
 
 func _physics_process(delta: float) -> void:
+	if _ui_open:
+		velocity.x = move_toward(velocity.x,0.0,acceleration*delta)
+		velocity.z = move_toward(velocity.z,0.0,acceleration*delta)
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+		move_and_slide()
+		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):

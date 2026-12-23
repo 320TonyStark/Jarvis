@@ -102,6 +102,17 @@ class GodotProjectStructureTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token,world)
 
+    def test_city_facades_have_window_frames_and_floor_bands(self):
+        source=(ROOT/"game/Godot/scripts/city_world.gd").read_text(encoding="utf-8")
+        for token in ("_add_window_frame","WindowSill","FrontFloorBand","BackFloorBand","DoorPanel","FrontRoofParapet"):
+            with self.subTest(token=token):
+                self.assertIn(token,source)
+
+    def test_fog_is_balanced_for_street_visibility(self):
+        scene=(ROOT/"game/Godot/scenes/main.tscn").read_text(encoding="utf-8")
+        self.assertIn("fog_density = 0.0065",scene)
+        self.assertIn("fog_sun_scatter = 0.07",scene)
+
     def test_blender_generator_exports_glb(self):
         source=(ROOT/"scripts/blender/generate_godot_assets.py").read_text(encoding="utf-8")
         self.assertIn('export_format="GLB"',source)

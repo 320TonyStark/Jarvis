@@ -88,7 +88,10 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 	_solid_box_child(building,"FrontRight",Vector3(width*0.34,height*0.5,-depth*0.5),Vector3(width*0.32,height,0.45),wall_color)
 	_solid_box_child(building,"DoorLintel",Vector3(0,height-0.25,-depth*0.5),Vector3(width*0.36,0.5,0.45),trim)
 	_solid_visual_child(building,"Roof",Vector3(0,height+0.12,0),Vector3(width+0.6,0.24,depth+0.6),trim)
+	_solid_visual_child(building,"FrontRoofParapet",Vector3(0,height+0.48,-depth*0.5),Vector3(width+0.35,0.48,0.28),trim)
+	_solid_visual_child(building,"BackRoofParapet",Vector3(0,height+0.48,depth*0.5),Vector3(width+0.35,0.48,0.28),trim)
 	_solid_visual_child(building,"EntryCanopy",Vector3(0,2.75,-depth*0.5-0.9),Vector3(4.0,0.22,2.1),trim)
+	_solid_visual_child(building,"DoorPanel",Vector3(0,1.08,-depth*0.5-0.27),Vector3(1.55,2.12,0.12),Color("#51463b"))
 	for floor in range(floors):
 		var y := 1.8 + float(floor)*3.15
 		for column in range(3):
@@ -97,9 +100,19 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 				continue
 			_solid_visual_child(building,"Window",Vector3(wx,y,-depth*0.5-0.24),Vector3(1.55,1.3,0.09),Color("#263f50"))
 			_solid_visual_child(building,"Window",Vector3(wx,y,depth*0.5+0.24),Vector3(1.55,1.3,0.09),Color("#263f50"))
+			_add_window_frame(building,Vector3(wx,y,-depth*0.5-0.31),1.55,1.3,false,-1.0)
+			_add_window_frame(building,Vector3(wx,y,depth*0.5+0.31),1.55,1.3,false,1.0)
 			var side_z := -depth*0.28 + float(column)*depth*0.28
 			_solid_visual_child(building,"SideWindow",Vector3(-width*0.5-0.24,y,side_z),Vector3(0.09,1.3,1.35),Color("#263f50"))
 			_solid_visual_child(building,"SideWindow",Vector3(width*0.5+0.24,y,side_z),Vector3(0.09,1.3,1.35),Color("#263f50"))
+			_add_window_frame(building,Vector3(-width*0.5-0.31,y,side_z),1.35,1.3,true,-1.0)
+			_add_window_frame(building,Vector3(width*0.5+0.31,y,side_z),1.35,1.3,true,1.0)
+		for band in range(floors):
+			var band_y := float(band+1)*3.15-0.08
+			_solid_visual_child(building,"FrontFloorBand",Vector3(0,band_y,-depth*0.5-0.13),Vector3(width,0.12,0.18),Color("#77736a"))
+			_solid_visual_child(building,"BackFloorBand",Vector3(0,band_y,depth*0.5+0.13),Vector3(width,0.12,0.18),Color("#77736a"))
+			_solid_visual_child(building,"LeftFloorBand",Vector3(-width*0.5-0.13,band_y,0),Vector3(0.18,0.12,depth),Color("#77736a"))
+			_solid_visual_child(building,"RightFloorBand",Vector3(width*0.5+0.13,band_y,0),Vector3(0.18,0.12,depth),Color("#77736a"))
 	# Door target is an Area3D so the player can look at it without a solid door blocking the ray.
 	var door := Area3D.new()
 	door.name = "Entrance"
@@ -113,6 +126,21 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 	door.set("building_label", building.name)
 	door.set("room_title", ["Corner Cafe","Neighborhood Office","Design Studio","Community Center"][int((x+z)%4)])
 	building.add_child(door)
+
+func _add_window_frame(parent: Node3D, center: Vector3, window_width: float, window_height: float, side_facing: bool, outward_sign: float) -> void:
+	var frame_color := Color("#454b49")
+	if side_facing:
+		_solid_visual_child(parent,"WindowFrame",center+Vector3(0,window_height*0.5+0.06,0),Vector3(0.12,0.10,window_width+0.22),frame_color)
+		_solid_visual_child(parent,"WindowFrame",center-Vector3(0,window_height*0.5+0.06,0),Vector3(0.12,0.10,window_width+0.22),frame_color)
+		_solid_visual_child(parent,"WindowFrame",center+Vector3(0,0,window_width*0.5+0.06),Vector3(0.12,window_height,0.10),frame_color)
+		_solid_visual_child(parent,"WindowFrame",center-Vector3(0,0,window_width*0.5+0.06),Vector3(0.12,window_height,0.10),frame_color)
+		_solid_visual_child(parent,"WindowSill",center+Vector3(outward_sign*0.12,-window_height*0.5-0.10,0),Vector3(0.24,0.12,window_width+0.30),Color("#77736a"))
+	else:
+		_solid_visual_child(parent,"WindowFrame",center+Vector3(0,window_height*0.5+0.06,0),Vector3(window_width+0.22,0.10,0.12),frame_color)
+		_solid_visual_child(parent,"WindowFrame",center-Vector3(0,window_height*0.5+0.06,0),Vector3(window_width+0.22,0.10,0.12),frame_color)
+		_solid_visual_child(parent,"WindowFrame",center+Vector3(window_width*0.5+0.06,0,0),Vector3(0.10,window_height,0.12),frame_color)
+		_solid_visual_child(parent,"WindowFrame",center-Vector3(window_width*0.5+0.06,0,0),Vector3(0.10,window_height,0.12),frame_color)
+		_solid_visual_child(parent,"WindowSill",center+Vector3(0,-window_height*0.5-0.10,outward_sign*0.12),Vector3(window_width+0.30,0.12,0.24),Color("#77736a"))
 
 func _solid_box(label: String, position: Vector3, size: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()

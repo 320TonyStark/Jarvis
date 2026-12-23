@@ -35,6 +35,7 @@ func _ready() -> void:
 	shape.radius = 0.38
 	shape.height = 1.8
 	shape_node.shape = shape
+	shape_node.position.y = 0.9
 	add_child(shape_node)
 	_groan_clock = randf_range(1.0, 4.0)
 

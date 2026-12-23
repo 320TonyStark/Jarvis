@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "files": {
+    "scripts/city_hud.gd": {
+      "required_symbols": [
+        "_ready",
+        "_process",
+        "_unhandled_input"
+      ],
+      "required_tokens": [
+        "Engine.get_frames_per_second()",
+        "KEY_F8",
+        "get_viewport().set_input_as_handled()",
+        "add_child(_performance_label)",
+        "_performance_label.text",
+        "delta * 1000.0"
+      ],
+      "forbidden_tokens": [
+        "Clock.get_real_time",
+        "toggle_visibility",
+        "hint_text"
+      ]
+    }
+  },
+  "behavior_test": "tests/performance_monitor_test.gd"
+}

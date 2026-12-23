@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from orchestration.godot_sandbox import GodotSandboxError
 from scripts.run_godot_implementation import (
     implement, publish_validated_changes, validate_requested_paths,
 )
@@ -27,20 +28,54 @@ class GodotImplementationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.project = Path(self.temp.name) / "Godot"
         (self.project / "scripts").mkdir(parents=True)
+        (self.project / "tests").mkdir()
         (self.project / "project.godot").write_text(
             '[application]\nconfig/name="Test"\n', encoding="utf-8"
         )
+        (self.project / "tests" / "feature_test.gd").write_text(
+            "extends SceneTree\nfunc _initialize() -> void:\n\tassert(true)\n\tquit(0)\n",
+            encoding="utf-8",
+        )
         self.source = self.project / "scripts" / "player_controller.gd"
         self.source.write_text("extends CharacterBody3D\n", encoding="utf-8")
+        self.contract = {
+            "schema_version": 1,
+            "files": {
+                "scripts/player_controller.gd": {
+                    "required_symbols": ["_physics_process"],
+                    "required_tokens": ["move_and_slide()"],
+                    "forbidden_tokens": ["TODO", "FIXME"],
+                }
+            },
+            "behavior_test": "tests/feature_test.gd",
+        }
 
     def tearDown(self):
         self.temp.cleanup()
 
-    def package(self, content="extends CharacterBody3D\n# improved movement\n"):
+    def package(self, content=(
+        "extends CharacterBody3D\n"
+        "func _physics_process(_delta: float) -> void:\n"
+        "\tvelocity.x = 1.0\n"
+        "\tmove_and_slide()\n"
+    )):
         return {
-            "summary": "Improved the player controller implementation.",
+            "summary": "Implemented player movement behavior.",
             "files": [{"path": "scripts/player_controller.gd", "content": content}],
         }
+
+    def call_implement(self, package=None, validator=None, **kwargs):
+        return implement(
+            "Improve movement responsiveness.",
+            ["scripts/player_controller.gd"],
+            self.project,
+            backend=FakeBackend(package or self.package()),
+            validator=validator or (lambda _staging, test_script=None: {
+                "status": "passed", "behavior_test": test_script,
+            }),
+            contract=self.contract,
+            **kwargs,
+        )
 
     def test_path_allowlist_rejects_unapproved_files(self):
         with self.assertRaisesRegex(ValueError, "allowlist"):
@@ -60,43 +95,128 @@ class GodotImplementationTests(unittest.TestCase):
         (outside / "secret.txt").write_text("must not be copied", encoding="utf-8")
         (self.project / "linked-assets").symlink_to(outside, target_is_directory=True)
 
-        def reject_symlink(staging):
+        def reject_symlink(staging, test_script=None):
             self.assertTrue((staging / "linked-assets").is_symlink())
             raise RuntimeError("sandbox rejected symbolic link")
 
         with self.assertRaisesRegex(RuntimeError, "symbolic link"):
-            implement(
-                "Improve movement.",
-                ["scripts/player_controller.gd"],
-                self.project,
-                backend=FakeBackend(self.package()),
-                validator=reject_symlink,
-            )
+            self.call_implement(validator=reject_symlink)
         self.assertEqual(self.source.read_text(), "extends CharacterBody3D\n")
 
     def test_missing_source_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "missing"):
             validate_requested_paths(["scripts/game_state.gd"], self.project)
 
-    def test_validated_package_is_staged_then_published(self):
+    def test_contract_static_checks_run_before_sandbox_and_publish(self):
         seen = {}
 
-        def validator(staging):
+        def validator(staging, test_script=None):
             seen["content"] = (staging / "scripts/player_controller.gd").read_text()
+            seen["test_script"] = test_script
             self.assertTrue((staging / "project.godot").is_file())
-            return {"status": "passed", "checks": ["headless_scene_smoke"]}
+            return {"status": "passed", "checks": ["behavior_test_script"]}
 
-        result = implement(
-            "Improve movement responsiveness.",
-            ["scripts/player_controller.gd"],
-            self.project,
-            backend=FakeBackend(self.package()),
-            validator=validator,
-        )
-        self.assertIn("improved movement", seen["content"])
+        result = self.call_implement(validator=validator)
+        self.assertIn("move_and_slide()", seen["content"])
+        self.assertEqual(seen["test_script"], "tests/feature_test.gd")
         self.assertEqual(result["status"], "published")
+        self.assertEqual(result["verification"]["status"], "passed")
         self.assertEqual(result["changed_paths"], ["scripts/player_controller.gd"])
         self.assertEqual(self.source.read_text(), self.package()["files"][0]["content"])
+
+    def test_missing_contract_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "acceptance contract is required"):
+            implement(
+                "Improve movement responsiveness.",
+                ["scripts/player_controller.gd"],
+                self.project,
+                backend=FakeBackend(self.package()),
+            )
+
+    def test_contract_failure_does_not_publish_or_run_sandbox(self):
+        original = self.source.read_text()
+        called = []
+
+        def validator(_staging, test_script=None):
+            called.append(test_script)
+            return {"status": "passed"}
+
+        bad = self.package("extends CharacterBody3D\nfunc _physics_process(_delta):\n\tpass\n")
+        with self.assertRaisesRegex(ValueError, "empty/pass-only"):
+            self.call_implement(package=bad, validator=validator)
+        self.assertEqual(called, [])
+        self.assertEqual(self.source.read_text(), original)
+
+    def test_contract_failure_gets_one_repair_and_reverification(self):
+        bad = self.package(
+            "extends CharacterBody3D\n"
+            "func _physics_process(_delta: float) -> void:\n"
+            "\tvelocity.x = 1.0\n"
+        )
+
+        self_package = self.package()
+
+        class RepairingBackend:
+            model = "fake-local"
+
+            def __init__(self):
+                self.responses = [bad, self_package]
+                self.prompts = []
+
+            def generate(self, prompt):
+                self.prompts.append(prompt)
+                return json.dumps(self.responses[len(self.prompts) - 1])
+
+        backend = RepairingBackend()
+        result = implement(
+            "Improve movement.",
+            ["scripts/player_controller.gd"],
+            self.project,
+            backend=backend,
+            validator=lambda _staging, test_script=None: {"status": "passed"},
+            contract=self.contract,
+        )
+        self.assertEqual(len(backend.prompts), 2)
+        self.assertIn("REPAIR REQUEST", backend.prompts[1])
+        self.assertIn("missing required tokens", backend.prompts[1])
+        self.assertEqual(result["repair_attempts"], 1)
+        self.assertEqual(self.source.read_text(), self_package["files"][0]["content"])
+
+    def test_godot_script_error_gets_one_repair_attempt(self):
+        class RepairingBackend:
+            model = "fake-local"
+
+            def __init__(self, package):
+                self.package = package
+                self.calls = 0
+
+            def generate(self, _prompt):
+                self.calls += 1
+                return json.dumps(self.package)
+
+        backend = RepairingBackend(self.package())
+        validation_calls = []
+
+        def validator(_staging, test_script=None):
+            validation_calls.append(test_script)
+            if len(validation_calls) == 1:
+                raise GodotSandboxError(
+                    "Sandboxed Godot validation reported an engine/script error: SCRIPT ERROR: test failed"
+                )
+            return {"status": "passed"}
+
+        result = implement(
+            "Improve movement.",
+            ["scripts/player_controller.gd"],
+            self.project,
+            backend=backend,
+            validator=validator,
+            contract=self.contract,
+        )
+        self.assertEqual(backend.calls, 2)
+        self.assertEqual(validation_calls, ["tests/feature_test.gd", "tests/feature_test.gd"])
+        self.assertEqual(result["repair_attempts"], 1)
+        self.assertEqual(result["status"], "published")
 
     def test_malformed_model_envelope_gets_one_repair_attempt(self):
         class RepairingBackend:
@@ -117,7 +237,8 @@ class GodotImplementationTests(unittest.TestCase):
             ["scripts/player_controller.gd"],
             self.project,
             backend=backend,
-            validator=lambda _staging: {"status": "passed"},
+            validator=lambda _staging, test_script=None: {"status": "passed"},
+            contract=self.contract,
         )
         self.assertEqual(backend.calls, 2)
         self.assertEqual(result["status"], "published")
@@ -125,17 +246,11 @@ class GodotImplementationTests(unittest.TestCase):
     def test_validation_failure_does_not_publish(self):
         original = self.source.read_text()
 
-        def reject(_staging):
+        def reject(_staging, test_script=None):
             raise RuntimeError("sandbox rejected project")
 
         with self.assertRaisesRegex(RuntimeError, "sandbox rejected"):
-            implement(
-                "Improve movement.",
-                ["scripts/player_controller.gd"],
-                self.project,
-                backend=FakeBackend(self.package()),
-                validator=reject,
-            )
+            self.call_implement(validator=reject)
         self.assertEqual(self.source.read_text(), original)
 
     def test_concurrent_source_change_is_not_overwritten(self):
@@ -148,7 +263,8 @@ class GodotImplementationTests(unittest.TestCase):
                 ["scripts/player_controller.gd"],
                 self.project,
                 backend=FakeBackend(self.package(), during_generate=change_source),
-                validator=lambda _staging: {"status": "passed"},
+                validator=lambda _staging, test_script=None: {"status": "passed"},
+                contract=self.contract,
             )
         self.assertEqual(self.source.read_text(), "user edit in progress\n")
 
@@ -158,13 +274,7 @@ class GodotImplementationTests(unittest.TestCase):
             "path": "project.godot", "content": '[application]\nconfig/name="Injected"\n'
         })
         with self.assertRaisesRegex(ValueError, "exact approved"):
-            implement(
-                "Improve movement.",
-                ["scripts/player_controller.gd"],
-                self.project,
-                backend=FakeBackend(package),
-                validator=lambda _staging: {"status": "passed"},
-            )
+            self.call_implement(package=package)
 
 
 if __name__ == "__main__":

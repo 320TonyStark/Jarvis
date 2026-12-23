@@ -219,6 +219,12 @@ class OllamaBackend:
         self.keep_alive = keep_alive if keep_alive is not None else os.environ.get(
             "OLLAMA_KEEP_ALIVE", "30m"
         )
+        try:
+            self.num_predict = int(os.environ.get("OLLAMA_NUM_PREDICT", str(MAX_OUTPUT_TOKENS)))
+        except ValueError as exc:
+            raise ValueError("OLLAMA_NUM_PREDICT must be an integer") from exc
+        if not 256 <= self.num_predict <= 32768:
+            raise ValueError("OLLAMA_NUM_PREDICT must be between 256 and 32768")
 
     def generate(self, prompt: str) -> str:
         body = json.dumps({
@@ -231,7 +237,7 @@ class OllamaBackend:
                 {"role": "system", "content": WORKER_ROLE},
                 {"role": "user", "content": prompt},
             ],
-            "options": {"num_predict": MAX_OUTPUT_TOKENS},
+            "options": {"num_predict": self.num_predict},
         }).encode("utf-8")
         request = Request(
             self.base_url + "/api/chat",
@@ -266,6 +272,11 @@ class OllamaBackend:
         message = payload.get("message")
         if not isinstance(message, dict):
             raise RuntimeError("Ollama response is missing a valid message object")
+        if payload.get("done") is False or payload.get("done_reason") == "length":
+            raise RuntimeError(
+                "Ollama generation was incomplete or reached its token limit; "
+                "increase OLLAMA_NUM_PREDICT or reduce the requested change"
+            )
         content = message.get("content")
         if not isinstance(content, str):
             raise RuntimeError("Ollama response message is missing text content")

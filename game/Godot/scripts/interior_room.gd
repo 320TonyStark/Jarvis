@@ -35,13 +35,14 @@ func _build_room() -> void:
 	_make_container("Upper cabinet","upper_cabinet",Vector3(-1.45,2.55,-4.98),Vector3(1.7,1.1,0.85),[
 		{"name":"Noodles","count":2},{"name":"Sealed Canned Beans","count":2}
 	])
-	_make_container("Kitchen drawer","kitchen_drawer",Vector3(0,1.05,-3.88),Vector3(1.25,0.45,0.65),[
+	_make_container("Kitchen drawer","kitchen_drawer",Vector3(0,1.55,-3.88),Vector3(1.25,0.9,0.65),[
 		{"name":"Can Opener","count":1},{"name":"Frying Pan","count":1}
 	])
-	_make_container("Pantry cupboard","pantry_cupboard",Vector3(3.5,1.6,-4.9),Vector3(1.3,2.0,0.8),[
+	_make_container("Pantry cupboard","pantry_cupboard",Vector3(3.5,1.6,-3.4),Vector3(1.3,2.0,0.8),[
 		{"name":"Sealed Canned Corn","count":2},{"name":"Water Bottle","count":1},{"name":"Sealed Canned Soup","count":1}
 	])
-	_make_container("Cardboard box","hall_box",Vector3(-4.0,0.65,2.2),Vector3(1.4,1.1,1.2),[
+	_solid_box("CardboardBox", Vector3(-4.0,0.5,2.2), Vector3(1.4,1.0,1.2), Color("#9a7955"))
+	_make_container("Cardboard box","hall_box",Vector3(-4.0,1.2,2.2),Vector3(1.4,1.5,1.2),[
 		{"name":"Bandage","count":1},{"name":"Noodles","count":1}
 	])
 	var workstation := Area3D.new()

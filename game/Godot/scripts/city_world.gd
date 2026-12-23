@@ -107,12 +107,12 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 			_solid_visual_child(building,"SideWindow",Vector3(width*0.5+0.24,y,side_z),Vector3(0.09,1.3,1.35),Color("#263f50"))
 			_add_window_frame(building,Vector3(-width*0.5-0.31,y,side_z),1.35,1.3,true,-1.0)
 			_add_window_frame(building,Vector3(width*0.5+0.31,y,side_z),1.35,1.3,true,1.0)
-		for band in range(floors):
-			var band_y := float(band+1)*3.15-0.08
-			_solid_visual_child(building,"FrontFloorBand",Vector3(0,band_y,-depth*0.5-0.13),Vector3(width,0.12,0.18),Color("#77736a"))
-			_solid_visual_child(building,"BackFloorBand",Vector3(0,band_y,depth*0.5+0.13),Vector3(width,0.12,0.18),Color("#77736a"))
-			_solid_visual_child(building,"LeftFloorBand",Vector3(-width*0.5-0.13,band_y,0),Vector3(0.18,0.12,depth),Color("#77736a"))
-			_solid_visual_child(building,"RightFloorBand",Vector3(width*0.5+0.13,band_y,0),Vector3(0.18,0.12,depth),Color("#77736a"))
+	for band in range(floors):
+		var band_y := float(band+1)*3.15-0.08
+		_solid_visual_child(building,"FrontFloorBand",Vector3(0,band_y,-depth*0.5-0.13),Vector3(width,0.12,0.18),Color("#77736a"))
+		_solid_visual_child(building,"BackFloorBand",Vector3(0,band_y,depth*0.5+0.13),Vector3(width,0.12,0.18),Color("#77736a"))
+		_solid_visual_child(building,"LeftFloorBand",Vector3(-width*0.5-0.13,band_y,0),Vector3(0.18,0.12,depth),Color("#77736a"))
+		_solid_visual_child(building,"RightFloorBand",Vector3(width*0.5+0.13,band_y,0),Vector3(0.18,0.12,depth),Color("#77736a"))
 	# Door target is an Area3D so the player can look at it without a solid door blocking the ray.
 	var door := Area3D.new()
 	door.name = "Entrance"

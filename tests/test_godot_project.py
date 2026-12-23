@@ -43,6 +43,14 @@ class GodotProjectStructureTests(unittest.TestCase):
         for token in ("generate_city()","_spawn_traffic","_spawn_pedestrians","_make_building","_make_sidewalks"):
             self.assertIn(token,source)
 
+    def test_static_city_visuals_are_batched_with_multimesh(self):
+        source=(ROOT/"game/Godot/scripts/city_world.gd").read_text(encoding="utf-8")
+        self.assertIn("_queue_box_visual",source)
+        self.assertIn("_flush_visual_batches()",source)
+        self.assertIn("MultiMesh.new()",source)
+        self.assertIn("set_instance_transform",source)
+        self.assertIn("parent.transform * Transform3D",source)
+
     def test_drivable_car_has_enter_drive_and_exit(self):
         source=(ROOT/"game/Godot/scripts/driveable_car.gd").read_text(encoding="utf-8")
         for token in ("func interact(","func _physics_process(","func _exit_vehicle(","move_and_slide()"):

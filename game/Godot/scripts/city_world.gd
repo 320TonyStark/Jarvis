@@ -6,6 +6,9 @@ class_name JarvisCityWorld
 @export var road_width: float = 11.0
 @export var generate_on_ready: bool = true
 var _materials: Dictionary = {}
+# Static decorative boxes share a small number of MultiMesh draw calls instead
+# of creating hundreds of individual MeshInstance3D nodes.
+var _visual_batches: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -33,6 +36,7 @@ func generate_city() -> void:
 	_spawn_pedestrians(10)
 	_spawn_player_car()
 	_spawn_street_furniture(half)
+	_flush_visual_batches()
 
 func _make_ground() -> void:
 	_solid_box("Ground", Vector3(0,-0.4,0), Vector3(210,0.8,210), Color("#65756d"))
@@ -131,15 +135,46 @@ func _solid_box_child(parent: Node3D, label: String, position: Vector3, size: Ve
 	body.add_child(collision)
 	parent.add_child(body)
 
-func _solid_visual(label: String, position: Vector3, size: Vector3, color: Color) -> void:
-	var node := _mesh_box(label,size,color)
-	node.position = position
-	add_child(node)
+func _solid_visual(_label: String, position: Vector3, size: Vector3, color: Color) -> void:
+	_queue_box_visual(Transform3D(Basis.IDENTITY, position), size, color)
 
-func _solid_visual_child(parent: Node3D, label: String, position: Vector3, size: Vector3, color: Color) -> void:
-	var node := _mesh_box(label,size,color)
-	node.position = position
-	parent.add_child(node)
+func _solid_visual_child(parent: Node3D, _label: String, position: Vector3, size: Vector3, color: Color) -> void:
+	# Bake the building's local transform into the instance so all static
+	# decoration can be rendered from one city-level MultiMeshInstance3D.
+	var instance_transform := parent.transform * Transform3D(Basis.IDENTITY, position)
+	_queue_box_visual(instance_transform, size, color)
+
+func _queue_box_visual(instance_transform: Transform3D, size: Vector3, color: Color) -> void:
+	var key := "%s|%s" % [str(size), str(color)]
+	if not _visual_batches.has(key):
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		_visual_batches[key] = {
+			"mesh": mesh,
+			"color": color,
+			"transforms": [],
+		}
+	var batch: Dictionary = _visual_batches[key]
+	batch["transforms"].append(instance_transform)
+
+func _flush_visual_batches() -> void:
+	for key in _visual_batches:
+		var batch: Dictionary = _visual_batches[key]
+		var transforms: Array = batch["transforms"]
+		if transforms.is_empty():
+			continue
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = batch["mesh"]
+		multimesh.instance_count = transforms.size()
+		for index in range(transforms.size()):
+			multimesh.set_instance_transform(index, transforms[index])
+		var instance := MultiMeshInstance3D.new()
+		instance.name = "BatchedStaticVisual_%d" % transforms.size()
+		instance.multimesh = multimesh
+		instance.material_override = _material("color_"+str(batch["color"]), batch["color"])
+		add_child(instance)
+	_visual_batches.clear()
 
 func _mesh_box(label: String, size: Vector3, color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()

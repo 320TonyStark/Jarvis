@@ -44,7 +44,9 @@ class GameTelemetryStore:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise TelemetryValidationError(f"{field} must be a finite number")
         number = float(value)
-        if not math.isfinite(number) or not 0.0 <= number <= 1000.0:
+        if not math.isfinite(number):
+            raise TelemetryValidationError(f"{field} must be a finite number")
+        if not 0.0 <= number <= 1000.0:
             raise TelemetryValidationError(f"{field} is outside the supported range")
         return number
 

@@ -190,6 +190,7 @@ func _spawn_player_car() -> void:
 	car.set_script(load("res://scripts/driveable_car.gd"))
 	car.position = Vector3(22.5,0,4.4)
 	car.rotation.y = PI
+	car.add_to_group("game_vehicles")
 	add_child(car)
 
 func _spawn_street_furniture(half: float) -> void:

@@ -90,6 +90,20 @@ class GodotProjectStructureTests(unittest.TestCase):
         self.assertIn('city_hud', (ROOT/"game/Godot/scripts/city_hud.gd").read_text(encoding="utf-8"))
         self.assertIn('CASH',hud)
 
+    def test_blender_abandoned_neighborhood_kit_is_integrated(self):
+        generator=(ROOT/"scripts/blender/generate_godot_assets.py").read_text(encoding="utf-8")
+        world=(ROOT/"game/Godot/scripts/city_world.gd").read_text(encoding="utf-8")
+        for token in ("jarvis_abandoned_neighborhood.blend","SM_Lowrise.glb",
+                      "SM_Midrise.glb","SM_Corner.glb","M_Rusted_Metal",
+                      "fire_escape_landing","damp_patch","SM_Rubble",
+                      "JARVIS_GODOT_ASSET_EXPORT_OK"):
+            with self.subTest(token=token):
+                self.assertIn(token,generator)
+        for token in ("_try_make_blender_building","res://assets/generated/",
+                      "BlenderAuthoredArchitecture","_add_building_collision"):
+            with self.subTest(token=token):
+                self.assertIn(token,world)
+
     def test_survival_horror_visual_environment_and_weathered_materials(self):
         scene=(ROOT/"game/Godot/scenes/main.tscn").read_text(encoding="utf-8")
         world=(ROOT/"game/Godot/scripts/city_world.gd").read_text(encoding="utf-8")

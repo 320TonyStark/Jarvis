@@ -146,6 +146,9 @@ func _refresh_inventory() -> void:
 		if item_name.begins_with("Sealed "):
 			action.text = "OPEN"
 			action.pressed.connect(_open_can.bind(item_name))
+		elif item_name == "Frying Pan":
+			action.text = "EQUIP"
+			action.pressed.connect(_use_item.bind(item_name))
 		else:
 			action.text = "USE"
 			action.pressed.connect(_use_item.bind(item_name))

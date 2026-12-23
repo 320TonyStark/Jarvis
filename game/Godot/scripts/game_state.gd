@@ -118,6 +118,7 @@ func open_canned_food(item_name: String) -> String:
 func ensure_container(container_id: String, starting_items: Array[Dictionary]) -> void:
 	if not containers.has(container_id):
 		containers[container_id] = starting_items.duplicate(true)
+		save_game()
 
 func get_container_items(container_id: String) -> Array:
 	if not containers.has(container_id):
@@ -145,6 +146,7 @@ func store_in_container(container_id: String, item_name: String) -> bool:
 		if String(stack.get("name", "")) == item_name:
 			stack["count"] = int(stack.get("count", 0)) + 1
 			container_changed.emit(container_id)
+			save_game()
 			return true
 	contents.append({"name": item_name, "count": 1})
 	container_changed.emit(container_id)

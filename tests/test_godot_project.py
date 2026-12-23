@@ -15,6 +15,8 @@ class GodotProjectStructureTests(unittest.TestCase):
             "game/Godot/scripts/interactable_building.gd",
             "game/Godot/scripts/interior_room.gd",
             "game/Godot/scripts/game_state.gd",
+            "game/Godot/scripts/container_interactable.gd",
+            "game/Godot/scripts/zombie.gd",
             "game/Godot/scripts/pedestrian.gd",
             "game/Godot/scripts/traffic_car.gd",
             "game/Godot/scripts/driveable_car.gd",
@@ -120,6 +122,35 @@ class GodotProjectStructureTests(unittest.TestCase):
         source=(ROOT/"scripts/blender/generate_godot_assets.py").read_text(encoding="utf-8")
         self.assertIn('export_format="GLB"',source)
         self.assertNotIn("export_scene.fbx",source)
+
+    def test_survival_needs_inventory_and_bite_only_infection(self):
+        state=(ROOT/"game/Godot/scripts/game_state.gd").read_text(encoding="utf-8")
+        for token in ("hunger: float","thirst: float","func add_item(","func open_canned_food(",
+                      "func receive_zombie_bite()","Infection is transmitted only by a zombie bite",
+                      '"Frying Pan"',"containers"):
+            with self.subTest(token=token):
+                self.assertIn(token,state)
+
+    def test_loot_hud_and_residential_kitchen_containers(self):
+        hud=(ROOT/"game/Godot/scripts/city_hud.gd").read_text(encoding="utf-8")
+        interior=(ROOT/"game/Godot/scripts/interior_room.gd").read_text(encoding="utf-8")
+        container=(ROOT/"game/Godot/scripts/container_interactable.gd").read_text(encoding="utf-8")
+        for token in ("open_container(","_refresh_inventory","_refresh_container","TAKE","STORE"):
+            with self.subTest(token=token):
+                self.assertIn(token,hud)
+        for token in ("KitchenCounter","UpperCabinet","Kitchen drawer","Pantry cupboard",
+                      "Cardboard box","Can Opener","Frying Pan","Sealed Canned Beans"):
+            with self.subTest(token=token):
+                self.assertIn(token,interior)
+        self.assertIn("GameState.ensure_container",container)
+
+    def test_zombies_wander_groan_chase_and_bite(self):
+        zombie=(ROOT/"game/Godot/scripts/zombie.gd").read_text(encoding="utf-8")
+        world=(ROOT/"game/Godot/scripts/city_world.gd").read_text(encoding="utf-8")
+        for token in ("wander_radius","detection_range","_play_groan()","receive_zombie_bite()","take_hit("):
+            with self.subTest(token=token):
+                self.assertIn(token,zombie)
+        self.assertIn("_spawn_zombies(8, half)",world)
 
 if __name__=="__main__":
     unittest.main()

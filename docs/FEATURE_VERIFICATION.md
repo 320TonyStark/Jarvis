@@ -38,10 +38,13 @@ The behavior test must be an existing `.gd` file inside the Godot project. It
 must not be one of the files being generated. Write it independently of the
 model output as a `SceneTree` test script containing at least one GDScript
 `assert(...)`. Assertions should exercise the requested feature's observable
-behavior, not merely assert a constant. Exit with a non-zero code when a
-behavior check fails. The sandbox executes this
-script after editor import and the headless scene smoke test. Its exit status
-and engine errors determine whether publication is allowed.
+behavior, not merely assert a constant or appear only in comments. The loader
+rejects trivial/comment-only assertions and limits the source to 64 KB. The
+scoped model receives this source as a read-only executable specification; it
+cannot modify or include the test in its output. Exit with a non-zero code when
+a behavior check fails. The sandbox executes this script after editor import
+and the headless scene smoke test. Its exit status and engine errors determine
+whether publication is allowed.
 
 ## Run
 
@@ -71,6 +74,11 @@ rejected. A single bounded repair attempt is available for contract failures
 and Godot script/parse errors; sandbox infrastructure failures are surfaced
 without wasting another generation. `OLLAMA_NUM_PREDICT` can raise the output budget from its default;
 the accepted range is 256–32768 tokens.
+
+The GitHub Godot workflow also runs a small project-resource check through
+the same Bubblewrap sandbox and behavior-test execution path before its normal
+editor-import and headless-scene checks. This guards the isolation runner itself
+without depending on the not-yet-implemented F8 overlay.
 
 ## What a pass means
 

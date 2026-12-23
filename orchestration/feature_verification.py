@@ -83,11 +83,22 @@ def load_verification_contract(
         raise FeatureVerificationError("Behavior test must be independent of generated files")
     if not test_script.endswith(".gd"):
         raise FeatureVerificationError("behavior_test must point to a GDScript file")
-    test_source = (root / test_script).read_text(encoding="utf-8")
-    if not re.search(r"(?m)^\s*extends\s+SceneTree\b", test_source):
-        raise FeatureVerificationError("behavior_test must be a SceneTree test script")
-    if not re.search(r"\bassert\s*\(", test_source):
-        raise FeatureVerificationError("behavior_test must contain at least one assertion")
+    test_path = root / test_script
+    if test_path.stat().st_size > 64 * 1024:
+        raise FeatureVerificationError("behavior_test source exceeds the 64 KB limit")
+    test_source = test_path.read_text(encoding="utf-8")
+    if not re.search(r"(?m)^\s*extends\s+SceneTree\s*$", test_source):
+        raise FeatureVerificationError("behavior_test must extend SceneTree")
+    assertions = re.findall(r"(?m)^\s*assert\s*\(\s*([^)]+)", test_source)
+    meaningful_assertions = [
+        expression.strip().lower()
+        for expression in assertions
+        if expression.strip().lower() not in {"true", "1 == 1", "1==1"}
+    ]
+    if not meaningful_assertions:
+        raise FeatureVerificationError(
+            "behavior_test must contain at least one non-trivial assertion"
+        )
 
     return {
         "schema_version": 1,

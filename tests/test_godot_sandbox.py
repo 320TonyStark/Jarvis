@@ -52,6 +52,38 @@ class GodotSandboxTests(unittest.TestCase):
             self.assertIn("/source", command)
             self.assertIn("/opt/godot", command)
             self.assertNotIn(str(Path.home()), command)
+            self.assertIn("JARVIS_TEST_SCRIPT", command)
+
+    def test_behavior_test_is_run_inside_the_sandbox(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = self.make_project(temp)
+            tests = project / "tests"
+            tests.mkdir()
+            (tests / "feature_test.gd").write_text(
+                "extends SceneTree\nfunc _initialize() -> void:\n\tassert(true)\n\tquit(0)\n",
+                encoding="utf-8",
+            )
+            calls = [
+                SimpleNamespace(returncode=0, stdout="4.8.stable.official\n"),
+                SimpleNamespace(returncode=0, stdout="behavior test passed\n"),
+            ]
+            with patch.object(sandbox, "_resolve_executable", side_effect=["/opt/godot", "/usr/bin/bwrap"]), \
+                 patch.object(sandbox.subprocess, "run", side_effect=calls) as run:
+                result = sandbox.validate_godot_project(
+                    project, test_script="tests/feature_test.gd"
+                )
+            self.assertIn("behavior_test_script", result["checks"])
+            self.assertEqual(result["behavior_test"], "tests/feature_test.gd")
+            command = run.call_args.args[0]
+            self.assertIn("tests/feature_test.gd", command)
+
+    def test_rejects_unsafe_or_missing_behavior_test(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = self.make_project(temp)
+            with self.assertRaisesRegex(sandbox.GodotSandboxError, "traverse directories"):
+                sandbox._validate_test_script(project, "../outside.gd")
+            with self.assertRaisesRegex(sandbox.GodotSandboxError, "existing in-project"):
+                sandbox._validate_test_script(project, "tests/missing.gd")
 
     def test_validation_runs_version_then_one_sandboxed_command(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -80,10 +80,10 @@ load. No universal FPS guarantee is made.
 
 ## Safe AI implementation workflow
 
-To ask the local Ollama model to implement a focused change in an existing Godot script, use the staged implementation runner:
+To ask the local Ollama model to implement a focused change in an existing Godot script, use the contract-driven implementation runner:
 
-    python -m scripts.run_godot_implementation --objective "Improve first-person movement responsiveness without breaking existing controls" --paths scripts/player_controller.gd
+    python -m scripts.run_godot_implementation --objective "Improve first-person movement responsiveness without breaking existing controls" --paths scripts/player_controller.gd --contract /path/to/feature-contract.json
 
-The runner accepts only explicitly allowlisted files under `game/Godot/scripts/` (up to four per run). It snapshots the current source, asks the model for complete replacements, overlays them in a temporary copy of the project, and invokes the existing fail-closed Bubblewrap Godot 4.8 validator. Only a passing staged project is published. If a source file changes while generation is running, publication is refused rather than overwriting the concurrent edit. A validation failure leaves the working project unchanged.
+The runner accepts only explicitly allowlisted files under `game/Godot/scripts/` (up to four per run). An independent JSON acceptance contract is mandatory. It names required functions/tokens, forbidden tokens, and an existing project-local GDScript behavior test that is not part of the generated file set. Jarvis checks the contract before staging, runs Godot editor import and scene startup in Bubblewrap, executes the independent behavior test in that same sandbox, and publishes only if all gates pass. If a source file changes while generation is running, publication is refused rather than overwriting the concurrent edit. A validation failure leaves the working project unchanged.
 
-Set `OLLAMA_HOST`, `OLLAMA_MODEL`, and `OLLAMA_TIMEOUT` to override the local defaults. The runner does not grant the model shell, Git, network, or arbitrary filesystem access. Its sandbox check covers editor import and a short headless scene run only; it does not replace manual playtesting, visual review, or target-device performance testing.
+Set `OLLAMA_HOST`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT`, and optionally `OLLAMA_NUM_PREDICT` to configure the local generation request. The runner does not grant the model shell, Git, network, or arbitrary filesystem access. Static contract checks and an independent behavior script improve correctness coverage, but they do not replace visual review, human playtesting, or target-device performance testing. See [Feature verification contracts](../docs/FEATURE_VERIFICATION.md) for the schema and authoring rules.

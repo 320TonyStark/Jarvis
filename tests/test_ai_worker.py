@@ -219,6 +219,22 @@ class WorkerTests(unittest.TestCase):
         self.assertFalse(file_schema["items"]["additionalProperties"])
         self.assertEqual(body["keep_alive"], "30m")
 
+    @patch("orchestration.ai_worker.urlopen")
+    def test_ollama_backend_rejects_truncated_generation(self, mocked_urlopen):
+        mocked_urlopen.return_value = FakeResponse({
+            "message": {"content": '{"summary":"partial"}'},
+            "done": True,
+            "done_reason": "length",
+        })
+        backend = OllamaBackend("http://localhost:11434", "test-model")
+        with self.assertRaisesRegex(RuntimeError, "generation was incomplete"):
+            backend.generate("generate a complete artifact")
+
+    def test_ollama_backend_rejects_invalid_output_budget(self):
+        with patch.dict("os.environ", {"OLLAMA_NUM_PREDICT": "128"}):
+            with self.assertRaisesRegex(ValueError, "between 256 and 32768"):
+                OllamaBackend("http://localhost:11434", "test-model")
+
     def test_ollama_backend_rejects_oversized_responses(self):
         class OversizedResponse:
             def __enter__(self):

@@ -2,26 +2,32 @@
 
 The generated project is mounted read-only, copied into a fresh writable tmpfs,
 and opened by a pinned Godot executable with network and the host home directory
-unavailable. This is a defense-in-depth execution boundary, not a full resource
-quota or a guarantee against every engine vulnerability.
+unavailable. This is defense in depth, not a full resource quota or a guarantee
+against every engine vulnerability.
 """
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Iterable
 
 MAX_PROJECT_FILES = 256
 MAX_PROJECT_BYTES = 32 * 1024 * 1024
 DEFAULT_TIMEOUT_SECONDS = 600
 GODOT_SANDBOX_SCRIPT = (
-    "cp -a /source/. /workspace/ && "
-    "/opt/godot --headless --editor --path /workspace --quit && "
-    "/opt/godot --headless --path /workspace --quit-after 180"
+    "set -e; "
+    "cp -a /source/. /workspace/; "
+    "/opt/godot --headless --editor --path /workspace --quit; "
+    "/opt/godot --headless --path /workspace --quit-after 180; "
+    'if [ -n "${JARVIS_TEST_SCRIPT:-}" ]; then '
+    '/opt/godot --headless --path /workspace --script "res://$JARVIS_TEST_SCRIPT"; '
+    "fi"
 )
 ERROR_MARKERS = ("SCRIPT ERROR:", "Parse Error", "ERROR:")
+TEST_SCRIPT_PATTERN = re.compile(r"^[A-Za-z0-9_./-]+$")
 
 
 class GodotSandboxError(RuntimeError):
@@ -74,7 +80,28 @@ def _check_project_tree(project: Path) -> None:
                 raise GodotSandboxError(f"Project exceeds {MAX_PROJECT_BYTES} bytes.")
 
 
-def _sandbox_command(project: Path, godot: str, bwrap: str) -> list[str]:
+def _validate_test_script(project: Path, test_script: str | None) -> str | None:
+    if test_script is None:
+        return None
+    if (not isinstance(test_script, str) or not TEST_SCRIPT_PATTERN.fullmatch(test_script)
+            or "\\" in test_script):
+        raise GodotSandboxError("Behavior test must be a safe relative GDScript path.")
+    relative = PurePosixPath(test_script)
+    if relative.is_absolute() or any(part in ("", ".", "..") for part in relative.parts):
+        raise GodotSandboxError("Behavior test path cannot be absolute or traverse directories.")
+    target = project
+    for part in relative.parts:
+        target = target / part
+        if target.is_symlink():
+            raise GodotSandboxError("Behavior test cannot traverse symbolic links.")
+    if not target.is_file() or target.suffix != ".gd" or project not in target.resolve().parents:
+        raise GodotSandboxError("Behavior test must identify an existing in-project .gd file.")
+    return relative.as_posix()
+
+
+def _sandbox_command(
+    project: Path, godot: str, bwrap: str, test_script: str | None = None
+) -> list[str]:
     command = [bwrap, "--die-with-parent", "--unshare-all", "--clearenv"]
     for system_path in ("/usr", "/bin", "/lib", "/lib64", "/etc"):
         if Path(system_path).exists():
@@ -92,6 +119,7 @@ def _sandbox_command(project: Path, godot: str, bwrap: str) -> list[str]:
         "--setenv", "HOME", "/home/sandbox",
         "--setenv", "XDG_CACHE_HOME", "/tmp/cache",
         "--setenv", "PATH", "/usr/bin:/bin",
+        "--setenv", "JARVIS_TEST_SCRIPT", test_script or "",
         "--chdir", "/workspace",
         "/bin/sh", "-c", GODOT_SANDBOX_SCRIPT,
     ])
@@ -103,17 +131,19 @@ def validate_godot_project(
     godot_executable: str | None = None,
     bwrap_executable: str | None = None,
     timeout: int = DEFAULT_TIMEOUT_SECONDS,
+    test_script: str | None = None,
 ) -> dict[str, object]:
-    """Validate import/editor startup and a short headless scene run.
+    """Validate editor import, a scene smoke run, and optionally a trusted test script.
 
     A missing sandbox, missing Godot executable, timeout, engine error, or
     non-zero exit fails closed. The function never falls back to unsandboxed
-    execution.
+    execution. The optional test script must be an existing in-project GDScript.
     """
     if not isinstance(timeout, int) or not 1 <= timeout <= 900:
         raise ValueError("timeout must be between 1 and 900 seconds")
     project = Path(project_dir).expanduser().resolve()
     _check_project_tree(project)
+    test_script = _validate_test_script(project, test_script)
     godot = _resolve_executable(
         godot_executable or os.environ.get("GODOT_EXECUTABLE"),
         ("godot", "godot4", "Godot_v4.8-stable_linux.x86_64",
@@ -131,7 +161,7 @@ def validate_godot_project(
     version_text = (version.stdout or "").strip()
     if version.returncode or not version_text.startswith("4.8."):
         raise GodotSandboxError(f"Jarvis requires Godot 4.8; detected {version_text or 'unknown'}.")
-    command = _sandbox_command(project, godot, bwrap)
+    command = _sandbox_command(project, godot, bwrap, test_script)
     try:
         completed = subprocess.run(
             command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -156,6 +186,9 @@ def validate_godot_project(
         raise GodotSandboxError(
             "Sandboxed Godot validation reported an engine/script error: " + output[-4000:]
         )
+    checks = ["editor_import_validation", "headless_scene_smoke"]
+    if test_script:
+        checks.append("behavior_test_script")
     return {
         "status": "passed",
         "engine": "Godot",
@@ -163,7 +196,8 @@ def validate_godot_project(
         "sandbox": "bubblewrap",
         "network_isolated": True,
         "host_home_hidden": True,
-        "checks": ["editor_import_validation", "headless_scene_smoke"],
+        "checks": checks,
+        "behavior_test": test_script or "not_run",
         "human_playtest": "not_run",
         "fps_benchmark": "not_run",
         "log_tail": output[-4000:],

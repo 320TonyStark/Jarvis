@@ -76,10 +76,13 @@ func _interact() -> void:
 func _attack_with_pan() -> void:
 	if not GameState.pan_equipped or not GameState.has_item("Frying Pan"):
 		return
-	var best: Node = null
+	var best: Node3D = null
 	var best_distance := 2.35
 	var forward := -global_transform.basis.z
-	for zombie in get_tree().get_nodes_in_group("zombies"):
+	for zombie_node in get_tree().get_nodes_in_group("zombies"):
+		var zombie := zombie_node as Node3D
+		if zombie == null:
+			continue
 		var offset: Vector3 = zombie.global_position - global_position
 		var distance := offset.length()
 		if distance < best_distance and forward.dot(offset.normalized()) > 0.1:

@@ -74,7 +74,7 @@ func _interact() -> void:
 		target.get_parent().interact(self)
 
 func _attack_with_pan() -> void:
-	if not GameState.has_item("Frying Pan"):
+	if not GameState.pan_equipped or not GameState.has_item("Frying Pan"):
 		return
 	var best: Node = null
 	var best_distance := 2.35

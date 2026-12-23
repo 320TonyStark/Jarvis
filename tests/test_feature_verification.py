@@ -16,7 +16,7 @@ class FeatureVerificationTests(unittest.TestCase):
         tests = self.project / "tests"
         tests.mkdir()
         (tests / "behavior.gd").write_text(
-            "extends SceneTree\nfunc _initialize() -> void:\n\tassert(true)\n\tquit(0)\n",
+            "extends SceneTree\nfunc _initialize() -> void:\n\tassert(root != null)\n\tquit(0)\n",
             encoding="utf-8",
         )
         self.paths = ["scripts/city_hud.gd"]
@@ -89,17 +89,41 @@ class FeatureVerificationTests(unittest.TestCase):
     def test_behavior_test_requires_scene_tree_and_assertion(self):
         behavior = self.project / "tests" / "behavior.gd"
         behavior.write_text(
-            "extends Node\\nfunc _ready() -> void:\\n\\tassert(true)\\n",
+            "extends Node\nfunc _ready() -> void:\n\tassert(true)\n",
             encoding="utf-8",
         )
         with self.assertRaisesRegex(FeatureVerificationError, "SceneTree"):
             load_verification_contract(self.contract, self.project, self.paths)
 
         behavior.write_text(
-            "extends SceneTree\\nfunc _initialize() -> void:\\n\\tquit(0)\\n",
+            "extends SceneTree\nfunc _initialize() -> void:\n\tquit(0)\n",
             encoding="utf-8",
         )
         with self.assertRaisesRegex(FeatureVerificationError, "assertion"):
+            load_verification_contract(self.contract, self.project, self.paths)
+
+    def test_behavior_test_ignores_assertions_inside_comments(self):
+        behavior = self.project / "tests" / "behavior.gd"
+        behavior.write_text(
+            "extends SceneTree\n# assert(root != null)\nfunc _initialize() -> void:\n\tquit(0)\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(FeatureVerificationError, "non-trivial assertion"):
+            load_verification_contract(self.contract, self.project, self.paths)
+
+    def test_behavior_test_source_is_size_limited_before_reading(self):
+        behavior = self.project / "tests" / "behavior.gd"
+        behavior.write_text("extends SceneTree\n" + ("#" * (64 * 1024)), encoding="utf-8")
+        with self.assertRaisesRegex(FeatureVerificationError, "64 KB"):
+            load_verification_contract(self.contract, self.project, self.paths)
+
+    def test_behavior_test_rejects_only_trivial_assertions(self):
+        behavior = self.project / "tests" / "behavior.gd"
+        behavior.write_text(
+            "extends SceneTree\nfunc _initialize() -> void:\n\tassert(true)\n\tquit(0)\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(FeatureVerificationError, "non-trivial assertion"):
             load_verification_contract(self.contract, self.project, self.paths)
 
     def test_contract_must_cover_exact_selected_files(self):

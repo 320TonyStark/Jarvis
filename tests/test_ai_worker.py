@@ -164,6 +164,19 @@ class WorkerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "placeholder"):
             parse_artifact_package(package)
 
+    def test_exact_artifact_mode_rejects_unapproved_paths(self):
+        package = json.dumps({
+            "summary": "Updated one approved script.",
+            "files": [
+                {"path": "scripts/city_hud.gd", "content": "extends CanvasLayer\n"},
+                {"path": "scenes/main.tscn", "content": "[gd_scene format=3]\n"},
+            ],
+        })
+        with self.assertRaisesRegex(ValueError, "outside the exact approved set"):
+            parse_artifact_package(
+                package, ["scripts/city_hud.gd"], exact_paths=True
+            )
+
     def test_retry_prompt_includes_feedback_without_full_roster(self):
         prompt = make_task_input({
             "id": "abc",
@@ -199,12 +212,18 @@ class WorkerTests(unittest.TestCase):
     @patch("orchestration.ai_worker.urlopen")
     def test_ollama_backend_posts_chat_request(self, mocked_urlopen):
         mocked_urlopen.return_value = FakeResponse({"message":{"content":"Concrete deliverable"}})
-        backend = OllamaBackend("http://localhost:11434/", "test-model", timeout=12)
+        backend = OllamaBackend(
+            "http://localhost:11434/", "test-model", timeout=12,
+            system_prompt="scoped implementation role",
+        )
         self.assertEqual(backend.generate("hello"), "Concrete deliverable")
         request = mocked_urlopen.call_args.args[0]
         self.assertEqual(request.full_url, "http://localhost:11434/api/chat")
         body = json.loads(request.data.decode("utf-8"))
         self.assertEqual(body["model"], "test-model")
+        self.assertEqual(body["messages"][0], {
+            "role": "system", "content": "scoped implementation role"
+        })
         self.assertFalse(body["stream"])
         self.assertEqual(body["format"], ARTIFACT_PACKAGE_SCHEMA)
         self.assertEqual(body["format"]["type"], "object")

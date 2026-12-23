@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
+import ipaddress
 import os
 import secrets
 import signal
@@ -17,6 +18,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from orchestration.local_queue import LocalTaskQueue
+from desktop.game_telemetry import GameTelemetryStore, TelemetryValidationError
 from orchestration.diagnostics import enqueue_diagnostic
 from orchestration.remote_api import DEFAULT_DB, make_handler
 from orchestration.swarm_coordinator import STUDIO_PROMPTS, seed_competition
@@ -42,6 +44,7 @@ be clear that you cannot browse the live web from this local chat."""
 def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                          ollama_url: str = "http://127.0.0.1:11434"):
     queue = LocalTaskQueue(database)
+    telemetry = GameTelemetryStore()
     api_handler = make_handler(queue, token)
 
     class DesktopHandler(api_handler):
@@ -56,6 +59,11 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.end_headers()
                 self.wfile.write(content)
+                return
+            if path == "/v1/game/telemetry":
+                if not self._authorized():
+                    return
+                self._send(200, telemetry.snapshot())
                 return
             if path == "/v1/workforce":
                 if not self._authorized():
@@ -111,6 +119,35 @@ def make_desktop_handler(database: str, token: str, model: str = DEFAULT_MODEL,
 
         def do_POST(self) -> None:  # noqa: N802
             path = urlsplit(self.path).path
+            if path == "/v1/game/telemetry":
+                # The game process may report telemetry without the browser's bearer
+                # token. This endpoint is loopback-only and accepts a tiny strict schema.
+                try:
+                    peer = ipaddress.ip_address(self.client_address[0])
+                except ValueError:
+                    self._send(403, {"error": "loopback_client_required"})
+                    return
+                if not peer.is_loopback:
+                    self._send(403, {"error": "loopback_client_required"})
+                    return
+                try:
+                    length = int(self.headers.get("Content-Length", ""))
+                except ValueError:
+                    self._send(400, {"error": "invalid_content_length"})
+                    return
+                if length < 1 or length > 8192:
+                    self._send(413, {"error": "telemetry_packet_too_large"})
+                    return
+                value = self._read_json()
+                if value is None:
+                    return
+                try:
+                    result = telemetry.record(value)
+                except TelemetryValidationError as exc:
+                    self._send(400, {"error": str(exc)[:200]})
+                    return
+                self._send(202, result)
+                return
             if path == "/v1/workforce/seed":
                 if not self._authorized():
                     return

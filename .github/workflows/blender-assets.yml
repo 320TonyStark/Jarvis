@@ -21,9 +21,10 @@ jobs:
       - name: Install Blender and glTF exporter dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1
           blender --version
           blender --background --python-expr "import numpy; print('NumPy', numpy.__version__)"
+          ldconfig -p | grep -E 'libEGL.so.1|libGL.so.1'
       - name: Generate Blender source and Godot exports
         run: python scripts/game_pipeline.py --blender blender generate-assets
       - name: Verify all deliverables

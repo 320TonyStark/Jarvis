@@ -215,7 +215,9 @@ def render_preview(path):
     world=bpy.context.scene.world
     world.color=(0.18,0.2,0.22)
     scene=bpy.context.scene
-    scene.render.engine="BLENDER_EEVEE_NEXT"
+    # Blender 4.x names the current renderer EEVEE Next; Blender 5.0 renamed it to EEVEE.
+    available_engines = {item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
+    scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
     scene.render.resolution_x=1440; scene.render.resolution_y=900; scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"
     scene.view_settings.view_transform="AgX"

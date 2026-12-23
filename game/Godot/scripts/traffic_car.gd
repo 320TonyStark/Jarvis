@@ -5,6 +5,7 @@ var route: PackedVector3Array = PackedVector3Array()
 var target_index: int = 0
 
 func _ready() -> void:
+	add_to_group("game_vehicles")
 	var body := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.9, 0.85, 3.8)

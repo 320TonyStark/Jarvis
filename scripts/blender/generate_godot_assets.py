@@ -294,14 +294,18 @@ def make_zombie_character(name, palette, rng):
         box("PocketFlap",(side*0.13,-0.195,1.34),(0.105,0.018,0.025),cloth,0.006)
         for button_z in (1.38,1.29,1.20):
             ellipsoid("Button",(side*0.012,-0.185,button_z),(0.009,0.006,0.009),dark,8,6)
-    # Trousers have distinct legs and seam detail.
-    for side in (-1,1):
-        x=side*0.105
-        ellipsoid("Thigh",(x,0,0.59),(0.105,0.115,0.25),pants)
-        ellipsoid("Knee",(x,-0.012,0.38),(0.088,0.10,0.09),cloth)
-        ellipsoid("Shin",(x,0,0.22),(0.078,0.09,0.19),pants)
-        box("Boot",(x,-0.045,0.075),(0.13,0.25,0.12),shoes,0.025)
-        box("BootToe",(x,-0.15,0.07),(0.135,0.09,0.075),shoes,0.025)
+    # Trousers are grouped under named pivots so Godot can animate a loose gait.
+    for side, label in ((-1,"LeftLegPivot"),(1,"RightLegPivot")):
+        p=pivot(label,(side*0.105,0,0.76))
+        thigh=ellipsoid("Thigh",(side*0.105,0,0.59),(0.105,0.115,0.25),pants)
+        knee=ellipsoid("Knee",(side*0.105,-0.012,0.38),(0.088,0.10,0.09),cloth)
+        shin=ellipsoid("Shin",(side*0.105,0,0.22),(0.078,0.09,0.19),pants)
+        boot=box("Boot",(side*0.105,-0.045,0.075),(0.13,0.25,0.12),shoes,0.025)
+        toe=box("BootToe",(side*0.105,-0.15,0.07),(0.135,0.09,0.075),shoes,0.025)
+        for piece in (thigh,knee,shin,boot,toe):
+            world=piece.matrix_world.copy()
+            piece.parent=p
+            piece.matrix_world=world
     # Articulated arm groups. The GLB keeps named pivots for Godot gait animation.
     for side, label in ((-1,"LeftArmPivot"),(1,"RightArmPivot")):
         p=pivot(label,(side*0.255,0,1.43))

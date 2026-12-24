@@ -278,6 +278,10 @@ func _solid_visual_child(parent: Node3D, _label: String, position: Vector3, size
 	var instance_transform := parent.transform * Transform3D(Basis.IDENTITY, position)
 	_queue_box_visual(instance_transform, size, color)
 
+func _solid_visual_child_rotated(parent: Node3D, _label: String, position: Vector3, size: Vector3, color: Color, angle: float) -> void:
+	var instance_transform := parent.transform * Transform3D(Basis(Vector3(0,0,1), angle), position)
+	_queue_box_visual(instance_transform, size, color)
+
 func _queue_box_visual(instance_transform: Transform3D, size: Vector3, color: Color) -> void:
 	var key := "%s|%s" % [str(size), str(color)]
 	if not _visual_batches.has(key):

@@ -70,6 +70,11 @@ func _make_sidewalks(road_offset: float, half: float) -> void:
 		_solid_visual("Sidewalk", q, Vector3(half*2.0+road_width,0.22,2.6), Color("#a9a69a"))
 
 func _make_building(center: Vector3, x: int, z: int) -> void:
+	# Give the outskirts recognizable single-family homes instead of repeating
+	# anonymous apartment/shop blocks. Their open entry is backed by a real room.
+	if (x + z) % 2 == 0:
+		_make_suburban_home(center, x, z)
+		return
 	var width := _rng.randf_range(14.0, 18.0)
 	var depth := _rng.randf_range(14.0, 18.0)
 	var floors := _rng.randi_range(2, 6)
@@ -117,6 +122,75 @@ func _make_building(center: Vector3, x: int, z: int) -> void:
 	door.set("room_title", ["Suburban Family Home","Small Neighborhood Home","Abandoned House","Corner House"][int((x+z)%4)])
 	building.add_child(door)
 
+
+func _make_suburban_home(center: Vector3, x: int, z: int) -> void:
+	var home := Node3D.new()
+	home.name = "SuburbanHome_%02d_%02d" % [x,z]
+	home.position = center
+	add_child(home)
+	var siding_colors := [Color("#8c8877"), Color("#a18e78"), Color("#777d78"), Color("#9b9a8c")]
+	var siding: Color = siding_colors[_rng.randi_range(0, siding_colors.size()-1)]
+	var trim := Color("#d0c6ae")
+	var roof := Color("#34383a")
+	var width := 14.0
+	var depth := 13.0
+	var wall_height := 3.35
+	_solid_box_child(home,"HouseFoundation",Vector3(0,0.22,0),Vector3(14.4,0.44,13.4),Color("#77736a"))
+	# Main walls, with a proper front doorway facing the street (-Z).
+	_solid_box_child(home,"RearWall",Vector3(0,1.9,6.45),Vector3(width,3.35,0.22),siding)
+	_solid_box_child(home,"LeftWall",Vector3(-7,1.9,0),Vector3(0.22,3.35,13.0),siding)
+	_solid_box_child(home,"RightWall",Vector3(7,1.9,0),Vector3(0.22,3.35,13.0),siding)
+	_solid_box_child(home,"FrontLeft",Vector3(-4.45,1.9,-6.45),Vector3(5.1,3.35,0.22),siding)
+	_solid_box_child(home,"FrontRight",Vector3(4.45,1.9,-6.45),Vector3(5.1,3.35,0.22),siding)
+	_solid_box_child(home,"FrontHeader",Vector3(0,3.15,-6.45),Vector3(3.8,0.85,0.22),siding)
+	_solid_visual_child(home,"RoofLeft",Vector3(-3.55,4.15,0),Vector3(7.9,0.28,14.0),roof)
+	_solid_visual_child(home,"RoofRight",Vector3(3.55,4.15,0),Vector3(7.9,0.28,14.0),roof)
+	# Gable end and fascia boards make the silhouette read as a house.
+	_solid_visual_child(home,"FrontGable",Vector3(0,4.05,-6.32),Vector3(0.18,2.1,0.2),trim)
+	_solid_visual_child(home,"FrontFascia",Vector3(0,5.05,-6.48),Vector3(14.3,0.2,0.22),trim)
+	# Windows have deep frames, sills, mullions and dark reflective glass.
+	for wx in [-4.8,4.8]:
+		_solid_visual_child(home,"FrontWindowGlass",Vector3(wx,2.05,-6.59),Vector3(2.0,1.45,0.08),Color("#253b43"))
+		for dx in [-1.08,1.08]:
+			_solid_visual_child(home,"WindowJamb",Vector3(wx+dx,2.05,-6.68),Vector3(0.12,1.72,0.14),trim)
+		for wy in [1.2,2.9]:
+			_solid_visual_child(home,"WindowRail",Vector3(wx,wy,-6.68),Vector3(2.28,0.12,0.14),trim)
+		_solid_visual_child(home,"WindowMullion",Vector3(wx,2.05,-6.7),Vector3(0.08,1.45,0.1),trim)
+	# Porch, steps, posts and a visibly framed front door.
+	_solid_visual_child(home,"Porch",Vector3(0,0.42,-7.35),Vector3(6.0,0.22,2.5),Color("#777064"))
+	_solid_visual_child(home,"PorchRoof",Vector3(0,3.25,-7.45),Vector3(6.4,0.2,2.6),roof)
+	for px in [-2.7,2.7]:
+		_solid_visual_child(home,"PorchPost",Vector3(px,1.85,-8.35),Vector3(0.18,2.9,0.18),trim)
+	_solid_visual_child(home,"FrontDoor",Vector3(0,1.45,-6.61),Vector3(1.45,2.75,0.12),Color("#4b4034"))
+	_solid_visual_child(home,"DoorInset",Vector3(0,1.65,-6.69),Vector3(1.05,1.45,0.035),Color("#74604a"))
+	_solid_visual_child(home,"DoorKnob",Vector3(0.52,1.35,-6.74),Vector3(0.08,0.08,0.08),Color("#b5a16d"))
+	_solid_visual_child(home,"FrontStep",Vector3(0,0.16,-8.75),Vector3(3.4,0.28,0.85),Color("#89857a"))
+	# Siding courses, gutters and a chimney break up the large flat surfaces.
+	for y in [0.65,0.95,1.25,1.55,1.85,2.15,2.45,2.75,3.05]:
+		_solid_visual_child(home,"SidingCourse",Vector3(0,y,-6.59),Vector3(13.8,0.035,0.035),Color("#625f56"))
+	_solid_visual_child(home,"Chimney",Vector3(-4.7,5.0,3.8),Vector3(1.0,3.2,1.0),Color("#755d4d"))
+	# A small yard: fence sections, mailbox, shrubs and patchy grass.
+	for side in [-1.0,1.0]:
+		for index in range(5):
+			var zpos := -10.5 + float(index)*1.15
+			_solid_visual_child(home,"FencePicket",Vector3(side*8.0,0.75,zpos),Vector3(0.12,1.5,0.65),Color("#817b6d"))
+		_solid_visual_child(home,"FenceRail",Vector3(side*8.0,0.45,-8.2),Vector3(0.16,0.14,5.8),trim)
+		_solid_visual_child(home,"FenceRail",Vector3(side*8.0,1.0,-8.2),Vector3(0.16,0.14,5.8),trim)
+		_solid_visual_child(home,"Shrub",Vector3(side*5.8,0.65,-9.0),Vector3(1.6,1.1,1.4),Color("#435744"))
+	_solid_visual_child(home,"MailboxPost",Vector3(5.9,0.8,-11.2),Vector3(0.12,1.6,0.12),Color("#51483c"))
+	_solid_visual_child(home,"Mailbox",Vector3(5.9,1.55,-11.2),Vector3(0.55,0.42,0.75),Color("#4c5553"))
+	var door := Area3D.new()
+	door.name = "Entrance"
+	door.position = Vector3(0,1.2,-6.95)
+	var shape_node := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.2,2.4,1.0)
+	shape_node.shape = shape
+	door.add_child(shape_node)
+	door.set_script(load("res://scripts/interactable_building.gd"))
+	door.set("building_label",home.name)
+	door.set("room_title",["Suburban Family Home","Abandoned Ranch House","Small Neighborhood Home","Corner Family Home"][(x+z)%4])
+	home.add_child(door)
 
 func _try_make_blender_building(center: Vector3, x: int, z: int, floors: int) -> bool:
 	var variant := "SM_Lowrise" if floors <= 3 else ("SM_Midrise" if floors <= 5 else "SM_Corner")

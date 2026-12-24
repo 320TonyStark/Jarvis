@@ -48,6 +48,20 @@ jobs:
           test -s game/Godot/assets/generated/asset_manifest.json
           test -s game/Godot/artifacts/Jarvis_City_Preview.png
           echo "All Blender deliverables exist and are non-empty."
+      - name: Install Godot 4.8 for generated asset import verification
+        run: |
+          set -euo pipefail
+          curl -fsSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.8-stable_linux.x86_64
+      - name: Import generated Blender models into Godot
+        run: |
+          set -euo pipefail
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --editor --path game/Godot --quit
+      - name: Smoke-test the game with generated models installed
+        run: |
+          set -euo pipefail
+          godot-bin/Godot_v4.8-stable_linux.x86_64 --headless --path game/Godot --quit-after 180
       - name: Upload Blender deliverables
         uses: actions/upload-artifact@v4
         with:

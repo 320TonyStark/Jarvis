@@ -225,9 +225,14 @@ def render_preview(path):
     bpy.ops.render.render(write_still=True)
 
 
-def render_asset_review(path):
+def render_asset_review(path, house_objects):
     """Render the actual house and all three exported zombie variants for human review."""
     scene=bpy.context.scene
+    # Rotate the Y-up house only for Blender preview; keep the exported GLB unchanged.
+    house_axis_fix=Matrix.Rotation(1.5707963267948966,4,"X")
+    original_house_matrices=[obj.matrix_world.copy() for obj in house_objects]
+    for obj in house_objects:
+        obj.matrix_world=house_axis_fix @ obj.matrix_world
     camera_data=bpy.data.cameras.new("Asset_Review_Camera")
     camera=bpy.data.objects.new("Asset_Review_Camera",camera_data)
     scene.collection.objects.link(camera)
@@ -453,11 +458,6 @@ def main():
     all_objects=[]
     manifest=[]
     house_objects=make_suburban_house_asset("SM_Suburban_House",siding,roof_shingle,porch_trim,house_glass,rng)
-    # Blender is Z-up; authoring dimensions use Godot-style Y-up. Normalize the
-    # house to Blender Z-up before glTF export so it imports upright in Godot.
-    house_axis_fix=Matrix.Rotation(1.5707963267948966,4,"X")
-    for obj in house_objects:
-        obj.matrix_world=house_axis_fix @ obj.matrix_world
     export_selected(out/"SM_Suburban_House.glb",house_objects)
     all_objects.extend(house_objects)
     zombie_palettes=[
@@ -478,7 +478,7 @@ def main():
         zombie_objects[0].rotation_euler.z=3.141592653589793
         zombie_review_groups.append(zombie_objects)
         all_objects.extend(zombie_objects)
-    render_asset_review(out/"Jarvis_Asset_Review.png")
+    render_asset_review(out/"Jarvis_Asset_Review.png",house_objects)
     buildings=[
         ("SM_Lowrise",15.5,15.5,9.6,limestone),
         ("SM_Midrise",16.0,15.0,15.8,brick),

@@ -134,7 +134,7 @@ func _build_game_over_overlay() -> void:
 
 func _restart_after_death() -> void:
 	GameState.restart_survival_run()
-	var player := get_tree().get_first_node_in_group("player")
+	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 	if player:
 		player.global_position = Vector3(17.0,1.1,4.4)
 		player.velocity = Vector3.ZERO

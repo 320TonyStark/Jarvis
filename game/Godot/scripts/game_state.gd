@@ -5,6 +5,7 @@ signal job_completed(title: String, reward: int)
 signal survival_changed(hunger: float, thirst: float, health: float, infected: bool)
 signal inventory_changed()
 signal container_changed(container_id: String)
+signal player_died()
 
 const SAVE_PATH := "user://jarvis_city_save.cfg"
 var money: int = 250
@@ -18,14 +19,18 @@ var inventory: Array[Dictionary] = []
 var containers: Dictionary = {}
 var _needs_clock := 0.0
 var _save_clock := 0.0
+var _death_emitted := false
 
 func _ready() -> void:
 	load_game()
 	if inventory.is_empty():
 		add_item("Bandage", 2)
 		add_item("Noodles", 1)
+	_check_death()
 
 func _process(delta: float) -> void:
+	if health <= 0.0:
+		return
 	_needs_clock += delta
 	if _needs_clock < 1.0:
 		return
@@ -35,11 +40,29 @@ func _process(delta: float) -> void:
 	hunger = maxf(0.0, hunger - 0.18 * elapsed)
 	thirst = maxf(0.0, thirst - 0.28 * elapsed)
 	if hunger <= 0.0 or thirst <= 0.0:
-		health = maxf(1.0, health - 0.35 * elapsed)
+		health = maxf(0.0, health - 0.35 * elapsed)
+	_check_death()
 	survival_changed.emit(hunger, thirst, health, infected)
 	if _save_clock >= 30.0:
 		_save_clock = 0.0
 		save_game()
+
+func _check_death() -> void:
+	if health <= 0.0 and not _death_emitted:
+		health = 0.0
+		_death_emitted = true
+		save_game()
+		player_died.emit()
+
+func restart_survival_run() -> void:
+	health = 100.0
+	hunger = 85.0
+	thirst = 85.0
+	infected = false
+	pan_equipped = false
+	_death_emitted = false
+	survival_changed.emit(hunger, thirst, health, infected)
+	save_game()
 
 func complete_job(title: String, reward: int) -> void:
 	var safe_reward := maxi(0, reward)
@@ -80,6 +103,8 @@ func has_item(item_name: String) -> bool:
 	return false
 
 func use_inventory_item(item_name: String) -> String:
+	if health <= 0.0:
+		return "You cannot use items while incapacitated."
 	match item_name:
 		"Noodles":
 			if remove_item("Noodles"):
@@ -163,9 +188,12 @@ func store_in_container(container_id: String, item_name: String) -> bool:
 	return true
 
 func receive_zombie_bite() -> void:
-	health = maxf(1.0, health - 12.0)
+	if health <= 0.0:
+		return
+	health = maxf(0.0, health - 18.0)
 	# Infection is transmitted only by a zombie bite (saliva), never by blood.
 	infected = true
+	_check_death()
 	survival_changed.emit(hunger, thirst, health, infected)
 	save_game()
 
@@ -192,7 +220,7 @@ func load_game() -> void:
 	completed_jobs = maxi(0, int(save.get_value("player", "completed_jobs", 0)))
 	hunger = clampf(float(save.get_value("player", "hunger", 100.0)), 0.0, 100.0)
 	thirst = clampf(float(save.get_value("player", "thirst", 100.0)), 0.0, 100.0)
-	health = clampf(float(save.get_value("player", "health", 100.0)), 1.0, 100.0)
+	health = clampf(float(save.get_value("player", "health", 100.0)), 0.0, 100.0)
 	infected = bool(save.get_value("player", "infected", false))
 	pan_equipped = bool(save.get_value("player", "pan_equipped", false))
 	inventory.clear()
@@ -200,3 +228,4 @@ func load_game() -> void:
 		if entry is Dictionary:
 			inventory.append(entry)
 	containers = save.get_value("player", "containers", {})
+	_death_emitted = health <= 0.0

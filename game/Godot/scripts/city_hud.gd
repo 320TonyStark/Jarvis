@@ -10,6 +10,7 @@ var _container_window: PanelContainer
 var _container_list: VBoxContainer
 var _active_container := ""
 var _active_container_title := ""
+var _game_over_overlay: Control
 
 func _ready() -> void:
 	add_to_group("city_hud")
@@ -19,13 +20,17 @@ func _ready() -> void:
 	GameState.survival_changed.connect(_on_survival_changed)
 	GameState.inventory_changed.connect(_refresh_inventory)
 	GameState.container_changed.connect(_on_container_changed)
+	GameState.player_died.connect(_show_game_over)
 	status_label.text = "Explore • E search/interact • Tab inventory"
 	status_label.modulate = Color("#d7e1e8")
-	hint_label.text = "WASD move • Shift sprint • E interact • Tab inventory • Left-click pan"
+	hint_label.text = "WASD move • Shift sprint • E interact • Tab inventory • Left-click attack"
 	hint_label.modulate = Color("#f4e5c5")
 	_build_survival_readout()
 	_build_loot_windows()
+	_build_game_over_overlay()
 	_refresh_survival(GameState.hunger, GameState.thirst, GameState.health, GameState.infected)
+	if GameState.health <= 0.0:
+		_show_game_over()
 
 func _process(delta: float) -> void:
 	if _message_timer > 0.0:
@@ -35,6 +40,8 @@ func _process(delta: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+		if _game_over_overlay.visible:
+			return
 		_inventory_window.visible = not _inventory_window.visible
 		if not _inventory_window.visible:
 			_container_window.visible = false
@@ -48,6 +55,8 @@ func show_message(message: String) -> void:
 	_message_timer = 5.0
 
 func open_container(container_id: String, title: String) -> void:
+	if GameState.health <= 0.0:
+		return
 	_active_container = container_id
 	_active_container_title = title
 	_inventory_window.visible = true
@@ -84,6 +93,67 @@ func _build_loot_windows() -> void:
 	_container_list = _container_window.get_node("Margin/VBox/Scroll/Items") as VBoxContainer
 	_inventory_window.visible = false
 	_container_window.visible = false
+
+func _build_game_over_overlay() -> void:
+	_game_over_overlay = Control.new()
+	_game_over_overlay.name = "GameOverOverlay"
+	_game_over_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_game_over_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_game_over_overlay.visible = false
+	add_child(_game_over_overlay)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.015,0.02,0.022,0.91)
+	_game_over_overlay.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_game_over_overlay.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(440,250)
+	panel.add_theme_stylebox_override("panel",_panel_style())
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",18)
+	panel.add_child(column)
+	var title := Label.new()
+	title.text = "YOU DIED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size",38)
+	title.add_theme_color_override("font_color",Color("#c9b9a7"))
+	column.add_child(title)
+	var detail := Label.new()
+	detail.text = "Your survival run has ended."
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.add_theme_font_size_override("font_size",17)
+	column.add_child(detail)
+	var restart := Button.new()
+	restart.text = "START NEW RUN"
+	restart.custom_minimum_size = Vector2(0,48)
+	restart.pressed.connect(_restart_after_death)
+	column.add_child(restart)
+
+func _restart_after_death() -> void:
+	GameState.restart_survival_run()
+	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	if player:
+		player.global_position = Vector3(17.0,1.1,4.4)
+		player.velocity = Vector3.ZERO
+		if player.has_method("set_ui_open"):
+			player.set_ui_open(false)
+	for interior in get_tree().get_nodes_in_group("interiors"):
+		interior.queue_free()
+	_game_over_overlay.visible = false
+	_inventory_window.visible = false
+	_container_window.visible = false
+	show_message("New run started. Stay alert.")
+
+func _show_game_over() -> void:
+	_game_over_overlay.visible = true
+	_inventory_window.visible = false
+	_container_window.visible = false
+	_set_player_ui_state(true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_message("You died.")
 
 func _make_window(title_text: String, at: Vector2, dimensions: Vector2) -> PanelContainer:
 	var panel := PanelContainer.new()
@@ -123,10 +193,10 @@ func _make_window(title_text: String, at: Vector2, dimensions: Vector2) -> Panel
 
 func _panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.055,0.067,0.071,0.96)
+	style.bg_color = Color(0.055,0.067,0.071,0.98)
 	style.border_color = Color(0.42,0.39,0.32,0.95)
 	style.set_border_width_all(2)
-	style.set_corner_radius_all(5)
+	style.set_corner_radius_all(4)
 	return style
 
 func _refresh_inventory() -> void:

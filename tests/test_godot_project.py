@@ -152,5 +152,32 @@ class GodotProjectStructureTests(unittest.TestCase):
                 self.assertIn(token,zombie)
         self.assertIn("_spawn_zombies(8, half)",world)
 
+    def test_player_can_reach_zero_health_and_death_is_signaled(self):
+        state=(ROOT/"game/Godot/scripts/game_state.gd").read_text(encoding="utf-8")
+        player=(ROOT/"game/Godot/scripts/player_controller.gd").read_text(encoding="utf-8")
+        hud=(ROOT/"game/Godot/scripts/city_hud.gd").read_text(encoding="utf-8")
+        self.assertIn("health = maxf(0.0, health - 18.0)",state)
+        self.assertIn("signal player_died()",state)
+        self.assertIn("health = clampf(float(save.get_value(\"player\", \"health\", 100.0)), 0.0, 100.0)",state)
+        self.assertIn("GameState.health <= 0.0",player)
+        self.assertIn("_show_game_over",hud)
+        self.assertIn("_restart_after_death",hud)
+
+    def test_zombies_have_articulated_humanoid_parts_and_audio_listener(self):
+        zombie=(ROOT/"game/Godot/scripts/zombie.gd").read_text(encoding="utf-8")
+        scene=(ROOT/"game/Godot/scenes/main.tscn").read_text(encoding="utf-8")
+        for token in ("_build_humanoid()","Head","Torso","LeftArm","RightArm","LeftLeg","RightLeg","_play_groan()"):
+            with self.subTest(token=token):
+                self.assertIn(token,zombie)
+        self.assertIn("AudioListener3D",scene)
+
+    def test_home_interior_is_furnished_and_has_residential_rooms(self):
+        interior=(ROOT/"game/Godot/scripts/interior_room.gd").read_text(encoding="utf-8")
+        for token in ("KitchenCountertop","SinkBasin","StoveTop","RefrigeratorBody",
+                      "DiningTableTop","SofaBase","BedFrame","Mattress","Pillow",
+                      "BedroomDivider","func _make_container"):
+            with self.subTest(token=token):
+                self.assertIn(token,interior)
+
 if __name__=="__main__":
     unittest.main()

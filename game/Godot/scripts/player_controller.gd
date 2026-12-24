@@ -25,7 +25,7 @@ func set_ui_open(open: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _ui_open:
+	if _ui_open or GameState.health <= 0.0:
 		return
 	if event is InputEventMouseMotion and _mouse_captured:
 		rotate_y(-event.relative.x * mouse_sensitivity)
@@ -44,6 +44,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact()
 
 func _physics_process(delta: float) -> void:
+	if GameState.health <= 0.0:
+		velocity = Vector3.ZERO
+		return
 	if _ui_open:
 		velocity.x = move_toward(velocity.x,0.0,acceleration*delta)
 		velocity.z = move_toward(velocity.z,0.0,acceleration*delta)
@@ -95,6 +98,8 @@ func _attack_with_pan() -> void:
 			hud.show_message("You swung the frying pan.")
 
 func receive_zombie_bite() -> void:
+	if GameState.health <= 0.0:
+		return
 	GameState.receive_zombie_bite()
 	var hud := get_tree().get_first_node_in_group("city_hud")
 	if hud:

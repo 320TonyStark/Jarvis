@@ -128,7 +128,7 @@ func _physics_process(delta: float) -> void:
 	var destination := _target
 	var speed := walk_speed
 	_is_chasing = false
-	if _player and _player.get("health") != null and float(_player.get("health")) > 0.0 and global_position.distance_to(_player.global_position) <= detection_range:
+	if _player and GameState.health > 0.0 and global_position.distance_to(_player.global_position) <= detection_range:
 		destination = _player.global_position
 		speed = chase_speed
 		_is_chasing = true

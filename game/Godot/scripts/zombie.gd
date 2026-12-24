@@ -238,12 +238,6 @@ func _play_groan() -> void:
 	_part("ChestTear", BoxMesh.new(), Vector3(0.1,1.27,-0.195), Vector3(0.09,0.22,0.018), dark)
 	_part("Belt", BoxMesh.new(), Vector3(0,0.91,-0.13), Vector3(0.38,0.055,0.035), dark)
 
-func _mat(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.94
-	return material
-
 func _part(label: String, mesh: PrimitiveMesh, position: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.name = label

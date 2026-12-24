@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 
 def parse_args():
@@ -225,6 +225,37 @@ def render_preview(path):
     bpy.ops.render.render(write_still=True)
 
 
+def render_asset_review(path):
+    """Render the actual house and all three exported zombie variants for human review."""
+    scene=bpy.context.scene
+    camera_data=bpy.data.cameras.new("Asset_Review_Camera")
+    camera=bpy.data.objects.new("Asset_Review_Camera",camera_data)
+    scene.collection.objects.link(camera)
+    camera.location=(5.0,25.0,14.0)
+    camera.rotation_euler=(Vector((3.0,2.0,2.2))-camera.location).to_track_quat("-Z","Y").to_euler()
+    camera_data.lens=52
+    scene.camera=camera
+    light_data=bpy.data.lights.new("Asset_Review_Key","AREA")
+    light=bpy.data.objects.new("Asset_Review_Key",light_data)
+    scene.collection.objects.link(light)
+    light.location=(-8.0,8.0,18.0)
+    light_data.energy=3600
+    light_data.shape="DISK"
+    light_data.size=12
+    light.rotation_euler=(Vector((3.0,2.0,1.5))-light.location).to_track_quat("-Z","Y").to_euler()
+    world=scene.world
+    world.color=(0.16,0.17,0.18)
+    available_engines={item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
+    scene.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in available_engines else "BLENDER_EEVEE"
+    scene.render.resolution_x=1800
+    scene.render.resolution_y=1100
+    scene.render.resolution_percentage=100
+    scene.render.image_settings.file_format="PNG"
+    scene.view_settings.view_transform="AgX"
+    scene.render.filepath=str(path)
+    bpy.ops.render.render(write_still=True)
+
+
 def export_selected(path, objects):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
@@ -422,6 +453,11 @@ def main():
     all_objects=[]
     manifest=[]
     house_objects=make_suburban_house_asset("SM_Suburban_House",siding,roof_shingle,porch_trim,house_glass,rng)
+    # Blender is Z-up; authoring dimensions use Godot-style Y-up. Normalize the
+    # house to Blender Z-up before glTF export so it imports upright in Godot.
+    house_axis_fix=Matrix.Rotation(1.5707963267948966,4,"X")
+    for obj in house_objects:
+        obj.matrix_world=house_axis_fix @ obj.matrix_world
     export_selected(out/"SM_Suburban_House.glb",house_objects)
     all_objects.extend(house_objects)
     zombie_palettes=[
@@ -430,12 +466,19 @@ def main():
         {"skin":(0.31,0.34,0.29),"shirt":(0.28,0.23,0.18),"cloth":(0.16,0.19,0.18),"pants":(0.13,0.15,0.18),"hair":(0.045,0.045,0.04)}
     ]
     zombie_exports=[]
+    zombie_review_groups=[]
     for idx,palette in enumerate(zombie_palettes):
         zombie_name="SM_Zombie_%02d"%(idx+1)
         zombie_objects=make_zombie_character(zombie_name,palette,rng)
         export_selected(out/(zombie_name+".glb"),zombie_objects)
         zombie_exports.append(zombie_name+".glb")
+        # Separate the variants for the review render; the individual GLBs stay
+        # at their own clean local origins for Godot placement.
+        zombie_objects[0].location.x=9.0+idx*2.4
+        zombie_objects[0].rotation_euler.z=3.141592653589793
+        zombie_review_groups.append(zombie_objects)
         all_objects.extend(zombie_objects)
+    render_asset_review(out/"Jarvis_Asset_Review.png")
     buildings=[
         ("SM_Lowrise",15.5,15.5,9.6,limestone),
         ("SM_Midrise",16.0,15.0,15.8,brick),

@@ -5,6 +5,9 @@ var _player: Node3D
 var _exit_position: Vector3
 var _room_id := "home"
 
+func _ready() -> void:
+	add_to_group("interiors")
+
 func enter(player: Node3D) -> void:
 	_player = player
 	_exit_position = global_position + Vector3(0, 1.1, 7.0)

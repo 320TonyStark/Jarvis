@@ -76,8 +76,9 @@ func _build_room() -> void:
 	_prop_cylinder("FloorLampStem", Vector3(4.65,1.1,0.1), 0.045, 2.2, Color("#343737"))
 	_prop_box("FloorLampShade", Vector3(4.65,2.22,0.1), Vector3(0.55,0.4,0.55), Color("#b6a27e"))
 	# Bedroom zone, bed, mattress, pillows and bedside table.
-	_solid_box("BedroomDivider", Vector3(-3.0,1.55,2.9), Vector3(0.16,3.1,5.8), Color("#898273"))
-	_prop_box("BedroomOpeningHeader", Vector3(-3.0,2.95,0.5), Vector3(0.18,0.35,2.1), Color("#898273"))
+	_solid_box("BedroomDividerFront", Vector3(-3.0,1.55,0.4), Vector3(0.16,3.1,0.8), Color("#898273"))
+	_solid_box("BedroomDividerBack", Vector3(-3.0,1.55,4.0), Vector3(0.16,3.1,3.6), Color("#898273"))
+	_prop_box("BedroomOpeningHeader", Vector3(-3.0,2.95,1.65), Vector3(0.18,0.35,1.7), Color("#898273"))
 	_solid_box("BedFrame", Vector3(-4.55,0.48,2.8), Vector3(2.35,0.65,3.1), Color("#4c4035"))
 	_prop_box("Mattress", Vector3(-4.55,0.9,2.8), Vector3(2.28,0.25,3.0), Color("#b7b2a5"))
 	_prop_box("BedBlanket", Vector3(-4.55,1.05,3.55), Vector3(2.2,0.12,1.45), Color("#68716c"))

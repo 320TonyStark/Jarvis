@@ -128,6 +128,19 @@ func _make_suburban_home(center: Vector3, x: int, z: int) -> void:
 	home.name = "SuburbanHome_%02d_%02d" % [x,z]
 	home.position = center
 	add_child(home)
+	# Use the authored Blender house when the generated pack is installed.
+	# The fallback below remains available for a clean source checkout.
+	var authored_house := load("res://assets/generated/SM_Suburban_House.glb") as PackedScene if ResourceLoader.exists("res://assets/generated/SM_Suburban_House.glb") else null
+	if authored_house:
+		home.add_child(authored_house.instantiate())
+		_collision_box_child(home,"RearWall",Vector3(0,1.9,5.65),Vector3(12.0,3.4,0.22))
+		_collision_box_child(home,"LeftWall",Vector3(-6.0,1.9,0),Vector3(0.22,3.4,11.5))
+		_collision_box_child(home,"RightWall",Vector3(6.0,1.9,0),Vector3(0.22,3.4,11.5))
+		_collision_box_child(home,"FrontLeft",Vector3(-3.95,1.9,-5.65),Vector3(4.1,3.4,0.22))
+		_collision_box_child(home,"FrontRight",Vector3(3.95,1.9,-5.65),Vector3(4.1,3.4,0.22))
+		_collision_box_child(home,"FrontHeader",Vector3(0,3.25,-5.65),Vector3(3.8,0.7,0.22))
+		_add_home_entrance(home, "Suburban Family Home", ["Suburban Family Home","Abandoned Ranch House","Small Neighborhood Home","Corner Family Home"][(x+z)%4])
+		return
 	var siding_colors := [Color("#8c8877"), Color("#a18e78"), Color("#777d78"), Color("#9b9a8c")]
 	var siding: Color = siding_colors[_rng.randi_range(0, siding_colors.size()-1)]
 	var trim := Color("#d0c6ae")
@@ -256,6 +269,31 @@ func _solid_box(label: String, position: Vector3, size: Vector3, color: Color) -
 	collision.shape = shape
 	body.add_child(collision)
 	add_child(body)
+
+func _collision_box_child(parent: Node3D, label: String, position: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = label + "Collision"
+	body.position = position
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	parent.add_child(body)
+
+func _add_home_entrance(home: Node3D, label: String, room_title: String) -> void:
+	var door := Area3D.new()
+	door.name = "Entrance"
+	door.position = Vector3(0,1.2,-6.95)
+	var shape_node := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.2,2.4,1.0)
+	shape_node.shape = shape
+	door.add_child(shape_node)
+	door.set_script(load("res://scripts/interactable_building.gd"))
+	door.set("building_label", label)
+	door.set("room_title", room_title)
+	home.add_child(door)
 
 func _solid_box_child(parent: Node3D, label: String, position: Vector3, size: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()

@@ -144,8 +144,11 @@ func _process(delta: float) -> void:
 		_visual_root.rotation.x = 0.07 if _is_chasing else 0.0
 		if _left_arm:
 			_left_arm.rotation.x = sin(_walk_phase) * 0.42 - (0.42 if _is_chasing else 0.0)
+		if _right_arm:
 			_right_arm.rotation.x = -sin(_walk_phase) * 0.42 - (0.42 if _is_chasing else 0.0)
+		if _left_leg:
 			_left_leg.rotation.x = -sin(_walk_phase) * 0.38
+		if _right_leg:
 			_right_leg.rotation.x = sin(_walk_phase) * 0.38
 	_groan_clock -= delta
 	if _groan_clock <= 0.0:

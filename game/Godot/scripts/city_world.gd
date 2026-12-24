@@ -130,7 +130,9 @@ func _make_suburban_home(center: Vector3, x: int, z: int) -> void:
 	add_child(home)
 	# Use the authored Blender house when the generated pack is installed.
 	# The fallback below remains available for a clean source checkout.
-	var authored_house := load("res://assets/generated/SM_Suburban_House.glb") as PackedScene if ResourceLoader.exists("res://assets/generated/SM_Suburban_House.glb") else null
+	var authored_house: PackedScene = null
+	if ResourceLoader.exists("res://assets/generated/SM_Suburban_House.glb"):
+		authored_house = load("res://assets/generated/SM_Suburban_House.glb") as PackedScene
 	if authored_house:
 		home.add_child(authored_house.instantiate())
 		_collision_box_child(home,"RearWall",Vector3(0,1.9,5.65),Vector3(12.0,3.4,0.22))

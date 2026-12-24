@@ -2,6 +2,11 @@ name: Build Blender neighborhood assets
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/blender/generate_godot_assets.py"
+      - "scripts/game_pipeline.py"
+      - ".github/workflows/blender-assets.yml"
   push:
     branches: [main]
     paths:
@@ -34,6 +39,10 @@ jobs:
           test -s game/Godot/assets/generated/SM_Lowrise.glb
           test -s game/Godot/assets/generated/SM_Midrise.glb
           test -s game/Godot/assets/generated/SM_Corner.glb
+          test -s game/Godot/assets/generated/SM_Suburban_House.glb
+          test -s game/Godot/assets/generated/SM_Zombie_01.glb
+          test -s game/Godot/assets/generated/SM_Zombie_02.glb
+          test -s game/Godot/assets/generated/SM_Zombie_03.glb
           test -s game/Godot/assets/generated/jarvis_abandoned_neighborhood.glb
           test -s game/Godot/assets/generated/jarvis_modular_city.glb
           test -s game/Godot/assets/generated/asset_manifest.json
@@ -45,6 +54,8 @@ jobs:
           name: Jarvis-Blender-Abandoned-Neighborhood
           path: |
             game/Godot/assets/generated/*.blend
+            game/Godot/assets/generated/SM_Suburban_House.glb
+            game/Godot/assets/generated/SM_Zombie_*.glb
             game/Godot/assets/generated/*.glb
             game/Godot/assets/generated/asset_manifest.json
             game/Godot/artifacts/Jarvis_City_Preview.png

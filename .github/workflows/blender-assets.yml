@@ -43,6 +43,7 @@ jobs:
           test -s game/Godot/assets/generated/SM_Zombie_01.glb
           test -s game/Godot/assets/generated/SM_Zombie_02.glb
           test -s game/Godot/assets/generated/SM_Zombie_03.glb
+          test -s game/Godot/assets/generated/Jarvis_Asset_Review.png
           test -s game/Godot/assets/generated/jarvis_abandoned_neighborhood.glb
           test -s game/Godot/assets/generated/jarvis_modular_city.glb
           test -s game/Godot/assets/generated/asset_manifest.json
@@ -72,6 +73,7 @@ jobs:
             game/Godot/assets/generated/SM_Zombie_*.glb
             game/Godot/assets/generated/*.glb
             game/Godot/assets/generated/asset_manifest.json
+            game/Godot/assets/generated/Jarvis_Asset_Review.png
             game/Godot/artifacts/Jarvis_City_Preview.png
           if-no-files-found: error
           compression-level: 1

@@ -94,14 +94,20 @@ def generate_assets(args):
         "--output-dir",str(ASSET_DIR),"--preview",str(PREVIEW_PATH)], timeout=1200)
     if "JARVIS_GODOT_ASSET_EXPORT_OK " not in output:
         raise RuntimeError("Blender exited without the Godot asset-export completion marker.")
-    for path in (GLB_PATH, MANIFEST_PATH, PREVIEW_PATH):
+    required_assets = [GLB_PATH, MANIFEST_PATH, PREVIEW_PATH,
+        ASSET_DIR/"SM_Suburban_House.glb", ASSET_DIR/"SM_Zombie_01.glb",
+        ASSET_DIR/"SM_Zombie_02.glb", ASSET_DIR/"SM_Zombie_03.glb"]
+    for path in required_assets:
         if not path.is_file() or path.stat().st_size == 0: raise RuntimeError(f"Missing generated artifact: {path}")
-    print("PASS: Blender generated", GLB_PATH)
+    print("PASS: Blender generated the city kit, a suburban house, and three zombie character variants.")
     return 0
 
 def import_assets(args):
     godot = _godot_or_error(args.godot)
     if not GLB_PATH.is_file(): raise RuntimeError("City GLB missing; run generate-assets first.")
+    required_assets = [ASSET_DIR/"SM_Suburban_House.glb", ASSET_DIR/"SM_Zombie_01.glb", ASSET_DIR/"SM_Zombie_02.glb", ASSET_DIR/"SM_Zombie_03.glb"]
+    missing = [str(path) for path in required_assets if not path.is_file()]
+    if missing: raise RuntimeError("Generated character/environment assets missing: " + ", ".join(missing))
     output = run([godot,"--headless","--editor","--path",str(PROJECT_DIR),"--import","--quit"], timeout=900)
     if "ERROR:" in output or "Parse Error" in output: raise RuntimeError("Godot reported an asset import error.")
     print("PASS: Godot completed headless asset import.")

@@ -34,6 +34,29 @@ func _ready() -> void:
 	_groan_clock = randf_range(1.0, 3.0)
 
 func _build_humanoid() -> void:
+	# Prefer the Blender-authored, layered human models when the generated asset
+	# pack is installed. Keep the procedural rig as a safe fallback.
+	var variants := [
+		"res://assets/generated/SM_Zombie_01.glb",
+		"res://assets/generated/SM_Zombie_02.glb",
+		"res://assets/generated/SM_Zombie_03.glb"
+	]
+	var available: Array[String] = []
+	for asset_path in variants:
+		if ResourceLoader.exists(asset_path):
+			available.append(asset_path)
+	if not available.is_empty():
+		var packed := load(available[randi_range(0, available.size()-1)]) as PackedScene
+		if packed:
+			_visual_root = Node3D.new()
+			_visual_root.name = "BlenderZombieVisual"
+			add_child(_visual_root)
+			_visual_root.add_child(packed.instantiate())
+			_left_arm = _find_articulated_pivot(_visual_root, "LeftArmPivot")
+			_right_arm = _find_articulated_pivot(_visual_root, "RightArmPivot")
+			_left_leg = _find_articulated_pivot(_visual_root, "LeftLegPivot")
+			_right_leg = _find_articulated_pivot(_visual_root, "RightLegPivot")
+			return
 	_visual_root = Node3D.new()
 	_visual_root.name = "HumanoidVisual"
 	add_child(_visual_root)
@@ -56,6 +79,15 @@ func _build_humanoid() -> void:
 	_right_leg = _leg("RightLeg", Vector3(0.13,0.7,0), pants, boots)
 	_part("ChestTear", BoxMesh.new(), Vector3(0.1,1.27,-0.195), Vector3(0.09,0.22,0.018), dark)
 	_part("Belt", BoxMesh.new(), Vector3(0,0.91,-0.13), Vector3(0.38,0.055,0.035), dark)
+
+func _find_articulated_pivot(root: Node, suffix: String) -> Node3D:
+	for child in root.get_children():
+		if child is Node3D and child.name.ends_with(suffix):
+			return child as Node3D
+		var nested := _find_articulated_pivot(child, suffix)
+		if nested:
+			return nested
+	return null
 
 func _mat(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -112,8 +144,11 @@ func _process(delta: float) -> void:
 		_visual_root.rotation.x = 0.07 if _is_chasing else 0.0
 		if _left_arm:
 			_left_arm.rotation.x = sin(_walk_phase) * 0.42 - (0.42 if _is_chasing else 0.0)
+		if _right_arm:
 			_right_arm.rotation.x = -sin(_walk_phase) * 0.42 - (0.42 if _is_chasing else 0.0)
+		if _left_leg:
 			_left_leg.rotation.x = -sin(_walk_phase) * 0.38
+		if _right_leg:
 			_right_leg.rotation.x = sin(_walk_phase) * 0.38
 	_groan_clock -= delta
 	if _groan_clock <= 0.0:
@@ -183,3 +218,25 @@ func _play_groan() -> void:
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
+	_visual_root = Node3D.new()
+	_visual_root.name = "HumanoidVisual"
+	add_child(_visual_root)
+	var skin := _mat(Color("#8b9180"))
+	var shirt := _mat(Color("#4b514a"))
+	var pants := _mat(Color("#343b3e"))
+	var boots := _mat(Color("#242525"))
+	var dark := _mat(Color("#202524"))
+	_part("Torso", CapsuleMesh.new(), Vector3(0,1.17,0), Vector3(0.32,0.52,0.2), shirt)
+	_part("Hips", BoxMesh.new(), Vector3(0,0.79,0), Vector3(0.43,0.24,0.25), pants)
+	_part("Neck", CylinderMesh.new(), Vector3(0,1.57,0), Vector3(0.105,0.12,0.105), skin)
+	_part("Head", SphereMesh.new(), Vector3(0,1.79,-0.015), Vector3(0.235,0.29,0.22), skin)
+	_part("Hair", SphereMesh.new(), Vector3(0,1.91,0.005), Vector3(0.24,0.13,0.23), dark)
+	_part("Jaw", BoxMesh.new(), Vector3(0,1.69,-0.17), Vector3(0.19,0.09,0.075), skin)
+	_part("LeftEye", SphereMesh.new(), Vector3(-0.078,1.81,-0.207), Vector3(0.035,0.027,0.018), dark)
+	_part("RightEye", SphereMesh.new(), Vector3(0.078,1.81,-0.207), Vector3(0.035,0.027,0.018), dark)
+	_left_arm = _limb("LeftArm", Vector3(-0.27,1.42,0), shirt, skin)
+	_right_arm = _limb("RightArm", Vector3(0.27,1.42,0), shirt, skin)
+	_left_leg = _leg("LeftLeg", Vector3(-0.13,0.7,0), pants, boots)
+	_right_leg = _leg("RightLeg", Vector3(0.13,0.7,0), pants, boots)
+	_part("ChestTear", BoxMesh.new(), Vector3(0.1,1.27,-0.195), Vector3(0.09,0.22,0.018), dark)
+	_part("Belt", BoxMesh.new(), Vector3(0,0.91,-0.13), Vector3(0.38,0.055,0.035), dark)

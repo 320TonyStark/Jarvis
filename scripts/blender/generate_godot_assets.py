@@ -419,6 +419,8 @@ def main():
     roof_shingle=material("M_Faded_Roof",(0.095,0.105,0.11),0.9)
     porch_trim=material("M_Painted_Trim",(0.48,0.45,0.38),0.88)
     house_glass=material("M_Dirty_House_Glass",(0.025,0.055,0.06),0.28,0.08)
+    all_objects=[]
+    manifest=[]
     house_objects=make_suburban_house_asset("SM_Suburban_House",siding,roof_shingle,porch_trim,house_glass,rng)
     export_selected(out/"SM_Suburban_House.glb",house_objects)
     all_objects.extend(house_objects)
@@ -447,8 +449,6 @@ def main():
     # Keep the former showcase filename as a compatibility alias for older tools.
     legacy_showcase_filename = "jarvis_modular_city.glb"
     building_objects={}
-    all_objects=[]
-    manifest=[]
     for index,(name,width,depth,height,wall) in enumerate(buildings):
         objs=make_building(name,width,depth,height,wall,brick,trim,glass,metal,rng)
         # Keep source scene arranged as a small Blender blockout/showcase.
